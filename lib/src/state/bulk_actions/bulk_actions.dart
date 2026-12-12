@@ -169,6 +169,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final modsNotifier = ref.read(modsProvider.notifier);
     final backupNotifier = ref.read(backupProvider.notifier);
     final Set<String> allDeletedFilenames = {};
+    var completed = 0;
+    var failed = 0;
 
     for (int i = 0; i < mods.length; i++) {
       Mod currentMod = mods[i];
@@ -226,8 +228,17 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       );
 
       modsNotifier.setSelectedMod(currentMod);
+      Set<String>? archivedPaths;
       if (performBackup) {
-        await backupNotifier.createBackup(currentMod, modBackupFolder);
+        archivedPaths = await backupNotifier.createBackup(
+          currentMod,
+          modBackupFolder,
+        );
+        if (archivedPaths == null) {
+          failed++;
+          continue;
+        }
+        completed++;
         currentMod = await modsNotifier.updateModBackup(currentMod);
       }
 
@@ -244,7 +255,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
         final deletedFilenames = await ref
             .read(deleteAssetsProvider.notifier)
-            .deleteModAssetsAfterBackup(currentMod, postBackupDeletion);
+            .deleteModAssetsAfterBackup(
+              currentMod,
+              postBackupDeletion,
+              archivedPaths: archivedPaths,
+            );
         allDeletedFilenames.addAll(deletedFilenames);
 
         if (deletedFilenames.isNotEmpty) {
@@ -262,13 +277,17 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       ref
           .read(logProvider.notifier)
           .addWarning(
-            'Bulk backup cancelled (${state.currentModNumber}/${mods.length} completed)',
+            'Bulk backup cancelled ($completed/${mods.length} completed)',
           );
+    } else if (failed > 0) {
+      ref.read(logProvider.notifier).addWarning(
+        'Bulk backup finished: $completed backed up, $failed failed',
+      );
     } else {
       ref
           .read(logProvider.notifier)
           .addSuccess(
-            'Bulk backup completed: ${state.currentModNumber} mods backed up',
+            'Bulk backup completed: $completed mods backed up',
           );
     }
 
@@ -378,8 +397,13 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
       final selectedMod = ref.read(selectedModProvider);
       if (selectedMod != null) {
+        Set<String>? archivedPaths;
         if (performBackup) {
-          await backupNotifier.createBackup(selectedMod, modBackupFolder);
+          archivedPaths = await backupNotifier.createBackup(
+            selectedMod,
+            modBackupFolder,
+          );
+          if (archivedPaths == null) continue;
           currentMod = await modsNotifier.updateModBackup(selectedMod);
         }
 
@@ -396,7 +420,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
           final deletedFilenames = await ref
               .read(deleteAssetsProvider.notifier)
-              .deleteModAssetsAfterBackup(selectedMod, postBackupDeletion);
+              .deleteModAssetsAfterBackup(
+                selectedMod,
+                postBackupDeletion,
+                archivedPaths: archivedPaths,
+              );
           allAffectedFilenames.addAll(deletedFilenames);
 
           if (deletedFilenames.isNotEmpty) {

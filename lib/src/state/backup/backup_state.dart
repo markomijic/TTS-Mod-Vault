@@ -38,21 +38,11 @@ class BackupState {
   }
 }
 
-// Message types for isolate communication
-abstract class BackupMessage {}
-
-class BackupProgressMessage extends BackupMessage {
+class BackupProgressMessage {
   final int current;
   final int total;
 
   BackupProgressMessage(this.current, this.total);
-}
-
-class BackupCompleteMessage extends BackupMessage {
-  final bool success;
-  final String message;
-
-  BackupCompleteMessage(this.success, this.message);
 }
 
 // Data to send to isolate

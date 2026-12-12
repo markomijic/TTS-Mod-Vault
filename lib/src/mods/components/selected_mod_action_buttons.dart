@@ -107,16 +107,23 @@ class SelectedModActionButtons extends HookConsumerWidget {
                         }
 
                         // 2. Create backup
-                        await backupRef.createBackup(currentMod, backupFolder);
-                        currentMod = await modsRef.updateModBackup(currentMod);
+                        final archivedPaths = await backupRef.createBackup(
+                          currentMod,
+                          backupFolder,
+                        );
+                        if (archivedPaths != null) {
+                          currentMod = await modsRef.updateModBackup(currentMod);
+                        }
 
                         // 3. Delete assets if requested
                         Set<String> deletedFilenames = {};
-                        if (postBackupDeletion != PostBackupDeletionEnum.none) {
+                        if (archivedPaths != null &&
+                            postBackupDeletion != PostBackupDeletionEnum.none) {
                           final deleted = await deleteRef
                               .deleteModAssetsAfterBackup(
                                 currentMod,
                                 postBackupDeletion,
+                                archivedPaths: archivedPaths,
                               );
                           deletedFilenames = deleted.toSet();
 
@@ -139,7 +146,8 @@ class SelectedModActionButtons extends HookConsumerWidget {
 
                         // 5. Save the chosen folder as default and reload, only
                         // after the backup is done so the reload doesn't disrupt it.
-                        if (setAsDefault &&
+                        if (archivedPaths != null &&
+                            setAsDefault &&
                             backupFolder != null &&
                             backupFolder.isNotEmpty) {
                           await directoriesRef.setAsDefaultBackupDirAndReload(

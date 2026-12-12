@@ -2,6 +2,9 @@ import 'dart:io' show File;
 import 'dart:isolate' show Isolate;
 
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Notifier;
+import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/state/asset/existing_assets_state.dart'
+    show ExistingAssetsListsState;
 import 'package:tts_mod_vault/src/state/delete_assets/delete_assets_state.dart'
     show DeleteAssetsState, DeleteAssetsStatusEnum, SharedAssetInfo, ScanResult;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
@@ -216,8 +219,12 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     }
   }
 
-  static Future<void> deleteFilesStatic(
-      List<String> fileNames, existingAssets) async {
+  static Future<List<String>> deleteFilesStatic(
+    List<String> fileNames,
+    ExistingAssetsListsState existingAssets, {
+    Set<String>? archivedPaths,
+  }) async {
+    final deleted = <String>[];
     for (final fileName in fileNames) {
       try {
         // Search for the file in all asset type directories
@@ -237,10 +244,15 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
           filePath = existingAssets.pdf[key];
         }
 
-        if (filePath != null) {
+        // A newly created backup may have skipped missing or ambiguous files.
+        // Standalone deletion and explicit bulk skips have no archive filter.
+        if (filePath != null &&
+            (archivedPaths == null ||
+                archivedPaths.contains(p.normalize(filePath)))) {
           final file = File(filePath);
           if (await file.exists()) {
             await file.delete();
+            deleted.add(fileName);
           }
         }
       } catch (e) {
@@ -248,6 +260,7 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
         continue;
       }
     }
+    return deleted;
   }
 
   void resetState() {
@@ -334,8 +347,9 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
   /// Used by both bulk backup and single mod backup operations.
   Future<List<String>> deleteModAssetsAfterBackup(
     Mod mod,
-    PostBackupDeletionEnum deletionOption,
-  ) async {
+    PostBackupDeletionEnum deletionOption, {
+    Set<String>? archivedPaths,
+  }) async {
     if (deletionOption == PostBackupDeletionEnum.none) {
       return [];
     }
@@ -382,7 +396,11 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
 
     // Delete the files
     final existingAssets = ref.read(existingAssetListsProvider);
-    await deleteFilesStatic(filesToDelete, existingAssets);
+    final deleted = await deleteFilesStatic(
+      filesToDelete,
+      existingAssets,
+      archivedPaths: archivedPaths,
+    );
 
     // Refresh asset lists after deletion
     for (final type in AssetTypeEnum.values) {
@@ -393,6 +411,6 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
 
     state = state.copyWith(status: DeleteAssetsStatusEnum.idle);
 
-    return filesToDelete;
+    return deleted;
   }
 }

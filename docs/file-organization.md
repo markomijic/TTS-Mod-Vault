@@ -1,0 +1,43 @@
+# Finding and placing code
+
+Start with the feature that owns the behavior. Keep the Flutter application in
+one package. Add a directory when it groups a real responsibility. A small
+feature can stay flat.
+
+| Area under `lib/src/` | Responsibility |
+| --- | --- |
+| `app/` | Startup, navigation, application shell, theme, help and release checks |
+| `library/` | Mods, saves and saved objects, loading, selection, editing and filtering |
+| `assets/` | Asset names and types, local index, deletion, cleanup and previews |
+| `backups/` | Catalog, archive creation, inspection and restore |
+| `downloads/` | Asset transfer, URL validation and download progress |
+| `workshop/` | Steam Workshop installation and replacement of local files |
+| `bulk_actions/` | Operations on multiple entries and their results |
+| `settings/` | Preferences and directory configuration |
+| `logging/` | Log entries, filtering and display |
+| `storage/` | Local persistence and migrations |
+| `shared/` | Reused widgets, dialogs, formatting and desktop integration |
+| `localization/` | Translation sources and generated localizations |
+
+## Imports and ownership
+
+- Keep widgets and presentation helpers in the owning feature's `ui/` directory.
+  Promote a widget to `shared/widgets/` when several features use it and it
+  has no feature-specific policy.
+- Import the file that owns a declaration directly. Keep each entry point
+  focused. Subdirectories signal implementation detail by convention. Dart
+  library privacy still applies to names starting with an underscore.
+- Keep Riverpod declarations near the behavior they expose. Cross-feature
+  coordination belongs in the application shell. Preserve provider identity
+  and lifecycle when moving a declaration.
+- Keep file rules and worker code independent of widgets. Pass data to workers.
+  Keep pickers, dialogs and navigation in Flutter callers.
+- Use lower_snake_case filenames that name the concept. Use suffixes such as
+  `_state`, `_providers` and `_dialog` when they distinguish related files.
+
+## Verification
+
+Place tests under `test/<feature>/` and exercise the interface callers use.
+Keep fixtures local until several tests need the same data. Run
+`dart analyze lib test` and `flutter test` after each move. Review the diff
+for unintended changes to behavior, generated code and dependency versions.

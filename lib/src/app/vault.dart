@@ -4,7 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
 import 'package:tts_mod_vault/src/backups/backups_page.dart' show BackupsPage;
 import 'package:tts_mod_vault/src/mods/components/components.dart' show Sidebar;
-import 'package:tts_mod_vault/src/mods/mods_page.dart' show ModsPage;
+import 'package:tts_mod_vault/src/library/ui/mods_page.dart' show ModsPage;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show selectedPageProvider, importBackupProvider, AppPage;
 import 'package:tts_mod_vault/src/mods/hooks/hooks.dart'

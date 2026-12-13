@@ -1,4 +1,4 @@
-import 'package:tts_mod_vault/src/desktop_picker.dart';
+import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +25,7 @@ import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
 import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart' show showJsonConflictDialog;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog, showConfirmDialogWithCheckbox;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
-import 'package:tts_mod_vault/src/help_dialog.dart' show showHelpDialog;
+import 'package:tts_mod_vault/src/app/help/help_dialog.dart' show showHelpDialog;
 
 class Sidebar extends HookConsumerWidget {
   final double width;

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/mods/images_viewer_page.dart'
     show ImagesViewerPage;
-import 'package:tts_mod_vault/src/splash/splash_page.dart' show SplashPage;
+import 'package:tts_mod_vault/src/app/startup/splash_page.dart' show SplashPage;
 import 'package:tts_mod_vault/src/app/theme.dart' show darkTheme;
-import 'package:tts_mod_vault/src/mods/vault.dart' show Vault;
+import 'package:tts_mod_vault/src/app/vault.dart' show Vault;
 
 class App extends StatelessWidget {
   const App({super.key});

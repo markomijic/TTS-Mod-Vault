@@ -1,4 +1,4 @@
-import 'bulk_results.dart';
+import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_results.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -17,7 +17,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show BulkBackupDialog, BulkDeleteDialog, showUpdateUrlsDialog;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog, showConfirmDialogWithCheckbox;
-import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart'
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show actionInProgressProvider, bulkActionsProvider, filteredModsProvider;

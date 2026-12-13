@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:tts_mod_vault/src/desktop_picker.dart';
+import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart'
     show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/desktop_picker.dart';
+import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 
 class _FolderPicker extends FilePickerPlatform {
   Uri? selection;

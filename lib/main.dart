@@ -7,7 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart' show ProviderScope;
 import 'package:pdfrx_engine/pdfrx_engine.dart' show Pdfrx, pdfrxInitialize;
 import 'package:window_manager/window_manager.dart'
     show SizeToNative, WindowManager;
-import 'src/app.dart' show App;
+import 'package:tts_mod_vault/src/app/app.dart' show App;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

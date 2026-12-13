@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/state/bulk_actions/mod_url_check_result.dart'
+import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart'
     show ModUrlCheckResult;
 import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
 

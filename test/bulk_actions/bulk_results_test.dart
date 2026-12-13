@@ -2,10 +2,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:tts_mod_vault/src/mods/components/bulk_results.dart';
-import 'package:tts_mod_vault/src/mods/components/bulk_url_check_results_dialog.dart';
-import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart';
-import 'package:tts_mod_vault/src/state/bulk_actions/mod_url_check_result.dart';
+import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_results.dart';
+import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_url_check_results_dialog.dart';
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
+import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart';
 import 'package:tts_mod_vault/src/state/provider.dart';
 
 void main() {

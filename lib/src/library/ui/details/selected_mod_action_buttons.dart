@@ -11,7 +11,7 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
         SelectedModActionsMenu,
         SingleModBackupDialog,
         showDownloadValidationResultsDialog;
-import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart'
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
 import 'package:tts_mod_vault/src/state/download/download_validation_result.dart'

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
 import 'package:package_info_plus/package_info_plus.dart' show PackageInfo;
-import 'package:tts_mod_vault/src/changelog.dart' show showChangelogDialog;
+import 'package:tts_mod_vault/src/app/help/changelog.dart' show showChangelogDialog;
 import 'package:tts_mod_vault/src/app/help/links.dart' show steamDiscussionUrl;
 import 'package:tts_mod_vault/src/app/updates/release_check.dart' show checkForUpdatesOnGitHub;
 import 'package:tts_mod_vault/src/app/updates/update_dialog.dart' show showDownloadLatestVersionDialog;

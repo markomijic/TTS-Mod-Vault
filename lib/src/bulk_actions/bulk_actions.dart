@@ -10,16 +10,16 @@ import 'package:tts_mod_vault/src/state/backup/backup_status_enum.dart'
     show ExistingBackupStatusEnum;
 import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
-import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart'
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show
         BulkResult,
         BulkActionsState,
         BulkActionsStatusEnum,
         BulkBackupBehaviorEnum,
         PostBackupDeletionEnum;
-import 'package:tts_mod_vault/src/state/bulk_actions/mod_update_result.dart'
+import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
     show ModUpdateResult;
-import 'package:tts_mod_vault/src/state/bulk_actions/mod_url_check_result.dart'
+import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart'
     show ModUrlCheckResult;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
 import 'package:tts_mod_vault/src/state/download/download_validation_result.dart'

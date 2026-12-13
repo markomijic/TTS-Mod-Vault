@@ -16,7 +16,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, R
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
-import 'package:tts_mod_vault/src/state/bulk_actions/mod_update_result.dart'
+import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
     show DownloadModUpdatesResult, ModUpdateResult, ModUpdateStatus;
 import 'package:tts_mod_vault/src/state/download/download_by_id_result.dart'
     show DownloadByIdResult, DownloadByIdSummary;

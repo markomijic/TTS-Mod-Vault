@@ -1,4 +1,4 @@
-import 'bulk_results.dart';
+import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_results.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useScrollController, useEffect;
@@ -6,7 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show showUpdateUrlsDialog, BulkBackupDialog, BulkDeleteDialog;
-import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart'
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show ModTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'

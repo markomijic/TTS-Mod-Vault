@@ -1,13 +1,13 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:tts_mod_vault/src/desktop_picker.dart';
+import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
-import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart'
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum, PostBackupDeletionEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show directoriesProvider, settingsProvider;

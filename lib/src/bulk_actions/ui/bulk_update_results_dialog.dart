@@ -3,7 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/state/bulk_actions/mod_update_result.dart'
+import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
     show ModUpdateResult, ModUpdateStatus;
 
 class BulkUpdateResultsDialog extends HookConsumerWidget {

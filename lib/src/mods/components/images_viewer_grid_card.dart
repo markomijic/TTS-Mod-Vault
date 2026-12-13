@@ -7,11 +7,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
     show ClickablePopupMenuItem;
-import 'package:tts_mod_vault/src/mods/components/replace_url_dialog.dart'
+import 'package:tts_mod_vault/src/library/ui/dialogs/replace_url_dialog.dart'
     show showReplaceUrlDialog;
 import 'package:tts_mod_vault/src/mods/components/shared_asset_helpers.dart'
     show buildSharedAssetSummary, showSharedAssetDialog;
-import 'package:tts_mod_vault/src/mods/enums/context_menu_action_enum.dart'
+import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
     show ContextMenuActionEnum;
 import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart'
     show Asset;

@@ -15,7 +15,7 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
         SortButton,
         BulkActionsMenu,
         CustomTooltip;
-import 'package:tts_mod_vault/src/mods/components/filter_button.dart'
+import 'package:tts_mod_vault/src/library/ui/filter_button.dart'
     show FilterButton;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show

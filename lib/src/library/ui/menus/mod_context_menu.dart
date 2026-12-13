@@ -2,13 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' show WidgetRef;
 import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
     show ClickablePopupMenuItem;
-import 'package:tts_mod_vault/src/mods/components/rename_mod_dialog.dart'
+import 'package:tts_mod_vault/src/library/ui/dialogs/rename_mod_dialog.dart'
     show RenameModDialog;
-import 'package:tts_mod_vault/src/mods/components/save_as_mod_dialog.dart'
+import 'package:tts_mod_vault/src/library/ui/dialogs/save_as_mod_dialog.dart'
     show SaveAsModDialog;
 import 'package:tts_mod_vault/src/mods/components/download_validation_dialog.dart'
     show showDownloadValidationResultsDialog;
-import 'package:tts_mod_vault/src/mods/enums/context_menu_action_enum.dart'
+import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
     show ContextMenuActionEnum;
 import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
     show JsonConflictChoice;

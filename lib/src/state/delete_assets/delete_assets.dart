@@ -19,7 +19,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         modsProvider,
         storageProvider;
 import 'package:tts_mod_vault/src/state/asset/asset_name.dart';
-import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart'
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;

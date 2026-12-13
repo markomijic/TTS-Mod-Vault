@@ -12,7 +12,8 @@ import 'package:dio/dio.dart'
 import 'workshop_install.dart'
     show InstallResult, InstallStatus, installWorkshopItem;
 import 'package:material_ui/material_ui.dart' show debugPrint;
-import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref, StateNotifier;
+import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Ref;
+import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:tts_mod_vault/src/state/bulk_actions/mod_update_result.dart'

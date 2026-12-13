@@ -4,7 +4,7 @@ import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
 import 'dart:io' show File;
 import 'dart:isolate' show Isolate;
 
-import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueX, Notifier;
+import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Notifier;
 import 'asset_deletion.dart';
 import '../asset/models/asset_model.dart';
 import 'package:tts_mod_vault/src/state/delete_assets/delete_assets_state.dart'

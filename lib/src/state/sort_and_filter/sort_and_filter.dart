@@ -1,40 +1,36 @@
-import 'package:hooks_riverpod/hooks_riverpod.dart' show StateNotifier, Ref;
+import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
+import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:tts_mod_vault/src/state/backup/backup_status_enum.dart'
     show ExistingBackupStatusEnum;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
     show ModTypeEnum, Mod;
 import 'package:tts_mod_vault/src/state/provider.dart'
-    show settingsProvider, sortAndFilterProvider;
+    show settingsProvider;
 import 'package:tts_mod_vault/src/state/sort_and_filter/sort_and_filter_state.dart'
     show SortAndFilterState, SortOptionEnum, FilterAssetsEnum;
 
 class SortAndFilterNotifier extends StateNotifier<SortAndFilterState> {
-  Ref ref;
-
-  SortAndFilterNotifier(this.ref)
+  SortAndFilterNotifier(Ref ref)
       : super(SortAndFilterState.emptyFilters(
             ref.read(settingsProvider).defaultSortOption));
 
   void setFolders(List<Mod> mods) {
+    final workshop = <String>{};
+    final saves = <String>{};
+    final objects = <String>{};
     for (final mod in mods) {
-      switch (mod.modType) {
-        case ModTypeEnum.mod:
-          ref
-              .read(sortAndFilterProvider.notifier)
-              .addModFolder(mod.parentFolderName);
-          break;
-        case ModTypeEnum.save:
-          ref
-              .read(sortAndFilterProvider.notifier)
-              .addSaveFolder(mod.parentFolderName);
-          break;
-        case ModTypeEnum.savedObject:
-          ref
-              .read(sortAndFilterProvider.notifier)
-              .addSavedObjectFolder(mod.parentFolderName);
-          break;
-      }
+      final folders = switch (mod.modType) {
+        ModTypeEnum.mod => workshop,
+        ModTypeEnum.save => saves,
+        ModTypeEnum.savedObject => objects,
+      };
+      folders.add(mod.parentFolderName);
     }
+    state = state.copyWith(
+      modsFolders: workshop,
+      savesFolders: saves,
+      savedObjectsFolders: objects,
+    );
   }
 
   void setSortOption(SortOptionEnum sortOption) {

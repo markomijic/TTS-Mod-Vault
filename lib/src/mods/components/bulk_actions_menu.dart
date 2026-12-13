@@ -2,7 +2,7 @@ import 'bulk_results.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show HookConsumerWidget, WidgetRef, AsyncValueX;
+    show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
 
@@ -83,7 +83,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
       [filteredMods],
     );
 
-    final modsState = ref.watch(modsProvider).valueOrNull;
+    final modsState = ref.watch(modsProvider).value;
     final totalMods = useMemoized(
       () => modsState == null
           ? 0

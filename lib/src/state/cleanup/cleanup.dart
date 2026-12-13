@@ -2,8 +2,8 @@ import 'dart:io' show Directory, File, FileSystemEntity;
 import 'dart:isolate' show Isolate;
 
 import 'package:material_ui/material_ui.dart' show debugPrint;
-import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show AsyncValueX, Ref, StateNotifier;
+import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Ref;
+import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/cleanup/cleanup_state.dart'
     show CleanUpState, CleanUpStatusEnum;

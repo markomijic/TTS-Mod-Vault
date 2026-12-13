@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show AsyncValueX, ConsumerWidget, HookConsumerWidget, WidgetRef;
+    show AsyncValueExtensions, ConsumerWidget, HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show
         ErrorMessage,

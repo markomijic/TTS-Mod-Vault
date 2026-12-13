@@ -1,7 +1,8 @@
 import 'package:tts_mod_vault/src/state/download/download.dart'
     show DownloadStatus;
 import 'package:flutter/foundation.dart' show compute, debugPrint;
-import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref, StateNotifier;
+import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
+import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
     show BackupOutcome, BackupStatusEnum;

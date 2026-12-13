@@ -3,7 +3,8 @@ import 'dart:isolate' show Isolate;
 import 'dart:math' show max, min;
 
 import 'package:material_ui/material_ui.dart' show debugPrint;
-import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref, StateNotifier;
+import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
+import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as path;
 import 'package:tts_mod_vault/src/state/backup/backup_cache.dart'
     show BackupCache;

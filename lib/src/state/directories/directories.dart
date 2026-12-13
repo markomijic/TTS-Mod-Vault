@@ -1,6 +1,7 @@
 import 'dart:io' show Directory, Platform;
 import 'package:material_ui/material_ui.dart' show debugPrint;
-import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref, StateNotifier;
+import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
+import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
@@ -135,7 +136,8 @@ class DirectoriesNotifier extends StateNotifier<DirectoriesState> {
     if (folder.isEmpty || state.backupsDir == folder) return;
     updateBackupsDirectory(folder);
     await saveDirectories();
-    ref.read(modsProvider.notifier).loadModsData();
+    if (!ref.mounted) return;
+    await ref.read(modsProvider.notifier).loadModsData();
   }
 
   String getDirectoryByType(AssetTypeEnum type) {

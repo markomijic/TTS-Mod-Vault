@@ -1,4 +1,5 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/legacy.dart' show StateNotifierProvider, StateProvider;
 import 'package:tts_mod_vault/src/models/log_entry.dart';
 import 'package:tts_mod_vault/src/providers/log_provider.dart';
 import 'package:tts_mod_vault/src/state/asset/existing_assets_state.dart';
@@ -205,7 +206,7 @@ final backupSortAndFilterProvider =
 
 final _matchedBackupsProvider = Provider.autoDispose<List<ExistingBackup>>((ref) {
   final catalog = ref.watch(existingBackupsProvider);
-  final entries = ref.watch(modsProvider).valueOrNull;
+  final entries = ref.watch(modsProvider).value;
   if (entries == null || catalog.backups.isEmpty) return catalog.backups;
   final forceJsonName = ref.watch(
     settingsProvider.select((settings) => settings.forceBackupJsonFilename),
@@ -284,7 +285,7 @@ final filteredModsProvider = Provider<List<Mod>>((ref) {
       .watch(sortAndFilterProvider)
       .filteredBackupStatuses;
   final selectedModType = ref.watch(selectedModTypeProvider);
-  final modsState = ref.watch(modsProvider).unwrapPrevious().valueOrNull;
+  final modsState = ref.watch(modsProvider).unwrapPrevious().value;
 
   if (modsState == null) {
     return [];

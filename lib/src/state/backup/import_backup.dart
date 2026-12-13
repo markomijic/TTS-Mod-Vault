@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart' show debugPrint;
-import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref, StateNotifier;
+import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
+import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
 
 import '../mods/mod_model.dart' show ModTypeEnum;

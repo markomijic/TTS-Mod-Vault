@@ -1,4 +1,4 @@
-import 'package:hooks_riverpod/hooks_riverpod.dart' show StateNotifier;
+import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:tts_mod_vault/src/models/log_entry.dart'
     show LogEntry, LogLevel;
 

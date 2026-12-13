@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useEffect, useFocusNode, useRef, useState, useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show HookConsumerWidget, StateProvider, WidgetRef;
+    show HookConsumerWidget, WidgetRef;
+import 'package:hooks_riverpod/legacy.dart' show StateProvider;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show actionInProgressProvider, selectedModTypeProvider;
 

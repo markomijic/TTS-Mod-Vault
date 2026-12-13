@@ -68,6 +68,24 @@ void main() {
       .getAllMods()
       .singleWhere((mod) => p.equals(mod.jsonFilePath, file.path));
 
+  test('a reload replaces folder filters for each library type', () async {
+    final save = await fixture(p.join('Saves', 'Campaign'), 'Save');
+    await fixture(p.join('Mods', 'Workshop'), 'Mod');
+    final library = container.read(modsProvider.notifier);
+    await library.loadModsData();
+
+    final folders = container.read(sortAndFilterProvider);
+    expect(folders.modsFolders, {'Workshop'});
+    expect(folders.savesFolders, {'Campaign'});
+    expect(folders.savedObjectsFolders, isEmpty);
+
+    await save.delete();
+    await library.loadModsData();
+    final refreshed = container.read(sortAndFilterProvider);
+    expect(refreshed.modsFolders, {'Workshop'});
+    expect(refreshed.savesFolders, isEmpty);
+  });
+
   test('partial scan keeps cached entries and retry restores the selection',
       () async {
     final valid = await fixture('Saves', 'Valid');

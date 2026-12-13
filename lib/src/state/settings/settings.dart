@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show debugPrint, setEquals;
-import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref, StateNotifier;
+import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
+import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:tts_mod_vault/src/state/directories/directories_state.dart'
     show DirectoriesState;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show ModTypeEnum;

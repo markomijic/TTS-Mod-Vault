@@ -106,4 +106,4 @@ This only needs to be done once (and again after each update). The app is otherw
 
 ## Building from Source
 
-Created using Flutter 3.44.4. To build the app, follow the official Flutter documentation to get started: https://docs.flutter.dev/get-started/install
+Built with Flutter 3.50.3 (Dart 3.14.3). To build the app, follow the official Flutter documentation to get started: https://docs.flutter.dev/get-started/install

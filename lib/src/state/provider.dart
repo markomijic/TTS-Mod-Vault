@@ -178,8 +178,9 @@ final refreshingSharedAssetsProvider = StateProvider<bool>((ref) => false);
 
 final actionInProgressProvider = Provider<bool>((ref) {
   final modsAsyncValue = ref.watch(modsProvider);
-  final isDownloading = ref.watch(downloadProvider).isDownloading;
-  final isCheckingUrls = ref.watch(downloadProvider).isCheckingUrls;
+  final downloadBusy = ref.watch(
+    downloadProvider.select((s) => s.isDownloading || s.isCheckingUrls),
+  );
   final bulkActionStatus = ref.watch(bulkActionsProvider).status;
   final cleanUpStatus = ref.watch(cleanupProvider).status;
   final deleteAssetsStatus = ref.watch(deleteAssetsProvider).status;
@@ -191,8 +192,7 @@ final actionInProgressProvider = Provider<bool>((ref) {
       cleanUpStatus != CleanUpStatusEnum.idle ||
       backupStatus != BackupStatusEnum.idle ||
       bulkActionStatus != BulkActionsStatusEnum.idle ||
-      isDownloading ||
-      isCheckingUrls ||
+      downloadBusy ||
       modsAsyncValue is AsyncLoading ||
       deletingBackup ||
       refreshingSharedAssets;

@@ -2,6 +2,7 @@ import 'dart:io' show File;
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/gestures.dart' show kPrimaryButton, kSecondaryButton;
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/grid_cover.dart' show GridCover;
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
@@ -76,10 +77,7 @@ class BackupsGridCard extends HookConsumerWidget {
                 // Background image or fallback
                 if (imageExists)
                   Positioned.fill(
-                    child: Image.file(
-                      File(matchingModImagePath!),
-                      fit: BoxFit.cover,
-                    ),
+                    child: GridCover(matchingModImagePath!),
                   ),
 
                 if (!imageExists)

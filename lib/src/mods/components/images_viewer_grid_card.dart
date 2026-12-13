@@ -297,6 +297,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
         Image.file(
           File(asset.filePath!),
           height: 256,
+          cacheHeight: (256 * MediaQuery.devicePixelRatioOf(context)).ceil(),
           fit: BoxFit.contain,
           errorBuilder: (context, error, stackTrace) {
             return Container(

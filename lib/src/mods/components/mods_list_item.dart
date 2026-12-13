@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show HookConsumerWidget, WidgetRef;
+    show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/state/backup/backup_status_enum.dart'
@@ -29,18 +29,18 @@ class ModsListItem extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final showBackupState = ref.watch(settingsProvider).showBackupState;
-    final multiSelectMods = ref.watch(multiModsProvider);
+    final showBackupState = ref.watch(
+      settingsProvider.select((s) => s.showBackupState),
+    );
+    final isSelected = ref.watch(
+      multiModsProvider.select((paths) => paths.contains(mod.jsonFilePath)),
+    );
 
     final imageExists = useMemoized(() {
       return mod.imageFilePath != null
           ? File(mod.imageFilePath!).existsSync()
           : false;
     }, [mod.imageFilePath]);
-
-    final isSelected = useMemoized(() {
-      return multiSelectMods.contains(mod.jsonFilePath);
-    }, [multiSelectMods, mod]);
 
     final filesMessage = useMemoized(() {
       final missingCount = mod.missingAssetCount;
@@ -124,8 +124,8 @@ class ModsListItem extends HookConsumerWidget {
                             child: Image.file(
                               File(mod.imageFilePath!),
                               fit: BoxFit.fitHeight,
-                              cacheHeight: 64,
-                              cacheWidth: 64,
+                              cacheHeight: (64 * MediaQuery.devicePixelRatioOf(context))
+                                  .ceil(),
                             ),
                           )
                         : Container(

@@ -4,10 +4,11 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/gestures.dart'
     show kPrimaryButton, kSecondaryButton, PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/grid_cover.dart' show GridCover;
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show HookConsumerWidget, WidgetRef;
+    show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/state/backup/backup_status_enum.dart'
@@ -30,9 +31,12 @@ class ModsGridCard extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final showTitleOnCards = ref.watch(settingsProvider).showTitleOnCards;
-    final showBackupState = ref.watch(settingsProvider).showBackupState;
-    final multiSelectMods = ref.watch(multiModsProvider);
+    final (showTitleOnCards, showBackupState) = ref.watch(
+      settingsProvider.select((s) => (s.showTitleOnCards, s.showBackupState)),
+    );
+    final isSelected = ref.watch(
+      multiModsProvider.select((paths) => paths.contains(mod.jsonFilePath)),
+    );
 
     final isHovered = useState(false);
 
@@ -41,10 +45,6 @@ class ModsGridCard extends HookConsumerWidget {
           ? File(mod.imageFilePath!).existsSync()
           : false;
     }, [mod.imageFilePath]);
-
-    final isSelected = useMemoized(() {
-      return multiSelectMods.contains(mod.jsonFilePath);
-    }, [multiSelectMods, mod]);
 
     final filesMessage = useMemoized(() {
       final missingCount = mod.missingAssetCount;
@@ -122,12 +122,7 @@ class ModsGridCard extends HookConsumerWidget {
           child: Stack(
             children: [
               if (imageExists)
-                Image.file(
-                  File(mod.imageFilePath!),
-                  width: double.infinity,
-                  height: double.infinity,
-                  fit: BoxFit.cover,
-                ),
+                Positioned.fill(child: GridCover(mod.imageFilePath!)),
               if (!imageExists && !showTitleOnCards)
                 Container(
                   color: Colors.grey[850],

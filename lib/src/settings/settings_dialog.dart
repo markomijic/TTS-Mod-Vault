@@ -8,21 +8,18 @@ import 'package:flutter_hooks/flutter_hooks.dart'
     show HookWidget, useFocusNode, useState, useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:path/path.dart' as path;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip, showDomainReachabilityResultsDialog;
 import 'package:tts_mod_vault/src/settings/editable_list.dart'
     show EditableStringList;
 import 'package:tts_mod_vault/src/state/directories/directories.dart'
     show DirectoriesNotifier;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show ModTypeEnum;
+import 'package:tts_mod_vault/src/state/directories/directories_state.dart'
+    show DirectoriesState;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         directoriesProvider,
         downloadProvider,
-        modsProvider,
-        multiModsProvider,
-        selectedModTypeProvider,
         settingsProvider;
 import 'package:tts_mod_vault/src/models/url_replacement_preset.dart'
     show UrlReplacementPreset;
@@ -126,9 +123,41 @@ class SettingsDialog extends HookConsumerWidget {
       List.from(settings.ignoredSubfolders),
     );
 
+    final saving = useState(false);
+
+    Future<void> applySettings(SettingsState? changes) async {
+      if (saving.value) return;
+      saving.value = true;
+      try {
+        final notifier = ref.read(settingsProvider.notifier);
+        if (changes == null) {
+          await notifier.resetToDefaultSettings();
+        } else {
+          await notifier.saveSettings(
+            changes,
+            directories: DirectoriesState.fromDirs(
+              modsDir.value, savesDir.value, backupsDir.value,
+            ),
+          );
+        }
+        if (context.mounted) Navigator.pop(context);
+      } catch (e) {
+        if (!context.mounted) return;
+        saving.value = false;
+        showSnackBar(context, e is FormatException
+            ? e.message
+            : 'Could not save settings: $e');
+      }
+    }
+
     Future<void> saveSettingsChanges() async {
-      int concurrentDownloads = int.tryParse(textFieldController.text) ?? 5;
-      concurrentDownloads = concurrentDownloads.clamp(1, 99);
+      final concurrentDownloads = int.tryParse(textFieldController.text);
+      if (concurrentDownloads == null ||
+          concurrentDownloads < 1 ||
+          concurrentDownloads > 99) {
+        showSnackBar(context, 'Please enter a number between 1 and 99');
+        return;
+      }
 
       final newState = SettingsState(
         useModsListView: useModsListViewBox.value,
@@ -157,37 +186,7 @@ class SettingsDialog extends HookConsumerWidget {
         showPdfThumbnails: showPdfThumbnails.value,
       );
 
-      if (ref.read(selectedModTypeProvider) == ModTypeEnum.savedObject &&
-          !showSavedObjects.value) {
-        ref.read(selectedModTypeProvider.notifier).state = ModTypeEnum.mod;
-        ref.read(multiModsProvider.notifier).state = {};
-      }
-
-      final oldIgnoreAudioAssets = ref.read(settingsProvider).ignoreAudioAssets;
-
-      await ref.read(settingsProvider.notifier).saveSettings(newState);
-
-      if (ref.read(directoriesProvider).modsDir != modsDir.value ||
-          ref.read(directoriesProvider).savesDir != savesDir.value ||
-          ref.read(directoriesProvider).backupsDir != backupsDir.value) {
-        if (await directoriesNotifier.isModsDirectoryValid(modsDir.value) &&
-            await directoriesNotifier.isSavesDirectoryValid(
-              savesDir.value,
-              true,
-              allowCustomSavesFolder.value,
-            )) {
-          if (ref.read(directoriesProvider).backupsDir != backupsDir.value) {
-            directoriesNotifier.updateBackupsDirectory(backupsDir.value);
-          }
-
-          await directoriesNotifier.saveDirectories();
-          ref.read(modsProvider.notifier).loadModsData();
-        }
-      } else if (oldIgnoreAudioAssets != ignoreAudioAssets.value) {
-        ref.read(modsProvider.notifier).loadModsData();
-      }
-
-      if (context.mounted) Navigator.pop(context);
+      await applySettings(newState);
     }
 
     return BackdropFilter(
@@ -304,34 +303,16 @@ class SettingsDialog extends HookConsumerWidget {
                 spacing: 8,
                 children: [
                   ElevatedButton(
-                    onPressed: () async {
-                      await ref
-                          .read(settingsProvider.notifier)
-                          .resetToDefaultSettings();
-                      if (context.mounted) Navigator.pop(context);
-                    },
+                    onPressed: saving.value ? null : () => applySettings(null),
                     child: const Text('Reset to defaults'),
                   ),
                   Spacer(),
                   ElevatedButton(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: saving.value ? null : () => Navigator.pop(context),
                     child: const Text('Cancel'),
                   ),
                   ElevatedButton.icon(
-                    onPressed: () async {
-                      final inputValue = int.tryParse(textFieldController.text);
-                      if (inputValue == null ||
-                          inputValue < 1 ||
-                          inputValue > 99) {
-                        showSnackBar(
-                          context,
-                          'Please enter a number between 1 and 99',
-                        );
-                        if (context.mounted) Navigator.pop(context);
-                        return;
-                      }
-                      await saveSettingsChanges();
-                    },
+                    onPressed: saving.value ? null : saveSettingsChanges,
                     icon: Icon(Icons.save),
                     label: const Text('Save'),
                   ),
@@ -431,17 +412,14 @@ class SettingsFoldersColumn extends StatelessWidget {
 
                   if (ttsDir == null) return;
 
-                  if (!await directoriesNotifier.isModsDirectoryValid(
+                  final resolved = await directoriesNotifier.resolveModsDirectory(
                     ttsDir,
-                    false,
-                  )) {
-                    if (context.mounted) {
-                      showSnackBar(context, 'Invalid Mods folder');
-                    }
+                  );
+                  if (!context.mounted) return;
+                  if (resolved == null) {
+                    showSnackBar(context, 'Invalid Mods folder');
                   } else {
-                    modsDir.value = ttsDir.endsWith('Mods')
-                        ? ttsDir
-                        : path.join(ttsDir, 'Mods');
+                    modsDir.value = resolved;
                   }
                 },
                 child: const Text('Select'),
@@ -495,19 +473,15 @@ class SettingsFoldersColumn extends StatelessWidget {
 
                   if (ttsDir == null) return;
 
-                  if (allowCustomSavesFolder.value) {
-                    savesDir.value = ttsDir;
-                  } else if (!await directoriesNotifier.isSavesDirectoryValid(
+                  final resolved = await directoriesNotifier.resolveSavesDirectory(
                     ttsDir,
-                    false,
-                  )) {
-                    if (context.mounted) {
-                      showSnackBar(context, 'Invalid Saves folder');
-                    }
+                    allowCustomPath: allowCustomSavesFolder.value,
+                  );
+                  if (!context.mounted) return;
+                  if (resolved == null) {
+                    showSnackBar(context, 'Invalid Saves folder');
                   } else {
-                    savesDir.value = ttsDir.endsWith('Saves')
-                        ? ttsDir
-                        : path.join(ttsDir, 'Saves');
+                    savesDir.value = resolved;
                   }
                 },
                 child: const Text('Select'),
@@ -598,7 +572,7 @@ class SettingsFoldersColumn extends StatelessWidget {
           EditableStringList(
             title: 'Excluded subfolders',
             tooltipMessage:
-                'Subfolders inside Mods, Saves, and Saved Objects listed here will not be processed\nManual refresh of data is needed after saving changes\nNames are case-sensitive',
+                'Subfolders inside Mods, Saves, and Saved Objects listed here will not be processed\nThe library refreshes when you save changes\nNames are case-sensitive',
             values: ignoredSubfolders.value,
             addLabel: 'Add subfolder name',
             onChanged: (list) => ignoredSubfolders.value = list,
@@ -648,7 +622,7 @@ class SettingsFeaturesColumn extends StatelessWidget {
               const Text('Show Saved Objects'),
               CustomTooltip(
                 message:
-                    "Show Saved Objects next to Mods and Saves, manual refresh of data is needed after enabling if TTS Mod Vault was opened while this setting was disabled",
+                    "Show Saved Objects next to Mods and Saves. The library refreshes when you save changes.",
                 child: Icon(Icons.info_outline),
               ),
             ],

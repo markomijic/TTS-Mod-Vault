@@ -71,66 +71,56 @@ class DirectoriesNotifier extends StateNotifier<DirectoriesState> {
     await ref.read(storageProvider).saveBackupsDir(state.backupsDir);
   }
 
-  Future<bool> isModsDirectoryValid(
-    String initialDir, [
-    updateState = true,
-  ]) async {
-    final directory = Directory(initialDir);
-
-    final doesDirectoryExist = await directory.exists();
-
-    if (!doesDirectoryExist) return false;
-
-    bool result = false;
-
-    if (directory.path.endsWith('Mods')) {
-      result = true;
-      if (updateState) {
-        state = state.updateMods(initialDir);
-      }
-    } else {
-      result = await Directory(path.join(initialDir, 'Mods')).exists();
-      if (result && updateState) {
-        state = state.updateMods(path.joinAll([initialDir, 'Mods']));
-      }
-    }
-
-    return result;
+  Future<String?> _resolve(String initialDir, String folder,
+      {bool allowCustomPath = false}) async {
+    if (initialDir.isEmpty) return null;
+    final candidate = allowCustomPath || initialDir.endsWith(folder)
+        ? initialDir
+        : path.join(initialDir, folder);
+    return await Directory(candidate).exists() ? candidate : null;
   }
 
-  Future<bool> isSavesDirectoryValid(
-    String initialDir, [
-    updateState = true,
-    allowCustomPath = false,
-  ]) async {
-    final directory = Directory(initialDir);
+  Future<String?> resolveModsDirectory(String dir) => _resolve(dir, 'Mods');
 
-    final doesDirectoryExist = await directory.exists();
+  Future<String?> resolveSavesDirectory(String dir,
+          {required bool allowCustomPath}) =>
+      _resolve(dir, 'Saves', allowCustomPath: allowCustomPath);
 
-    if (!doesDirectoryExist) return false;
+  Future<bool> isModsDirectoryValid(String initialDir,
+      [bool updateState = true]) async {
+    final resolved = await resolveModsDirectory(initialDir);
+    if (resolved == null) return false;
+    if (updateState) state = state.updateMods(resolved);
+    return true;
+  }
 
-    if (allowCustomPath) {
-      if (updateState) {
-        state = state.updateSaves(initialDir);
-      }
-      return true;
+  Future<bool> isSavesDirectoryValid(String initialDir,
+      [bool updateState = true, bool allowCustomPath = false]) async {
+    final resolved = await resolveSavesDirectory(initialDir,
+        allowCustomPath: allowCustomPath);
+    if (resolved == null) return false;
+    if (updateState) state = state.updateSaves(resolved);
+    return true;
+  }
+
+  Future<DirectoriesState?> validateChanges(DirectoriesState next,
+      {required bool allowCustomSaves}) async {
+    if (next.modsDir == state.modsDir &&
+        next.savesDir == state.savesDir &&
+        next.backupsDir == state.backupsDir) {
+      return null;
     }
-
-    bool result = false;
-
-    if (directory.path.endsWith('Saves')) {
-      result = true;
-      if (updateState) {
-        state = state.updateSaves(initialDir);
-      }
-    } else {
-      result = await Directory(path.join(initialDir, 'Saves')).exists();
-      if (result && updateState) {
-        state = state.updateSaves(path.joinAll([initialDir, 'Saves']));
-      }
+    final mods = await resolveModsDirectory(next.modsDir);
+    if (mods == null) throw const FormatException('Invalid Mods folder');
+    final saves = await resolveSavesDirectory(next.savesDir,
+        allowCustomPath: allowCustomSaves || next.savesDir == state.savesDir);
+    if (saves == null) throw const FormatException('Invalid Saves folder');
+    if (next.backupsDir.isNotEmpty &&
+        next.backupsDir != state.backupsDir &&
+        !await Directory(next.backupsDir).exists()) {
+      throw const FormatException('Invalid Backups folder');
     }
-
-    return result;
+    return DirectoriesState.fromDirs(mods, saves, next.backupsDir);
   }
 
   void updateBackupsDirectory(String backupsDir) async {

@@ -10,17 +10,18 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         directoriesProvider,
-        loaderProvider,
         loadingMessageProvider,
         modsProvider;
 import 'package:tts_mod_vault/src/utils.dart' show showSnackBar;
 
 class SelectDirectoriesWidget extends HookConsumerWidget {
+  final Future<void> Function() onLoad;
   final bool initialModsDirExists;
   final bool initialSavesDirExists;
 
   const SelectDirectoriesWidget({
     super.key,
+    required this.onLoad,
     required this.initialModsDirExists,
     required this.initialSavesDirExists,
   });
@@ -31,7 +32,6 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
     final loadingMessage = ref.watch(loadingMessageProvider);
 
     final directories = ref.watch(directoriesProvider);
-    final loaderNotifier = ref.watch(loaderProvider);
     final modsState = ref.watch(modsProvider);
 
     final separateSavesDir =
@@ -39,12 +39,6 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
 
     final modsDirExists = useState(initialModsDirExists);
     final savesDirExists = useState(initialSavesDirExists);
-
-    Future<void> loadData() async {
-      await loaderNotifier.loadApp(
-        () => Navigator.of(context).pushReplacementNamed('/vault'),
-      );
-    }
 
     if (modsState is AsyncLoading) {
       return MessageProgressIndicator(message: loadingMessage);
@@ -208,7 +202,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
         ElevatedButton(
           onPressed: !modsDirExists.value || !savesDirExists.value
               ? null
-              : () async => await loadData(),
+              : onLoad,
           child: Text(
             'Load',
             style: TextStyle(fontSize: 16),

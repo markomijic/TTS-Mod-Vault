@@ -1,3 +1,5 @@
+import '../asset/models/asset_model.dart';
+
 enum DeleteAssetsStatusEnum {
   idle,
   scanning,
@@ -25,8 +27,8 @@ class SharedAssetInfo {
 }
 
 class ScanResult {
-  final List<String> filesToDelete;
-  final List<String> sharedFilesToDelete;
+  final List<Asset> filesToDelete;
+  final List<Asset> sharedFilesToDelete;
   final SharedAssetInfo sharedAssetInfo;
 
   const ScanResult({
@@ -38,8 +40,8 @@ class ScanResult {
 
 class DeleteAssetsState {
   final DeleteAssetsStatusEnum status;
-  final List<String> filesToDelete;
-  final List<String> sharedFilesToDelete;
+  final List<Asset> filesToDelete;
+  final List<Asset> sharedFilesToDelete;
   final int totalFiles;
   final int currentFile;
   final String? errorMessage;
@@ -59,8 +61,8 @@ class DeleteAssetsState {
 
   DeleteAssetsState copyWith({
     DeleteAssetsStatusEnum? status,
-    List<String>? filesToDelete,
-    List<String>? sharedFilesToDelete,
+    List<Asset>? filesToDelete,
+    List<Asset>? sharedFilesToDelete,
     int? totalFiles,
     int? currentFile,
     String? errorMessage,

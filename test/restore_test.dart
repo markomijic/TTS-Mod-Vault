@@ -1,0 +1,206 @@
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:archive/archive.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/state/backup/backup_state.dart';
+import 'package:tts_mod_vault/src/state/backup/backup_writer.dart';
+import 'package:tts_mod_vault/src/state/backup/import_backup.dart';
+import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
+import 'package:tts_mod_vault/src/state/provider.dart';
+
+const older = '{"SaveName":"Earlier","EpochTime":1700000000}';
+const newer = '{"SaveName":"Later","EpochTime":1800000000}';
+
+void main() {
+  late ProviderContainer container;
+  late Directory root;
+  late Directory mods;
+  late Directory saves;
+  late File archive;
+  late File image;
+  late ImportBackupNotifier importer;
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('vault-restore-');
+    container = ProviderContainer();
+    addTearDown(() async {
+      container.dispose();
+      await Hive.close();
+      await root.delete(recursive: true);
+    });
+    Hive.init(root.path);
+    await container.read(storageProvider).initializeStorage();
+    await container.read(modsProvider.future);
+    mods = await Directory(p.join(root.path, 'Mods')).create();
+    saves = await Directory(p.join(root.path, 'Saves')).create();
+    final dirs = container.read(directoriesProvider.notifier);
+    await dirs.isModsDirectoryValid(mods.path);
+    await dirs.isSavesDirectoryValid(saves.path);
+    archive = File(p.join(root.path, 'Game.ttsmod'));
+    image = File(p.join(mods.path, 'Images', 'card.png'));
+    importer = container.read(importBackupProvider.notifier);
+  });
+
+  Future<void> pack(Map<String, String> entries) async {
+    final zip = Archive();
+    entries
+        .forEach((name, data) => zip.addFile(ArchiveFile.string(name, data)));
+    await archive.writeAsBytes(ZipEncoder().encode(zip));
+  }
+
+  for (final (kind, folder) in [
+    (ModTypeEnum.mod, 'Mods/Workshop/Nested'),
+    (ModTypeEnum.save, 'Saves/Nested'),
+    (ModTypeEnum.savedObject, 'Saves/Saved Objects/Nested'),
+  ]) {
+    test('writer round trip respects newer ${kind.label} JSON', () async {
+      final json = await File(p.join(root.path, folder, 'Game.json'))
+          .create(recursive: true);
+      await json.writeAsString(older);
+      await image.create(recursive: true);
+      await image.writeAsString('asset');
+      final port = ReceivePort();
+      addTearDown(port.close);
+      await writeBackup(BackupIsolateData(
+        filePaths: [image.path, json.path],
+        targetBackupFilePath: archive.path,
+        modsParentPath: root.path,
+        savesParentPath: root.path,
+        savesPath: saves.path,
+        sendPort: port.sendPort,
+      ));
+      await image.delete();
+      await json.writeAsString(newer);
+      var prompts = 0;
+      final written = await importer.importBackupFromPath(
+        archive.path,
+        onJsonConflict: (conflict) async {
+          prompts++;
+          expect(conflict.backupAssetCount, 1);
+          return JsonConflictChoice.keepCurrent;
+        },
+      );
+      expect(prompts, 1);
+      expect(await json.readAsString(), newer);
+      expect(written, {'card'});
+      expect(await image.readAsString(), 'asset');
+      final entry = container.read(modsProvider.notifier).getAllMods().single;
+      expect(entry.modType, kind);
+      expect(p.equals(entry.jsonFilePath, json.path), isTrue);
+    });
+  }
+
+  test('a failed asset write is absent from both result and index', () async {
+    await pack(
+        {'Mods/Workshop/Game.json': older, 'Mods/Images/card.png': 'asset'});
+    await Directory(image.path).create(recursive: true);
+    final written = await importer.importBackupFromPath(archive.path);
+    expect(written, isEmpty);
+    expect(container.read(existingAssetListsProvider).images, isEmpty);
+    expect(container.read(importBackupProvider).failedPaths, [image.path]);
+    expect(container.read(modsProvider.notifier).getAllMods(), hasLength(1));
+  });
+
+  test('cancel stops every write, then use backup replaces the local save',
+      () async {
+    final json =
+        await File(p.join(saves.path, 'Game.json')).writeAsString(newer);
+    await pack({'Mods/Images/card.png': 'asset', 'Saves/Game.json': older});
+    await importer.importBackupFromPath(archive.path,
+        onJsonConflict: (_) async => JsonConflictChoice.cancel);
+    expect(container.read(importBackupProvider).cancelled, isTrue);
+    expect(await json.readAsString(), newer);
+    expect(await image.exists(), isFalse);
+    await importer.importBackupFromPath(archive.path,
+        onJsonConflict: (_) async => JsonConflictChoice.useBackup);
+    expect(container.read(importBackupProvider).cancelled, isFalse);
+    expect(await json.readAsString(), older);
+    expect(await image.exists(), isTrue);
+  });
+
+  test('a custom saves folder accepts standard and custom archive roots',
+      () async {
+    final custom = await Directory(p.join(root.path, 'My saves')).create();
+    await container
+        .read(directoriesProvider.notifier)
+        .isSavesDirectoryValid(custom.path, true, true);
+    for (final (base, name) in [('Saves', 'One'), ('My saves', 'Two')]) {
+      await pack({'$base/Nested/$name.json': older});
+      await importer.importBackupFromPath(archive.path);
+      expect(
+          await File(p.join(custom.path, 'Nested', '$name.json'))
+              .readAsString(),
+          older);
+    }
+    expect(container.read(modsProvider).requireValue.saves, hasLength(2));
+  });
+
+  test('moved workshop JSON and sibling thumbnail restore together', () async {
+    final folder = await Directory(p.join(mods.path, 'Workshop', 'New'))
+        .create(recursive: true);
+    final json =
+        await File(p.join(folder.path, 'Game.json')).writeAsString(older);
+    await container
+        .read(modsProvider.notifier)
+        .addSingleMod(json.path, ModTypeEnum.mod);
+    await pack({
+      r'Mods\Workshop\Old\Game.json': newer,
+      r'Mods\Workshop\Old\Game.png': 'thumbnail',
+      'Mods/Images/card.png': 'asset',
+    });
+    await importer.importBackupFromPath(archive.path);
+    expect(await json.readAsString(), newer);
+    expect(await File(p.join(folder.path, 'Game.png')).readAsString(),
+        'thumbnail');
+    expect(await image.readAsString(), 'asset');
+    expect(container.read(modsProvider).requireValue.mods, hasLength(1));
+  });
+
+  test('same-name workshop item cannot redirect a save', () async {
+    final json = await File(p.join(mods.path, 'Workshop', 'Game.json'))
+        .create(recursive: true);
+    await json.writeAsString(newer);
+    await container
+        .read(modsProvider.notifier)
+        .addSingleMod(json.path, ModTypeEnum.mod);
+    await pack({'Saves/Game.json': older});
+    await importer.importBackupFromPath(archive.path);
+    expect(await json.readAsString(), newer);
+    expect(await File(p.join(saves.path, 'Game.json')).readAsString(), older);
+  });
+
+  test(
+      'a cache failure after restore keeps the file and reports a needed refresh',
+      () async {
+    await pack({'Saves/Game.json': older, 'Mods/Images/card.png': 'asset'});
+    await Hive.box<dynamic>('ModUrlsV2').close();
+    final files = await importer.importBackupFromPath(archive.path);
+    final target = p.join(saves.path, 'Game.json');
+    expect(await File(target).readAsString(), older);
+    expect(files, contains('card'));
+    expect(container.read(modsProvider).hasError, isFalse);
+    expect(container.read(modsProvider).requireValue.scanIncomplete, isTrue);
+    expect(container.read(importBackupProvider).unindexedPath, target);
+  });
+
+  test('an invalid target or ambiguous archive stops before any writes',
+      () async {
+    await pack({'Saves/Game.json': older, 'Mods/Images/card.png': 'asset'});
+    await importer.importBackupFromPath(archive.path, targetJsonDir: root.path);
+    expect(await image.exists(), isFalse);
+    expect(container.read(importBackupProvider).failedPaths, [archive.path]);
+    await pack({
+      'Saves/Game.json': older,
+      'Saves/Other.json': newer,
+      'Mods/Images/card.png': 'asset'
+    });
+    await importer.importBackupFromPath(archive.path);
+    expect(await image.exists(), isFalse);
+    expect(await saves.list().isEmpty, isTrue);
+    expect(container.read(importBackupProvider).failedPaths, [archive.path]);
+  });
+}

@@ -1,13 +1,14 @@
-import 'dart:io' show Directory, File, Platform;
+import 'dart:io' show Directory, File;
 import 'dart:isolate' show Isolate;
-import 'dart:math' show max;
 
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:flutter/foundation.dart' show compute;
-import 'package:flutter/material.dart' show VoidCallback, debugPrint;
+import 'package:flutter/material.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncNotifier, AsyncValue, AsyncValueX;
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/state/asset/asset_name.dart'
+    show assetStemKey, assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 import 'package:tts_mod_vault/src/state/asset/models/asset_lists_model.dart'
     show AssetLists;
 import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart'
@@ -18,22 +19,17 @@ import 'package:tts_mod_vault/src/state/backup/models/existing_backup_model.dart
     show ExistingBackup;
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;
+import 'package:tts_mod_vault/src/state/loader/loader.dart' show loadLibrary;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
-    show AudioAssetVisibility, InitialMod, Mod, ModTypeEnum;
+    show AudioAssetVisibility, Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/state/mods/mods_isolates.dart'
     show
         InitialModsIsolateData,
-        IsolateWorkData,
-        IsolateWorkResult,
-        ModStorageUpdate,
         RenameModParams,
         UpdateUrlPrefixesParams,
-        createAdaptiveBatchesInIsolate,
         extractUrlsFromJson,
         extractUrlsFromJsonString,
-        getJsonFilesInDirectory,
         processInitialModsInIsolate,
-        processMultipleBatchesInIsolate,
         renameAssetFile,
         renameModSaveNameIsolate,
         buildAssetListsFromUrls,
@@ -51,14 +47,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         refreshingSharedAssetsProvider,
         storageProvider,
         multiModsProvider;
-import 'package:tts_mod_vault/src/state/storage/storage.dart' show Storage;
-import 'package:tts_mod_vault/src/utils.dart'
-    show
-        getBackupFilename,
-        getBackupFilenameByMod,
-        getFileNameFromURL,
-        newSteamUserContentUrl,
-        oldCloudUrl;
+import '../backup/backup_filename.dart' show getBackupFilename, getBackupFilenameByMod;
 
 class ModsStateNotifier extends AsyncNotifier<ModsState> {
   @override
@@ -73,296 +62,52 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     );
   }
 
-  Future<void> loadModsData({
-    VoidCallback? onDataLoaded,
+  Future<AsyncValue<ModsState>> loadModsData({
     bool clearCache = false,
+    bool persistDirectories = false,
   }) async {
     final startTime = DateTime.now();
-    debugPrint('loadModsData START: $startTime');
-
-    ref.read(loadingMessageProvider.notifier).state = 'Loading';
+    void progress(String message) {
+      ref.read(loadingMessageProvider.notifier).state = message;
+    }
+    progress('Loading');
     state = const AsyncValue.loading();
-
     try {
-      if (clearCache) {
-        await ref.read(storageProvider).clearAllModData();
-        await ref.read(backupCacheProvider).clear();
+      if (persistDirectories) {
+        await ref.read(directoriesProvider.notifier).saveDirectories();
       }
-    } catch (e) {
-      debugPrint("loadModsData - error on clearing cache: $e");
-    }
-
-    try {
-      // Contains setting loading message provider
-      await ref.read(existingBackupsProvider.notifier).loadExistingBackups();
-    } catch (e) {
-      debugPrint("loadModsData - error on loading existing backups: $e");
-    }
-
-    try {
-      ref.read(loadingMessageProvider.notifier).state =
-          'Loading existing asset files';
-
+      final warnings = <String>[];
+      if (clearCache) {
+        try {
+          await ref.read(storageProvider).clearAllModData();
+          await ref.read(backupCacheProvider).clear();
+        } catch (error) {
+          warnings.add('Could not clear the cache: $error');
+        }
+      }
+      try {
+        await ref.read(existingBackupsProvider.notifier).loadExistingBackups();
+      } catch (error) {
+        warnings.add('Could not load backups: $error');
+      }
+      progress('Loading existing asset files');
       await ref
           .read(existingAssetListsProvider.notifier)
           .loadExistingAssetsLists();
-
-      ref.read(loadingMessageProvider.notifier).state =
-          'Creating lists of items to load';
-
-      final workshopDir = ref.read(directoriesProvider).workshopDir.toString();
-      final savesDir = ref.read(directoriesProvider).savesDir.toString();
-      final savedObjectsDir = ref
-          .read(directoriesProvider)
-          .savedObjectsDir
-          .toString();
-      final ignoredSubfolders = ref.read(settingsProvider).ignoredSubfolders;
-
-      final jsonPathsFutures = [
-        Isolate.run(
-          () => getJsonFilesInDirectory(
-            directoryPath: workshopDir,
-            ignoredSubfolders: ignoredSubfolders,
-          ),
-        ),
-        Isolate.run(
-          () => getJsonFilesInDirectory(
-            directoryPath: savesDir,
-            ignoredSubfolders: ["Saved Objects", ...ignoredSubfolders],
-          ),
-        ),
+      final snapshot = await loadLibrary(
+        directories: ref.read(directoriesProvider),
+        settings: ref.read(settingsProvider),
+        existingAssets: ref.read(existingAssetListsProvider),
+        storage: ref.read(storageProvider),
+        attachBackup: _getModWithBackup,
+        reportProgress: progress,
+        initialWarnings: warnings,
+      );
+      final allProcessedMods = [
+        ...snapshot.mods,
+        ...snapshot.saves,
+        ...snapshot.savedObjects,
       ];
-
-      final showSavedObjects = ref.read(settingsProvider).showSavedObjects;
-      if (showSavedObjects) {
-        jsonPathsFutures.add(
-          Isolate.run(
-            () => getJsonFilesInDirectory(
-              directoryPath: savedObjectsDir,
-              ignoredSubfolders: ignoredSubfolders,
-            ),
-          ),
-        );
-      }
-
-      final jsonPaths = await Future.wait(jsonPathsFutures);
-
-      debugPrint('loadModsData - getting initial mods ${DateTime.now()}');
-
-      List<(ModTypeEnum type, List<String>)> allPaths = [
-        (ModTypeEnum.mod, jsonPaths[0]),
-        (ModTypeEnum.save, jsonPaths[1]),
-      ];
-
-      if (showSavedObjects) {
-        allPaths.add((ModTypeEnum.savedObject, jsonPaths[2]));
-      }
-
-      final initialMods = await getInitialMods(allPaths);
-
-      // Prune storage entries for mods no longer on disk
-      final validJsonFileNames = initialMods.map((m) => m.jsonFileName).toSet();
-      await ref.read(storageProvider).pruneOrphanedModData(validJsonFileNames);
-
-      // Prepare cached data for all mods using bulk reads
-      debugPrint('Loading cached data from storage');
-      final allCachedDateTimeStamps = ref
-          .read(storageProvider)
-          .getAllModDateTimeStamps();
-      final allCachedUrls = ref.read(storageProvider).getAllModUrls();
-      final allAudioPreferences = ref
-          .read(storageProvider)
-          .getAllModAudioPreferences();
-      final allInvalidUrlResults = ref
-          .read(storageProvider)
-          .getAllModInvalidUrlResults();
-
-      // Filter to only the mods we need
-      final Map<String, String?> cachedDateTimeStamps = {};
-      final Map<String, Map<String, String>?> cachedUrls = {};
-      final Map<String, AudioAssetVisibility> audioPreferences = {};
-
-      for (final mod in initialMods) {
-        cachedDateTimeStamps[mod.jsonFileName] =
-            allCachedDateTimeStamps[mod.jsonFileName];
-        cachedUrls[mod.jsonFileName] = allCachedUrls[mod.jsonFileName];
-        audioPreferences[mod.jsonFileName] =
-            allAudioPreferences[mod.jsonFileName] ??
-            AudioAssetVisibility.useGlobalSetting;
-      }
-
-      // Create adaptive batches based on file sizes
-      debugPrint('loadModsData - creating adaptive batches, ${DateTime.now()}');
-      final List<List<InitialMod>> adaptiveBatches = await Isolate.run(
-        () => createAdaptiveBatchesInIsolate(initialMods),
-      );
-      debugPrint(
-        'loadModsData - created ${adaptiveBatches.length} adaptive batches',
-      );
-
-      // Distribute batches across isolates
-      final numberOfIsolates = max(Platform.numberOfProcessors - 2, 2);
-      debugPrint(
-        'Using $numberOfIsolates isolates for ${adaptiveBatches.length} batches',
-      );
-
-      final batchesPerIsolate = _distributeBatchesAcrossIsolates(
-        adaptiveBatches,
-        numberOfIsolates,
-      );
-      debugPrint('Batch distribution:');
-      for (int i = 0; i < batchesPerIsolate.length; i++) {
-        final totalMods = batchesPerIsolate[i].expand((batch) => batch).length;
-        debugPrint(
-          '  Isolate $i: ${batchesPerIsolate[i].length} batches, $totalMods mods',
-        );
-      }
-
-      // Create work data for each isolate
-      final ignoreAudio = ref.read(settingsProvider).ignoreAudioAssets;
-      final existingAssets = ref.read(existingAssetListsProvider);
-
-      final List<IsolateWorkData> isolateWorkData = batchesPerIsolate.map((
-        batches,
-      ) {
-        // Get all mods for this isolate to prepare relevant cached data
-        final allModsForIsolate = batches.expand((batch) => batch).toList();
-
-        return IsolateWorkData(
-          batches: batches,
-          cachedDateTimeStamps: Map.fromEntries(
-            allModsForIsolate.map(
-              (mod) => MapEntry(
-                mod.jsonFileName,
-                cachedDateTimeStamps[mod.jsonFileName],
-              ),
-            ),
-          ),
-          cachedAssetLists: Map.fromEntries(
-            allModsForIsolate.map(
-              (mod) => MapEntry(mod.jsonFileName, cachedUrls[mod.jsonFileName]),
-            ),
-          ),
-          ignoreAudioAssets: ignoreAudio,
-          modAudioPreferences: Map.fromEntries(
-            allModsForIsolate.map(
-              (mod) => MapEntry(
-                mod.jsonFileName,
-                audioPreferences[mod.jsonFileName] ??
-                    AudioAssetVisibility.useGlobalSetting,
-              ),
-            ),
-          ),
-          // Pass asset maps for O(1) existence checks in isolate
-          existingAssetBundles: existingAssets.assetBundles,
-          existingAudio: existingAssets.audio,
-          existingImages: existingAssets.images,
-          existingModels: existingAssets.models,
-          existingPdf: existingAssets.pdf,
-        );
-      }).toList();
-
-      debugPrint('Starting ${isolateWorkData.length} isolates in parallel');
-
-      ref.read(loadingMessageProvider.notifier).state = showSavedObjects
-          ? 'Loading ${jsonPaths[0].length} mods, ${jsonPaths[1].length} saves and ${jsonPaths[2].length} saved objects'
-          : 'Loading ${jsonPaths[0].length} mods and ${jsonPaths[1].length} saves';
-
-      final List<IsolateWorkResult> allResults = await Future.wait(
-        isolateWorkData
-            .map(
-              (workData) =>
-                  Isolate.run(() => processMultipleBatchesInIsolate(workData)),
-            )
-            .toList(),
-      );
-
-      debugPrint(
-        'All isolates completed at ${DateTime.now()}. Processing results...',
-      );
-
-      final List<Mod> allProcessedMods = [];
-      final List<ModStorageUpdate> allStorageUpdates = [];
-
-      for (final result in allResults) {
-        allProcessedMods.addAll(result.processedMods);
-        allStorageUpdates.addAll(result.storageUpdates);
-      }
-
-      // Bulk save storage updates
-      Map<String, Map<String, String>> allModUrlsData = {};
-      Map<String, String> allModMetadata = {};
-
-      for (final update in allStorageUpdates) {
-        allModUrlsData[update.jsonFileName] = update.jsonURLs;
-        allModMetadata[update.jsonFileName] = update.jsonFileName;
-        allModMetadata['${update.jsonFileName}${Storage.dateTimeStampSuffix}'] =
-            update.dateTimeStamp;
-      }
-
-      if (allStorageUpdates.isNotEmpty) {
-        debugPrint('Applying ${allStorageUpdates.length} storage updates...');
-        ref.read(loadingMessageProvider.notifier).state =
-            'Updating cached data';
-
-        await Future.wait([
-          ref.read(storageProvider).saveAllModUrlsData(allModUrlsData),
-          ref.read(storageProvider).saveAllModMetadata(allModMetadata),
-        ]);
-
-        debugPrint('Bulk storage operations completed ${DateTime.now()}');
-      }
-
-      final mods = <Mod>[];
-      final saves = <Mod>[];
-      final savedObjects = <Mod>[];
-
-      for (final mod in allProcessedMods) {
-        final cachedInvalidResult = allInvalidUrlResults[mod.jsonFileName];
-        final cachedInvalidUrls =
-            cachedInvalidResult != null &&
-                cachedInvalidResult.lastModifiedTimestamp ==
-                    mod.lastModifiedTimestamp
-            ? cachedInvalidResult.invalidUrls
-            : null;
-
-        // Apply audio preference to mod
-        final modWithPreference = Mod(
-          modType: mod.modType,
-          jsonFilePath: mod.jsonFilePath,
-          jsonFileName: mod.jsonFileName,
-          parentFolderName: mod.parentFolderName,
-          saveName: mod.saveName,
-          createdAtTimestamp: mod.createdAtTimestamp,
-          lastModifiedTimestamp: mod.lastModifiedTimestamp,
-          dateTimeStamp: mod.dateTimeStamp,
-          imageFilePath: mod.imageFilePath,
-          backupStatus: mod.backupStatus,
-          backup: mod.backup,
-          assetLists: mod.assetLists,
-          assetCount: mod.assetCount,
-          existingAssetCount: mod.existingAssetCount,
-          hasAudioAssets: mod.hasAudioAssets,
-          audioVisibility:
-              audioPreferences[mod.jsonFileName] ?? mod.audioVisibility,
-          invalidUrls: cachedInvalidUrls,
-        );
-
-        switch (modWithPreference.modType) {
-          case ModTypeEnum.mod:
-            mods.add(_getModWithBackup(modWithPreference));
-            break;
-          case ModTypeEnum.save:
-            saves.add(_getModWithBackup(modWithPreference));
-            break;
-          case ModTypeEnum.savedObject:
-            if (showSavedObjects) {
-              savedObjects.add(_getModWithBackup(modWithPreference));
-            }
-            break;
-        }
-      }
-
       // Set filters state
       ref.read(sortAndFilterProvider.notifier).resetState();
       ref.read(sortAndFilterProvider.notifier).setFolders(allProcessedMods);
@@ -375,133 +120,17 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         await Future.delayed(remainingTime);
       }
 
-      state = AsyncValue.data(
-        ModsState(mods: mods, saves: saves, savedObjects: savedObjects),
-      );
-
+      state = AsyncValue.data(snapshot);
       final multiMods = ref.read(multiModsProvider);
 
-      // If there was previously one mod selected - check if it still exists
-      if (multiMods.length == 1) {
-        final mod = allProcessedMods.firstWhereOrNull(
-          (m) => m.jsonFilePath == multiMods.first,
-        );
-
-        if (mod == null) {
-          resetSelectedMod();
-        }
-      } else {
-        resetSelectedMod(); // TODO rename this + setSelectedMod
+      if (multiMods.length != 1 ||
+          !allProcessedMods.any((mod) => mod.jsonFilePath == multiMods.first)) {
+        resetSelectedMod();
       }
-
-      final endTime = DateTime.now();
-      debugPrint('loadModsData END: $endTime');
-      debugPrint('loadModsData total time: ${endTime.difference(startTime)}');
-
-      // Used in Loader
-      if (onDataLoaded != null) {
-        onDataLoaded();
-      }
-    } catch (e) {
-      debugPrint('loadModsData error: $e');
-      state = AsyncValue.error(e, StackTrace.current);
+    } catch (error, stack) {
+      state = AsyncValue.error(error, stack);
     }
-  }
-
-  Future<List<InitialMod>> getInitialMods(
-    List<(ModTypeEnum type, List<String>)> allPaths,
-  ) async {
-    List<InitialMod> allMods = [];
-    int allPathsLength = 0;
-
-    for (final paths in allPaths) {
-      allPathsLength += paths.$2.length;
-    }
-
-    if (allPathsLength == 0) {
-      return [];
-    }
-
-    final numberOfIsolates = max(Platform.numberOfProcessors - 2, 2);
-    final chunkSize = (allPathsLength / numberOfIsolates).ceil();
-    final totalChunks = (allPathsLength / chunkSize).ceil();
-
-    debugPrint(
-      'getInitialMods - Processing $allPathsLength files in $totalChunks chunks using $numberOfIsolates isolates',
-    );
-
-    // Process files in chunks across multiple isolates
-    List<Future<List<InitialMod>>> futures = [];
-
-    for (final paths in allPaths) {
-      for (int i = 0; i < paths.$2.length; i += chunkSize) {
-        final chunk = paths.$2.skip(i).take(chunkSize).toList();
-
-        final isolateData = InitialModsIsolateData(
-          jsonsPaths: chunk,
-          modType: paths.$1,
-        );
-
-        futures.add(
-          Isolate.run(() => processInitialModsInIsolate(isolateData)),
-        );
-
-        // Limit concurrent isolates to prevent overwhelming the system
-        if (futures.length >= numberOfIsolates) {
-          final results = await Future.wait(futures);
-          for (final result in results) {
-            allMods.addAll(result);
-          }
-          futures.clear();
-        }
-      }
-    }
-
-    // Process any remaining futures
-    if (futures.isNotEmpty) {
-      final results = await Future.wait(futures);
-      for (final result in results) {
-        allMods.addAll(result);
-      }
-    }
-
-    debugPrint('getInitialMods - Completed processing ${allMods.length} files');
-    return allMods;
-  }
-
-  /// Distributes batches evenly across the specified number of isolates
-  List<List<List<InitialMod>>> _distributeBatchesAcrossIsolates(
-    List<List<InitialMod>> batches,
-    int numberOfIsolates,
-  ) {
-    final List<List<List<InitialMod>>> batchesPerIsolate = [];
-
-    // Initialize empty lists for each isolate
-    for (int i = 0; i < numberOfIsolates; i++) {
-      batchesPerIsolate.add(<List<InitialMod>>[]);
-    }
-
-    final baseBatchesPerIsolate = batches.length ~/ numberOfIsolates;
-    final remainder = batches.length % numberOfIsolates;
-
-    int batchIndex = 0;
-    for (
-      int isolateIndex = 0;
-      isolateIndex < numberOfIsolates;
-      isolateIndex++
-    ) {
-      final batchesForThisIsolate =
-          baseBatchesPerIsolate + (isolateIndex < remainder ? 1 : 0);
-
-      for (int j = 0; j < batchesForThisIsolate; j++) {
-        if (batchIndex < batches.length) {
-          batchesPerIsolate[isolateIndex].add(batches[batchIndex++]);
-        }
-      }
-    }
-
-    // Remove empty isolate work (shouldn't happen, but just in case)
-    return batchesPerIsolate.where((batches) => batches.isNotEmpty).toList();
+    return state;
   }
 
   Future<Map<String, String>> getUrlsByMod(
@@ -512,7 +141,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       return await extractUrlsFromJson(mod.jsonFilePath);
     }
 
-    return ref.read(storageProvider).getModUrls(mod.jsonFileName) ??
+    return ref.read(storageProvider).getModUrls(mod.entryKey) ??
         await extractUrlsFromJson(mod.jsonFilePath);
   }
 
@@ -534,7 +163,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       if (modIndex == -1) return selectedMod;
 
       final urls =
-          ref.read(storageProvider).getModUrls(selectedMod.jsonFileName) ??
+          ref.read(storageProvider).getModUrls(selectedMod.entryKey) ??
           await extractUrlsFromJson(selectedMod.jsonFilePath);
 
       final updatedMod = await getCompleteMod(selectedMod, urls);
@@ -605,123 +234,142 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   }
 
   Future<void> addSingleMod(String jsonFilePath, ModTypeEnum modType) async {
-    debugPrint('addSingleMod - path: $jsonFilePath, type: ${modType.label}');
-
     try {
-      if (!state.hasValue) return;
-
-      final initialMod = await Isolate.run(
-        () => processInitialModsInIsolate(
-          InitialModsIsolateData(
-            jsonsPaths: [p.normalize(jsonFilePath)],
-            modType: modType,
-          ),
-        ),
-      );
-
-      if (initialMod.isEmpty) {
-        debugPrint('addSingleMod - failed to create initial mod');
-        return;
-      }
-
-      final newMod = initialMod.first;
-
-      // Get URLs and complete mod data
-      final urls = await extractUrlsFromJson(newMod.jsonFilePath);
-      final tempMod = Mod.fromInitial(
-        newMod,
-        assetLists: AssetLists(
-          assetBundles: [],
-          audio: [],
-          images: [],
-          models: [],
-          pdf: [],
-        ),
-        assetCount: 0,
-        existingAssetCount: 0,
-        missingAssetCount: 0,
-        audioVisibility: AudioAssetVisibility.useGlobalSetting,
-        hasAudioAssets: false,
-      );
-      final completeMod = await getCompleteMod(tempMod, urls);
-
-      // Save to storage
-      final Map<String, String> metadata = {
-        newMod.jsonFileName: newMod.jsonFileName,
-      };
-      if (newMod.dateTimeStamp != null) {
-        metadata['${newMod.jsonFileName}${Storage.dateTimeStampSuffix}'] =
-            newMod.dateTimeStamp!;
-      }
-
-      await Future.wait([
-        ref.read(storageProvider).updateModUrls(newMod.jsonFileName, urls),
-        ref.read(storageProvider).saveAllModMetadata(metadata),
-      ]);
-
-      // Add to appropriate list or replace if already exists
-      final currentState = state.value!;
-      final normalizedPath = p.normalize(completeMod.jsonFilePath);
-
-      switch (modType) {
-        case ModTypeEnum.mod:
-          final existingIndex = currentState.mods.indexWhere(
-            (mod) => p.normalize(mod.jsonFilePath) == normalizedPath,
-          );
-          final updatedList = existingIndex >= 0
-              ? [
-                  ...currentState.mods.sublist(0, existingIndex),
-                  completeMod,
-                  ...currentState.mods.sublist(existingIndex + 1),
-                ]
-              : [...currentState.mods, completeMod];
-          state = AsyncValue.data(currentState.copyWith(mods: updatedList));
-          ref
-              .read(sortAndFilterProvider.notifier)
-              .addModFolder(completeMod.parentFolderName);
-          break;
-        case ModTypeEnum.save:
-          final existingIndex = currentState.saves.indexWhere(
-            (mod) => p.normalize(mod.jsonFilePath) == normalizedPath,
-          );
-          final updatedList = existingIndex >= 0
-              ? [
-                  ...currentState.saves.sublist(0, existingIndex),
-                  completeMod,
-                  ...currentState.saves.sublist(existingIndex + 1),
-                ]
-              : [...currentState.saves, completeMod];
-          state = AsyncValue.data(currentState.copyWith(saves: updatedList));
-          ref
-              .read(sortAndFilterProvider.notifier)
-              .addSaveFolder(completeMod.parentFolderName);
-          break;
-        case ModTypeEnum.savedObject:
-          final existingIndex = currentState.savedObjects.indexWhere(
-            (mod) => p.normalize(mod.jsonFilePath) == normalizedPath,
-          );
-          final updatedList = existingIndex >= 0
-              ? [
-                  ...currentState.savedObjects.sublist(0, existingIndex),
-                  completeMod,
-                  ...currentState.savedObjects.sublist(existingIndex + 1),
-                ]
-              : [...currentState.savedObjects, completeMod];
-          state = AsyncValue.data(
-            currentState.copyWith(savedObjects: updatedList),
-          );
-          ref
-              .read(sortAndFilterProvider.notifier)
-              .addSavedObjectFolder(completeMod.parentFolderName);
-          break;
-      }
-
-      // Set as selected mod
-      setSelectedMod(completeMod);
+      await indexSingleMod(jsonFilePath, modType);
     } catch (e, stack) {
       debugPrint('addSingleMod error: $e');
       state = AsyncValue.error(e, stack);
     }
+  }
+
+  /// Returns the published entry, or null when the library or file is unavailable.
+  /// Workshop batches can report an indexing error without losing other entries.
+  Future<Mod?> indexSingleMod(String jsonFilePath, ModTypeEnum modType) async {
+    if (!state.hasValue) return null;
+    try {
+      final indexed = await _indexEntry(jsonFilePath, modType);
+      if (indexed == null) _recordSkippedPath(jsonFilePath);
+      return indexed;
+    } catch (_) {
+      _recordSkippedPath(jsonFilePath);
+      rethrow;
+    }
+  }
+
+  void _recordSkippedPath(String path) {
+    final snapshot = state.asData?.value;
+    if (snapshot == null) return;
+    state = AsyncValue.data(ModsState(
+      mods: snapshot.mods,
+      saves: snapshot.saves,
+      savedObjects: snapshot.savedObjects,
+      loadWarnings: snapshot.loadWarnings,
+      skippedPaths: {...snapshot.skippedPaths, path: 'Refresh to retry indexing'},
+      scanIncomplete: true,
+    ));
+  }
+
+  Future<Mod?> _indexEntry(String jsonFilePath, ModTypeEnum modType) async {
+
+    final initialMod = await Isolate.run(
+      () => processInitialModsInIsolate(
+        InitialModsIsolateData(
+          jsonsPaths: [p.normalize(jsonFilePath)],
+          modType: modType,
+        ),
+      ),
+    );
+
+    if (initialMod.isEmpty) {
+      debugPrint('addSingleMod - failed to create initial mod');
+      return null;
+    }
+
+    final newMod = initialMod.first;
+
+    // Get URLs and complete mod data
+    final urls = await extractUrlsFromJson(newMod.jsonFilePath);
+    final tempMod = Mod.fromInitial(
+      newMod,
+      assetLists: AssetLists(
+        assetBundles: [],
+        audio: [],
+        images: [],
+        models: [],
+        pdf: [],
+      ),
+      assetCount: 0,
+      existingAssetCount: 0,
+      missingAssetCount: 0,
+      audioVisibility: ref
+          .read(storageProvider)
+          .getModAudioPreference(newMod.entryKey),
+      hasAudioAssets: false,
+    );
+    final completeMod = await getCompleteMod(tempMod, urls);
+
+    await ref.read(storageProvider).saveModCache([newMod.cacheUpdate(urls)]);
+
+    // Add to appropriate list or replace if already exists
+    final currentState = state.value!;
+    final normalizedPath = p.normalize(completeMod.jsonFilePath);
+
+    switch (modType) {
+      case ModTypeEnum.mod:
+        final existingIndex = currentState.mods.indexWhere(
+          (mod) => p.normalize(mod.jsonFilePath) == normalizedPath,
+        );
+        final updatedList = existingIndex >= 0
+            ? [
+                ...currentState.mods.sublist(0, existingIndex),
+                completeMod,
+                ...currentState.mods.sublist(existingIndex + 1),
+              ]
+            : [...currentState.mods, completeMod];
+        state = AsyncValue.data(currentState.copyWith(mods: updatedList));
+        ref
+            .read(sortAndFilterProvider.notifier)
+            .addModFolder(completeMod.parentFolderName);
+        break;
+      case ModTypeEnum.save:
+        final existingIndex = currentState.saves.indexWhere(
+          (mod) => p.normalize(mod.jsonFilePath) == normalizedPath,
+        );
+        final updatedList = existingIndex >= 0
+            ? [
+                ...currentState.saves.sublist(0, existingIndex),
+                completeMod,
+                ...currentState.saves.sublist(existingIndex + 1),
+              ]
+            : [...currentState.saves, completeMod];
+        state = AsyncValue.data(currentState.copyWith(saves: updatedList));
+        ref
+            .read(sortAndFilterProvider.notifier)
+            .addSaveFolder(completeMod.parentFolderName);
+        break;
+      case ModTypeEnum.savedObject:
+        final existingIndex = currentState.savedObjects.indexWhere(
+          (mod) => p.normalize(mod.jsonFilePath) == normalizedPath,
+        );
+        final updatedList = existingIndex >= 0
+            ? [
+                ...currentState.savedObjects.sublist(0, existingIndex),
+                completeMod,
+                ...currentState.savedObjects.sublist(existingIndex + 1),
+              ]
+            : [...currentState.savedObjects, completeMod];
+        state = AsyncValue.data(
+          currentState.copyWith(savedObjects: updatedList),
+        );
+        ref
+            .read(sortAndFilterProvider.notifier)
+            .addSavedObjectFolder(completeMod.parentFolderName);
+        break;
+    }
+
+    // Set as selected mod
+    setSelectedMod(completeMod);
+    return completeMod;
   }
 
   /// Copies a save's JSON file (and its sibling image) into [targetFolder] using
@@ -820,7 +468,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         .read(existingBackupsProvider.notifier)
         .getBackupByMod(mod);
 
-    final assetLists = _getAssetListsFromUrls(jsonURLs, mod);
+    final assetLists = _getAssetListsFromUrls(jsonURLs, mod.audioVisibility);
 
     int lastModifiedTimestamp = mod.lastModifiedTimestamp;
     if (refreshLastModified) {
@@ -878,11 +526,11 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
   /// Finds all mods that reference any of the [affectedFilenames] and
   /// re-processes their asset lists against the current existingAssetListsProvider.
-  /// Skips [excludeJsonFileName] (typically the already-updated selected mod).
+  /// Skips [excludeEntryKey] (typically the already-updated selected mod).
   /// Heavy computation runs in isolates to avoid UI lag.
   Future<void> refreshModsWithSharedAssets(
     Set<String> affectedFilenames, {
-    String? excludeJsonFileName,
+    String? excludeEntryKey,
   }) async {
     if (!state.hasValue || affectedFilenames.isEmpty) return;
 
@@ -895,24 +543,24 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       final allMods = getAllMods();
       final modAudioPreferences = <String, AudioAssetVisibility>{};
       for (final mod in allMods) {
-        modAudioPreferences[mod.jsonFileName] = mod.audioVisibility;
+        modAudioPreferences[mod.entryKey] = mod.audioVisibility;
       }
 
       // 2. Find affected mods in isolate
-      final affectedModJsonFileNames = await Isolate.run(
+      final affectedEntryKeys = await Isolate.run(
         () => _findAffectedModsStatic(
           allModUrls,
           affectedFilenames,
-          excludeJsonFileName,
+          excludeEntryKey,
         ),
       );
 
-      if (affectedModJsonFileNames.isEmpty) return;
+      if (affectedEntryKeys.isEmpty) return;
 
       // 3. Recompute asset lists in isolate
       final recomputedResults = await Isolate.run(
         () => _recomputeAffectedModAssetsStatic(
-          affectedModJsonFileNames: affectedModJsonFileNames,
+          affectedEntryKeys: affectedEntryKeys,
           allModUrls: allModUrls,
           assetBundles: existingAssets.assetBundles,
           audio: existingAssets.audio,
@@ -932,7 +580,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
       final updatedMods = <Mod>[];
       for (final mod in allMods) {
-        final recomputed = recomputedMap[mod.jsonFileName];
+        final recomputed = recomputedMap[mod.entryKey];
         if (recomputed == null) continue;
 
         updatedMods.add(
@@ -968,37 +616,38 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     }
   }
 
-  /// Finds which mod jsonFileNames reference any of the affected filenames.
+  /// Finds which mod entryKeys reference any of the affected filenames.
   /// Runs in an isolate.
   static Set<String> _findAffectedModsStatic(
     Map<String, Map<String, String>?> allModUrls,
     Set<String> affectedFilenames,
-    String? excludeJsonFileName,
+    String? excludeEntryKey,
   ) {
-    final affectedModJsonFileNames = <String>{};
+    final affectedEntryKeys = <String>{};
+    final affectedKeys = affectedFilenames.map(assetStemKey).toSet();
 
     for (final entry in allModUrls.entries) {
-      final modJsonFileName = entry.key;
-      if (modJsonFileName == excludeJsonFileName) continue;
+      final entryKey = entry.key;
+      if (entryKey == excludeEntryKey) continue;
 
       final urls = entry.value;
       if (urls == null) continue;
 
       for (final url in urls.keys) {
-        if (affectedFilenames.contains(getFileNameFromURL(url))) {
-          affectedModJsonFileNames.add(modJsonFileName);
+        if (affectedKeys.contains(assetUrlKey(url))) {
+          affectedEntryKeys.add(entryKey);
           break;
         }
       }
     }
 
-    return affectedModJsonFileNames;
+    return affectedEntryKeys;
   }
 
   /// Recomputes asset lists for affected mods. Runs in an isolate.
   static List<(String, AssetLists, int, int, bool)>
   _recomputeAffectedModAssetsStatic({
-    required Set<String> affectedModJsonFileNames,
+    required Set<String> affectedEntryKeys,
     required Map<String, Map<String, String>?> allModUrls,
     required Map<String, String> assetBundles,
     required Map<String, String> audio,
@@ -1010,8 +659,8 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   }) {
     final results = <(String, AssetLists, int, int, bool)>[];
 
-    for (final jsonFileName in affectedModJsonFileNames) {
-      final urls = allModUrls[jsonFileName];
+    for (final entryKey in affectedEntryKeys) {
+      final urls = allModUrls[entryKey];
       if (urls == null) continue;
 
       final assetData = buildAssetListsFromUrls(
@@ -1022,12 +671,12 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         models,
         pdf,
         ignoreAudioGlobal,
-        jsonFileName,
+        entryKey,
         modAudioPreferences,
       );
 
       results.add((
-        jsonFileName,
+        entryKey,
         assetData.$1,
         assetData.$2,
         assetData.$3,
@@ -1151,56 +800,57 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     await ref
         .read(storageProvider)
         .saveModInvalidUrls(
-          mod.jsonFileName,
+          mod.entryKey,
           mod.lastModifiedTimestamp,
           invalidUrls,
         );
   }
 
-  /// Re-processes a single mod's assets with updated audio preference
-  Future<void> reprocessModAssets(Mod mod) async {
-    try {
-      if (!state.hasValue) return;
+  Future<void> setAudioVisibility(
+    String jsonFilePath,
+    AudioAssetVisibility visibility,
+  ) async {
+    Mod? currentEntry() => getAllMods().firstWhereOrNull(
+      (entry) => entry.jsonFilePath == jsonFilePath,
+    );
 
-      // Get URLs from storage or extract fresh
-      final urls =
-          ref.read(storageProvider).getModUrls(mod.jsonFileName) ??
-          await extractUrlsFromJson(mod.jsonFilePath);
+    final entry = currentEntry();
+    if (entry == null || entry.audioVisibility == visibility) return;
+    final storage = ref.read(storageProvider);
+    final urls = storage.getModUrls(entry.entryKey) ??
+        await extractUrlsFromJson(entry.jsonFilePath);
+    await storage.setModAudioPreference(entry.entryKey, visibility);
 
-      // Rebuild asset lists with current preference
-      final assetLists = _getAssetListsFromUrls(urls, mod);
+    // Keep any validation or backup changes published during the write.
+    final mod = currentEntry();
+    if (mod == null) return;
+    final assetLists = _getAssetListsFromUrls(urls, visibility);
+    final updatedMod = Mod(
+      modType: mod.modType,
+      jsonFilePath: mod.jsonFilePath,
+      jsonFileName: mod.jsonFileName,
+      parentFolderName: mod.parentFolderName,
+      saveName: mod.saveName,
+      createdAtTimestamp: mod.createdAtTimestamp,
+      lastModifiedTimestamp: mod.lastModifiedTimestamp,
+      dateTimeStamp: mod.dateTimeStamp,
+      imageFilePath: mod.imageFilePath,
+      backup: mod.backup,
+      backupStatus: getModBackupStatus(
+        mod.backup,
+        mod.dateTimeStamp,
+        assetLists.$3,
+      ),
+      audioVisibility: visibility,
+      // -----------------------------------------
+      assetLists: assetLists.$1,
+      assetCount: assetLists.$2,
+      existingAssetCount: assetLists.$3,
+      hasAudioAssets: assetLists.$4,
+      invalidUrls: mod.invalidUrls,
+    );
 
-      final updatedMod = Mod(
-        modType: mod.modType,
-        jsonFilePath: mod.jsonFilePath,
-        jsonFileName: mod.jsonFileName,
-        parentFolderName: mod.parentFolderName,
-        saveName: mod.saveName,
-        createdAtTimestamp: mod.createdAtTimestamp,
-        lastModifiedTimestamp: mod.lastModifiedTimestamp,
-        dateTimeStamp: mod.dateTimeStamp,
-        imageFilePath: mod.imageFilePath,
-        backup: mod.backup,
-        backupStatus: getModBackupStatus(
-          mod.backup,
-          mod.dateTimeStamp,
-          assetLists.$3,
-        ),
-        audioVisibility: mod.audioVisibility,
-        // -----------------------------------------
-        assetLists: assetLists.$1,
-        assetCount: assetLists.$2,
-        existingAssetCount: assetLists.$3,
-        hasAudioAssets: assetLists.$4,
-        invalidUrls: mod.invalidUrls,
-      );
-
-      // Update the mod in state
-      updateMod(updatedMod);
-    } catch (e, stack) {
-      debugPrint('reprocessModAssets error: $e');
-      state = AsyncValue.error(e, stack);
-    }
+    updateMod(updatedMod);
   }
 
   Map<String, String> _getAssetMapByType(AssetTypeEnum type) {
@@ -1235,10 +885,10 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   // TODO remove/replace with isolate method?
   (AssetLists, int, int, bool) _getAssetListsFromUrls(
     Map<String, String> data,
-    Mod mod,
+    AudioAssetVisibility visibility,
   ) {
     final ignoreAudioGlobal = ref.read(settingsProvider).ignoreAudioAssets;
-    final ignoreAudio = switch (mod.audioVisibility) {
+    final ignoreAudio = switch (visibility) {
       AudioAssetVisibility.alwaysShow => false,
       AudioAssetVisibility.alwaysHide => true,
       AudioAssetVisibility.useGlobalSetting => ignoreAudioGlobal,
@@ -1319,7 +969,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       }
 
       // Clean up cached storage data
-      await ref.read(storageProvider).deleteMod(mod.jsonFileName);
+      await ref.read(storageProvider).deleteMod(mod.entryKey);
 
       // Remove from state
       final currentState = state.value!;
@@ -1389,7 +1039,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
       await ref
           .read(storageProvider)
-          .updateModUrls(selectedMod.jsonFileName, jsonURLs);
+          .updateModUrls(selectedMod.entryKey, jsonURLs);
 
       updateMod(completeMod);
     } catch (e) {
@@ -1528,7 +1178,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         refreshLastModified: true,
       );
 
-      await ref.read(storageProvider).updateModUrls(mod.jsonFileName, jsonURLs);
+      await ref.read(storageProvider).updateModUrls(mod.entryKey, jsonURLs);
 
       updateMod(completeMod);
     }

@@ -7,7 +7,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
     show
         actionInProgressProvider,
         cleanupProvider,
-        loaderProvider,
+        modsProvider,
         settingsProvider;
 import 'package:tts_mod_vault/src/utils.dart'
     show showConfirmDialog, showSnackBar;
@@ -69,7 +69,7 @@ class ToolsMenu extends ConsumerWidget {
             showConfirmDialog(
               context,
               'This will clear the Vault\'s cache and reload mod information from your files.\n\nYour downloaded asset files will not be affected.\n\nContinue?',
-              () async => await ref.read(loaderProvider).refreshAppData(true),
+              () async => await ref.read(modsProvider.notifier).loadModsData(clearCache: true),
             );
           },
           leadingIcon: const Icon(

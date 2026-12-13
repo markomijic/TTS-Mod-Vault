@@ -1,0 +1,241 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
+import 'package:tts_mod_vault/src/state/provider.dart';
+import 'package:tts_mod_vault/src/state/storage/storage.dart';
+
+class _Storage extends Storage {
+  bool failWrites = false;
+  @override
+  Future<void> saveModCache(List<ModStorageUpdate> updates) async {
+    if (failWrites) {
+      throw const FileSystemException('Injected cache write failure');
+    }
+    await super.saveModCache(updates);
+  }
+}
+
+void main() {
+  late ProviderContainer container;
+  late Directory root;
+
+  Future<void> start() async {
+    Hive.init(root.path);
+    container = ProviderContainer(
+        overrides: [storageProvider.overrideWithValue(_Storage())]);
+    await container.read(storageProvider).initializeStorage();
+    await container.read(backupCacheProvider).initialize();
+    final dirs = container.read(directoriesProvider.notifier);
+    await dirs.isModsDirectoryValid(p.join(root.path, 'Mods'));
+    await dirs.isSavesDirectoryValid(p.join(root.path, 'Saves'));
+    await container.read(modsProvider.future);
+  }
+
+  Future<void> restart() async {
+    container.dispose();
+    await Hive.close();
+    await start();
+    await container.read(modsProvider.notifier).loadModsData();
+  }
+
+  Future<File> fixture(String folder, String title,
+      [String name = 'Game']) async {
+    final file = await File(p.join(root.path, folder, '$name.json'))
+        .create(recursive: true);
+    return file.writeAsString(
+        '{"SaveName":"$title","EpochTime":1700000000,"FaceURL":"https://example.org/$title.png","CurrentAudioURL":"https://example.org/$title.mp3"}');
+  }
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('vault-identity-');
+    await Directory(p.join(root.path, 'Mods', 'Workshop'))
+        .create(recursive: true);
+    await Directory(p.join(root.path, 'Saves')).create();
+    await start();
+    addTearDown(() async {
+      container.dispose();
+      await Hive.close();
+      await root.delete(recursive: true);
+    });
+  });
+
+  Mod byPath(File file) => container
+      .read(modsProvider.notifier)
+      .getAllMods()
+      .singleWhere((mod) => p.equals(mod.jsonFilePath, file.path));
+
+  test('partial scan keeps cached entries and retry restores the selection',
+      () async {
+    final valid = await fixture('Saves', 'Valid');
+    final broken = await fixture('Saves', 'Broken', 'Other');
+    final library = container.read(modsProvider.notifier);
+    final storage = container.read(storageProvider);
+    await library.loadModsData();
+    container.read(selectedModTypeProvider.notifier).state = ModTypeEnum.save;
+    library.setSelectedMod(byPath(valid));
+    final key = byPath(broken).entryKey;
+    final before = storage.getModUrls(key);
+    await broken.writeAsString('{"SaveName":"Oops",');
+    final partial = await library.loadModsData();
+    expect(partial.requireValue.skippedPaths.keys, contains(broken.path));
+    expect(library.getAllMods().map((m) => m.saveName), ['Valid']);
+    expect(storage.getModUrls(key), before);
+    var prompted = false;
+    await container
+        .read(cleanupProvider.notifier)
+        .startCleanup((_) => prompted = true);
+    expect(prompted, isFalse);
+    expect(
+        container.read(cleanupProvider).errorMessage, contains('incomplete'));
+    expect(container.read(selectedModProvider)?.saveName, 'Valid');
+    await fixture('Saves', 'Repaired', 'Other');
+    await library.loadModsData();
+    expect(byPath(broken).saveName, 'Repaired');
+    expect(container.read(modsProvider).requireValue.skippedPaths, isEmpty);
+  });
+
+  test('a missing configured root is a load failure, not an empty library',
+      () async {
+    final valid = await fixture('Saves', 'Valid');
+    final library = container.read(modsProvider.notifier);
+    await library.loadModsData();
+    final key = byPath(valid).entryKey;
+    final saves = Directory(p.join(root.path, 'Saves'));
+    final away = await saves.rename(p.join(root.path, 'away'));
+    await library.loadModsData();
+    expect(container.read(modsProvider).error, isA<FileSystemException>());
+    expect(container.read(storageProvider).getModUrls(key), isNotNull);
+    await away.rename(saves.path);
+    await library.loadModsData();
+    expect(byPath(valid).saveName, 'Valid');
+  });
+
+  test('startup cache failure preserves the cause and stack and can retry',
+      () async {
+    final file = await fixture('Saves', 'Cold');
+    final library = container.read(modsProvider.notifier);
+    final storage = container.read(storageProvider) as _Storage;
+    storage.failWrites = true;
+    final failed = await library.loadModsData(persistDirectories: true);
+    expect(failed.error, isA<FileSystemException>());
+    expect(failed.stackTrace.toString(), contains('_Storage.saveModCache'));
+    expect(container.read(modsProvider).error, same(failed.error));
+    storage.failWrites = false;
+    final recovered = await library.loadModsData(persistDirectories: true);
+    expect(recovered.requireValue.saves.single.jsonFilePath, file.path);
+    expect(storage.getSavesDir(), p.join(root.path, 'Saves'));
+  });
+
+  test('bulk URL results survive selection changes and early cancellation',
+      () async {
+    final first = await fixture('Saves', 'First');
+    final second = await fixture('Saves', 'Second', 'Other');
+    for (final file in [first, second]) {
+      await file.writeAsString('{"SaveName":"Example","EpochTime":1700000000}');
+    }
+    final library = container.read(modsProvider.notifier);
+    await library.loadModsData();
+    final entries = library.getAllMods();
+    final bulk = container.read(bulkActionsProvider.notifier);
+    container.read(multiModsProvider.notifier).state = {
+      first.path,
+      second.path
+    };
+    final pending = bulk.checkUrlsAllMods(entries);
+    await bulk.cancelBulkAction();
+    final stopped = await pending;
+    expect(stopped.wasCancelled, isTrue);
+    expect(stopped.results, isEmpty);
+    expect(container.read(multiModsProvider), hasLength(2));
+    final update = bulk.updateModsAll(entries, false);
+    await bulk.cancelBulkAction();
+    final cancelledUpdate = await update;
+    expect(cancelledUpdate.wasCancelled, isTrue);
+    expect(cancelledUpdate.results, isEmpty);
+    final checked = await bulk.checkUrlsAllMods(entries);
+    expect(checked.wasCancelled, isFalse);
+    expect(checked.results, hasLength(2));
+    expect(container.read(multiModsProvider), {entries.last.jsonFilePath});
+    expect(container.read(actionInProgressProvider), isFalse);
+  });
+
+  test('changed length invalidates URLs even if dates are preserved', () async {
+    final file = await fixture('Saves', 'Before');
+    await restart();
+    final originalTime = await file.lastModified();
+    await container.read(modsProvider.notifier).updateModInvalidUrls(
+      byPath(file),
+      ['https://example.org/Before.png'],
+    );
+    await fixture('Saves', 'AfterExternalEdit');
+    await file.setLastModified(originalTime);
+    for (var i = 0; i < 2; i++) {
+      await restart();
+      expect(byPath(file).assetLists.images.single.url,
+          'https://example.org/AfterExternalEdit.png');
+      expect(byPath(file).invalidUrls, isNull);
+    }
+  });
+
+  test('legacy overrides bind only once and only to a unique file', () async {
+    final first = await fixture('Saves/A', 'First');
+    final hidden = await fixture('Saves/Saved Objects', 'Hidden');
+    final unique = await fixture('Saves/B', 'Unique', 'Music');
+    final storage = container.read(storageProvider);
+    await storage.setModAudioPreference(
+        'Game', AudioAssetVisibility.alwaysHide);
+    await storage.setModAudioPreference(
+        'Music', AudioAssetVisibility.alwaysShow);
+    await restart();
+    expect(byPath(unique).audioVisibility, AudioAssetVisibility.alwaysShow);
+    expect(
+        byPath(first).audioVisibility, AudioAssetVisibility.useGlobalSetting);
+    await container.read(modsProvider.notifier).setAudioVisibility(
+          byPath(unique).jsonFilePath,
+          AudioAssetVisibility.useGlobalSetting,
+        );
+    await hidden.delete();
+    await restart();
+    expect(
+        byPath(first).audioVisibility, AudioAssetVisibility.useGlobalSetting);
+    expect(
+        byPath(unique).audioVisibility, AudioAssetVisibility.useGlobalSetting);
+  });
+
+  test(
+      'equal stems keep separate URLs and preferences across restart and deletion',
+      () async {
+    final first = await fixture('Saves/A', 'First');
+    final second = await fixture('Saves/B', 'Second');
+    final workshop = await fixture('Mods/Workshop', 'Workshop');
+    final mods = container.read(modsProvider.notifier);
+    await mods.addSingleMod(first.path, ModTypeEnum.save);
+    await mods.addSingleMod(second.path, ModTypeEnum.save);
+    await mods.addSingleMod(workshop.path, ModTypeEnum.mod);
+    await mods.setAudioVisibility(
+        byPath(first).jsonFilePath, AudioAssetVisibility.alwaysShow);
+    expect(byPath(first).assetLists.images.single.url,
+        'https://example.org/First.png');
+    await mods.setAudioVisibility(
+        byPath(second).jsonFilePath, AudioAssetVisibility.alwaysHide);
+    await restart();
+    expect(byPath(first).audioVisibility, AudioAssetVisibility.alwaysShow);
+    expect(byPath(second).audioVisibility, AudioAssetVisibility.alwaysHide);
+    expect(byPath(workshop).audioVisibility,
+        AudioAssetVisibility.useGlobalSetting);
+    expect(byPath(workshop).assetLists.images.single.url,
+        'https://example.org/Workshop.png');
+    expect(byPath(second).assetLists.images.single.url,
+        'https://example.org/Second.png');
+    await container.read(modsProvider.notifier).deleteMod(byPath(second));
+    await restart();
+    expect(byPath(first).audioVisibility, AudioAssetVisibility.alwaysShow);
+    expect(byPath(first).assetLists.images.single.url,
+        'https://example.org/First.png');
+    expect(await second.exists(), isFalse);
+  });
+}

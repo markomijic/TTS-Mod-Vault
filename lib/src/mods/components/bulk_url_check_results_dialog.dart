@@ -55,13 +55,13 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
                   : Colors.green,
             ),
             const SizedBox(width: 8),
-            Text(
+            Flexible(child: Text(
               wasCancelled
                   ? 'URL Check Cancelled'
                   : hasUnreachableDomains
                   ? 'URL Check Complete with Unreachable Domains'
                   : 'URL Check Complete',
-            ),
+            )),
           ],
         ),
         content: SizedBox(
@@ -78,7 +78,8 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
               ),
               const SizedBox(height: 16),
               if (modsWithIssues.isEmpty)
-                const Text('All URLs are valid', style: TextStyle(fontSize: 16))
+                Text(wasCancelled ? 'No issues found in completed checks.' : 'All URLs are valid',
+                    style: const TextStyle(fontSize: 16))
               else
                 Flexible(
                   child: SingleChildScrollView(
@@ -126,8 +127,11 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
         color: Colors.white.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceAround,
+        spacing: 12,
+        runSpacing: 8,
         children: [
           _buildSummaryItem(
             'Mods with invalid URLs',

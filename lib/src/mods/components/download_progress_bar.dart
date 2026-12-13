@@ -41,7 +41,7 @@ class DownloadProgressBar extends ConsumerWidget {
                     onPressed: () async {
                       await ref
                           .read(downloadProvider.notifier)
-                          .handleCancelDownloadsButton();
+                          .cancelAllDownloads();
                     },
                     child: Text(
                       'Cancel',

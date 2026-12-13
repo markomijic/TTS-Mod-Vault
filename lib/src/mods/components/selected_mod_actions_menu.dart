@@ -353,7 +353,7 @@ void _showDeleteConfirmDialog(
       await modsNotifier.updateSelectedMod(selectedMod);
       if (deletedFilenames.isNotEmpty) {
         await modsNotifier.refreshModsWithSharedAssets(deletedFilenames.toSet(),
-            excludeJsonFileName: selectedMod.jsonFileName);
+            excludeEntryKey: selectedMod.entryKey);
       }
       deleteAssetsNotifier.resetState();
       break;
@@ -364,7 +364,7 @@ void _showDeleteConfirmDialog(
       if (deletedSharedFilenames.isNotEmpty) {
         await modsNotifier.refreshModsWithSharedAssets(
             deletedSharedFilenames.toSet(),
-            excludeJsonFileName: selectedMod.jsonFileName);
+            excludeEntryKey: selectedMod.entryKey);
       }
       deleteAssetsNotifier.resetState();
       break;
@@ -400,11 +400,11 @@ Future<void> _showSharedAssetsDetailsDialog(
   SharedAssetInfo sharedInfo,
   WidgetRef ref,
 ) async {
-  // Get all mods to map jsonFileName to display name
+  // Get all mods to map entry keys to display names
   final allMods = ref.read(modsProvider.notifier).getAllMods();
   final modNameMap = {
     for (final mod in allMods)
-      mod.jsonFileName: mod.saveName.isEmpty ? mod.jsonFileName : mod.saveName
+      mod.entryKey: mod.saveName.isEmpty ? mod.jsonFileName : mod.saveName
   };
 
   // Invert the map: asset -> [mods] becomes mod -> [assets]

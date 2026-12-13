@@ -34,23 +34,52 @@ class ModsPage extends HookConsumerWidget {
 
     return mods.when(
       data: (data) {
-        return Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: ModsColumn(),
+        final issues = [
+          ...data.loadWarnings,
+          for (final skipped in data.skippedPaths.entries)
+            '${skipped.key}\n${skipped.value}',
+        ];
+        return Column(children: [
+          if (issues.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.warning_amber),
+              title: Text(
+                  'Library partially loaded · ${data.skippedPaths.length} skipped'),
+              trailing: const Text('View details'),
+              onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (dialog) => AlertDialog(
+                        title: const Text('Library load issues'),
+                        content: SizedBox(
+                            width: 600,
+                            height: 320,
+                            child: ListView.builder(
+                              itemCount: issues.length,
+                              itemBuilder: (_, index) => ListTile(
+                                  title: SelectableText(issues[index])),
+                            )),
+                        actions: [
+                          TextButton(
+                              onPressed: () => Navigator.pop(dialog),
+                              child: const Text('Close'))
+                        ],
+                      )),
             ),
-            Expanded(
-              flex: 1,
-              child: SelectedModView(),
-            ),
-          ],
-        );
+          Expanded(
+              child: Row(children: [
+            Expanded(flex: 2, child: ModsColumn()),
+            Expanded(child: SelectedModView()),
+          ])),
+        ]);
       },
       error: (e, st) => Center(
         child: Padding(
           padding: const EdgeInsets.only(right: 40),
-          child: ErrorMessage(e: e),
+          child: ErrorMessage(
+              e: e,
+              onRetry: () {
+                ref.read(modsProvider.notifier).loadModsData();
+              }),
         ),
       ),
       loading: () => Center(

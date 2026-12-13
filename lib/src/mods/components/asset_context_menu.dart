@@ -190,24 +190,12 @@ void showAssetContextMenu(
               .downloadFiles(
                 modAssetListUrls: [asset.url],
                 type: type,
-                downloadingAllFiles: false,
+                mod: selectedMod,
               );
-          final updatedMod = await ref
-              .read(modsProvider.notifier)
-              .updateSelectedMod(selectedMod);
-          if (downloaded.isNotEmpty) {
-            await ref
-                .read(modsProvider.notifier)
-                .refreshModsWithSharedAssets(
-                  downloaded.toSet(),
-                  excludeJsonFileName: selectedMod.jsonFileName,
-                );
-          }
-          final result = await ref
-              .read(downloadProvider.notifier)
-              .validateModAfterDownload(updatedMod);
-          if (context.mounted) {
-            await showDownloadValidationResultsDialog(context, [result]);
+          if (context.mounted && downloaded.validation != null) {
+            await showDownloadValidationResultsDialog(context, [
+              downloaded.validation!,
+            ]);
           }
           break;
 
@@ -228,7 +216,7 @@ void showAssetContextMenu(
 
           final sharingMods = await ref
               .read(deleteAssetsProvider.notifier)
-              .getModsSharingAsset(asset.url, selectedMod.jsonFileName);
+              .getModsSharingAsset(asset.url, selectedMod.entryKey);
 
           if (!context.mounted) break;
           if (sharingMods.isEmpty) {
@@ -244,7 +232,7 @@ void showAssetContextMenu(
 
           final sharingMods = await ref
               .read(deleteAssetsProvider.notifier)
-              .getModsSharingAsset(asset.url, selectedMod.jsonFileName);
+              .getModsSharingAsset(asset.url, selectedMod.entryKey);
 
           final isShared = sharingMods.isNotEmpty;
           if (!context.mounted) break;
@@ -295,7 +283,7 @@ void showAssetContextMenu(
             final filename = getFileNameFromURL(asset.url);
             await ref.read(modsProvider.notifier).refreshModsWithSharedAssets({
               filename,
-            }, excludeJsonFileName: selectedMod.jsonFileName);
+            }, excludeEntryKey: selectedMod.entryKey);
             if (context.mounted) showSnackBar(context, 'File deleted');
           } else {
             showSnackBar(context, 'Failed to delete file');

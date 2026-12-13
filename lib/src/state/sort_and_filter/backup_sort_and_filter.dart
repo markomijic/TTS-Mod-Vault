@@ -18,7 +18,10 @@ class BackupSortAndFilterNotifier
 
   void setFolders(List<ExistingBackup> backups) {
     final folders = backups.map((b) => b.parentFolderName).toSet();
-    state = state.copyWith(backupFolders: folders);
+    state = state.copyWith(
+      backupFolders: folders,
+      filteredBackupFolders: state.filteredBackupFolders.intersection(folders),
+    );
   }
 
   void addFilteredFolder(String folder) {

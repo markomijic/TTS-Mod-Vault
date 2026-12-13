@@ -9,6 +9,7 @@ import 'package:tts_mod_vault/src/state/backup/backup_lookup.dart'
 import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
     show
         BackupIsolateData,
+        BackupOutcome,
         BackupProgressMessage,
         BackupState,
         BackupStatusEnum,
@@ -29,7 +30,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         existingBackupsProvider,
         logProvider,
         settingsProvider;
-import 'package:tts_mod_vault/src/utils.dart'
+import 'backup_filename.dart'
     show getBackupFilenameByMod;
 
 class BackupNotifier extends StateNotifier<BackupState> {
@@ -41,9 +42,8 @@ class BackupNotifier extends StateNotifier<BackupState> {
     state = state.copyWith(message: "");
   }
 
-  /// Returns the archived asset paths, or null on cancellation or failure.
-  /// An empty set is a successful backup containing only mod metadata.
-  Future<Set<String>?> createBackup(Mod mod, [String? backupDirectory]) async {
+  /// Metadata-only archives succeed with an empty set of asset paths.
+  Future<BackupOutcome> createBackup(Mod mod, [String? backupDirectory]) async {
     final hasFolder = backupDirectory != null && backupDirectory.isNotEmpty;
     state = BackupState(
       status: hasFolder
@@ -59,7 +59,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
               lockParentWindow: true,
               initialDirectory: defaultDir.isEmpty ? null : defaultDir,
             );
-      if (folder == null) return null;
+      if (folder == null) return const BackupOutcome.cancelled();
       state = state.copyWith(status: BackupStatusEnum.backingUp);
 
       final directories = ref.read(directoriesProvider);
@@ -122,12 +122,12 @@ class BackupNotifier extends StateNotifier<BackupState> {
       if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
         state = state.copyWith(message: message);
       }
-      return sources.assets;
+      return BackupOutcome.created(sources.assets);
     } catch (error) {
       final message = 'Backup failed for ${mod.saveName}: $error';
       ref.read(logProvider.notifier).addError(message);
       state = state.copyWith(message: message);
-      return null;
+      return const BackupOutcome.failed();
     } finally {
       state = state.copyWith(status: BackupStatusEnum.idle);
     }

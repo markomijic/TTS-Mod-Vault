@@ -6,7 +6,7 @@ import 'package:tts_mod_vault/src/backups/backups_page.dart' show BackupsPage;
 import 'package:tts_mod_vault/src/mods/components/components.dart' show Sidebar;
 import 'package:tts_mod_vault/src/mods/mods_page.dart' show ModsPage;
 import 'package:tts_mod_vault/src/state/provider.dart'
-    show selectedPageProvider, AppPage;
+    show selectedPageProvider, importBackupProvider, AppPage;
 import 'package:tts_mod_vault/src/mods/hooks/hooks.dart'
     show useCleanupSnackbar, useBackupSnackbar;
 
@@ -20,6 +20,19 @@ class Vault extends HookConsumerWidget {
 
     useCleanupSnackbar(context, ref);
     useBackupSnackbar(context, ref);
+    ref.listen(importBackupProvider.select((s) => s.unindexedPath), (_, path) {
+      if (path == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Saved $path. Refresh the library to finish indexing.')),
+      );
+    });
+    ref.listen(importBackupProvider.select((s) => s.failedPaths), (_, failed) {
+      if (failed.isEmpty) return;
+      final more = failed.length > 1 ? ' and ${failed.length - 1} more' : '';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not restore ${failed.first}$more')),
+      );
+    });
 
     return SafeArea(
       child: Scaffold(

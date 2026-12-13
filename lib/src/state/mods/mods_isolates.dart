@@ -1,6 +1,7 @@
 import 'dart:convert' show LineSplitter, jsonEncode, utf8;
-import 'dart:io' show Directory, File;
+import 'dart:io' show Directory, File, FileSystemException;
 
+import 'package:tts_mod_vault/src/state/download/workshop_file.dart' show recoverWorkshopJson;
 import 'package:flutter/material.dart' show debugPrint;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:path/path.dart' as path;
@@ -13,9 +14,9 @@ import 'package:tts_mod_vault/src/state/backup/backup_status_enum.dart'
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
-    show AudioAssetVisibility, Mod, ModTypeEnum, InitialMod;
-import 'package:tts_mod_vault/src/utils.dart'
-    show getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
+    show AudioAssetVisibility, Mod, ModTypeEnum, InitialMod, ModStorageUpdate;
+import '../asset/asset_name.dart'
+    show assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 
 // Two branches:
 // 1. Anything with a scheme (https://, steam://, s3://, ...) is taken verbatim
@@ -34,7 +35,6 @@ final saveNameRegex = RegExp(r'"SaveName"\s*:\s*"([^"]*)"');
 
 class IsolateWorkData {
   final List<List<InitialMod>> batches;
-  final Map<String, String?> cachedDateTimeStamps;
   final Map<String, Map<String, String>?> cachedAssetLists;
   final bool ignoreAudioAssets;
   final Map<String, AudioAssetVisibility> modAudioPreferences;
@@ -47,7 +47,6 @@ class IsolateWorkData {
 
   IsolateWorkData({
     required this.batches,
-    required this.cachedDateTimeStamps,
     required this.cachedAssetLists,
     required this.ignoreAudioAssets,
     required this.modAudioPreferences,
@@ -60,24 +59,14 @@ class IsolateWorkData {
 }
 
 class IsolateWorkResult {
+  final Map<String, String> skippedPaths;
   final List<Mod> processedMods;
   final List<ModStorageUpdate> storageUpdates;
 
   IsolateWorkResult({
+    required this.skippedPaths,
     required this.processedMods,
     required this.storageUpdates,
-  });
-}
-
-class ModStorageUpdate {
-  final String jsonFileName;
-  final String dateTimeStamp;
-  final Map<String, String> jsonURLs;
-
-  ModStorageUpdate({
-    required this.jsonFileName,
-    required this.dateTimeStamp,
-    required this.jsonURLs,
   });
 }
 
@@ -149,72 +138,61 @@ Future<IsolateWorkResult> processMultipleBatchesInIsolate(
 ) async {
   final List<Mod> allProcessedMods = [];
   final List<ModStorageUpdate> allStorageUpdates = [];
+  final skippedPaths = <String, String>{};
 
   for (int batchIndex = 0; batchIndex < workData.batches.length; batchIndex++) {
     final batch = workData.batches[batchIndex];
 
     for (final mod in batch) {
       try {
-        final cachedUpdateTime =
-            workData.cachedDateTimeStamps[mod.jsonFileName];
-        final updateTimeChanged = cachedUpdateTime != null &&
-            cachedUpdateTime.isNotEmpty &&
-            cachedUpdateTime != mod.dateTimeStamp;
-
-        final needsRefresh = cachedUpdateTime == null ||
-            workData.cachedAssetLists[mod.jsonFileName] == null ||
-            updateTimeChanged;
-
-        Map<String, String>? jsonURLs;
-
-        if (needsRefresh) {
-          jsonURLs = await extractUrlsFromJson(mod.jsonFilePath);
-
-          allStorageUpdates.add(ModStorageUpdate(
-            jsonFileName: mod.jsonFileName,
-            dateTimeStamp: mod.dateTimeStamp ?? '',
-            jsonURLs: jsonURLs,
-          ));
-        } else {
-          // Use cached URLs
-          jsonURLs = workData.cachedAssetLists[mod.jsonFileName];
+        var jsonURLs = workData.cachedAssetLists[mod.entryKey];
+        if (jsonURLs == null) {
+          final content = await File(mod.jsonFilePath).readAsString();
+          // Keep the permissive TTS URL extractor. Reject obvious truncation
+          // without building a second full object tree in each worker.
+          if (!content.trimLeft().startsWith('{') ||
+              !content.trimRight().endsWith('}')) {
+            throw const FormatException('Expected a complete JSON object');
+          }
+          jsonURLs = extractUrlsFromJsonString(content);
         }
 
         // Build asset lists eagerly in isolate with O(1) lookups
-        if (jsonURLs != null) {
-          final assetLists = buildAssetListsFromUrls(
-            jsonURLs,
-            workData.existingAssetBundles,
-            workData.existingAudio,
-            workData.existingImages,
-            workData.existingModels,
-            workData.existingPdf,
-            workData.ignoreAudioAssets,
-            mod.jsonFileName,
-            workData.modAudioPreferences,
-          );
+        final assetLists = buildAssetListsFromUrls(
+          jsonURLs,
+          workData.existingAssetBundles,
+          workData.existingAudio,
+          workData.existingImages,
+          workData.existingModels,
+          workData.existingPdf,
+          workData.ignoreAudioAssets,
+          mod.entryKey,
+          workData.modAudioPreferences,
+        );
 
-          final completeMod = Mod.fromInitial(
-            mod,
-            assetLists: assetLists.$1,
-            assetCount: assetLists.$2,
-            existingAssetCount: assetLists.$3,
-            missingAssetCount: assetLists.$2 - assetLists.$3,
-            hasAudioAssets: assetLists.$4,
-            audioVisibility: workData.modAudioPreferences[mod.jsonFileName] ??
-                AudioAssetVisibility.useGlobalSetting,
-          );
+        final completeMod = Mod.fromInitial(
+          mod,
+          assetLists: assetLists.$1,
+          assetCount: assetLists.$2,
+          existingAssetCount: assetLists.$3,
+          missingAssetCount: assetLists.$2 - assetLists.$3,
+          hasAudioAssets: assetLists.$4,
+          audioVisibility: workData.modAudioPreferences[mod.entryKey] ??
+              AudioAssetVisibility.useGlobalSetting,
+        );
 
-          allProcessedMods.add(completeMod);
+        allProcessedMods.add(completeMod);
+        if (workData.cachedAssetLists[mod.entryKey] == null) {
+          allStorageUpdates.add(mod.cacheUpdate(jsonURLs));
         }
       } catch (e) {
-        debugPrint(
-            'Isolate error processing mod ${mod.jsonFileName}: ${e.toString()}');
+        skippedPaths[mod.jsonFilePath] = e.toString();
       }
     }
   }
 
   return IsolateWorkResult(
+    skippedPaths: skippedPaths,
     processedMods: allProcessedMods,
     storageUpdates: allStorageUpdates,
   );
@@ -317,7 +295,7 @@ Map<String, String> _extractUrlsWithRegex(String jsonString) {
   Map<String, String> models,
   Map<String, String> pdf,
   bool ignoreAudioGlobal,
-  String modJsonFileName,
+  String entryKey,
   Map<String, AudioAssetVisibility> modAudioPreferences,
 ) {
   // Group URLs by type
@@ -336,7 +314,7 @@ Map<String, String> _extractUrlsWithRegex(String jsonString) {
           hasAudioInJson = true;
 
           // Use switch expression for type-safe handling
-          final modVisibility = modAudioPreferences[modJsonFileName] ??
+          final modVisibility = modAudioPreferences[entryKey] ??
               AudioAssetVisibility.useGlobalSetting;
 
           final ignoreAudio = switch (modVisibility) {
@@ -369,9 +347,7 @@ Map<String, String> _extractUrlsWithRegex(String jsonString) {
     };
 
     final assets = urlsByType[type]!.map((url) {
-      final filename = getFileNameFromURL(url);
-      final filepath =
-          assetMap[filename.toLowerCase()]; // O(1) case-insensitive lookup!
+      final filepath = assetMap[assetUrlKey(url)];
 
       return Asset(
         url: url,
@@ -563,6 +539,8 @@ Future<InitialMod?> _processSingleFileOptimized(
     final jsonFileStat = await File(jsonPath).stat();
 
     return InitialMod(
+      revision:
+          '${jsonFileStat.modified.microsecondsSinceEpoch}:${jsonFileStat.size}:${dateTimeStamp ?? ''}',
       modType: modType,
       jsonFilePath: jsonPath,
       parentFolderName: parentFolder,
@@ -705,11 +683,14 @@ String? _dateTimeToUnixTimestampSync(String dateValue) {
   }
 }
 
-Future<List<String>> getJsonFilesInDirectory({
+Future<({List<String> paths, List<String> warnings})> getJsonFilesInDirectory({
+  bool optional = false,
+  bool recoverWorkshop = false,
   required String directoryPath,
   required List<String> ignoredSubfolders,
 }) async {
   final List<String> jsonFilePaths = [];
+  final warnings = <String>[];
   final List<String> excludeFiles = [
     'WorkshopFileInfos.json',
     'SaveFileInfos.json'
@@ -718,13 +699,14 @@ Future<List<String>> getJsonFilesInDirectory({
   try {
     final directory = Directory(directoryPath);
 
-    if (!await directory.exists()) {
-      return jsonFilePaths;
+    if (optional && !await directory.exists()) {
+      return (paths:jsonFilePaths, warnings:warnings);
     }
 
     await for (final entity in directory.list(recursive: true)) {
+      final pending = recoverWorkshop && entity.path.endsWith('.json.vault-previous');
       if (entity is File &&
-          path.extension(entity.path).toLowerCase() == '.json') {
+          (pending || path.extension(entity.path).toLowerCase() == '.json')) {
         if (ignoredSubfolders.any((folder) {
           final relativePath = path.relative(entity.path, from: directoryPath);
           return path.split(path.dirname(relativePath)).contains(folder);
@@ -737,14 +719,24 @@ Future<List<String>> getJsonFilesInDirectory({
           continue;
         }
 
-        jsonFilePaths.add(path.normalize(entity.path));
+        if (pending) {
+          try {
+            final restored = await recoverWorkshopJson(entity);
+            if (restored != null) jsonFilePaths.add(path.normalize(restored.path));
+          } on FileSystemException catch (error) {
+            warnings.add('Could not recover Workshop file: $error');
+          }
+        } else {
+          jsonFilePaths.add(path.normalize(entity.path));
+        }
       }
     }
-  } catch (e) {
-    debugPrint('getJsonFilesInDirectory error: $e');
+  } on FileSystemException catch (error) {
+    warnings.add('Incomplete scan of $directoryPath: $error');
   }
 
-  return jsonFilePaths;
+  return (paths: recoverWorkshop ? jsonFilePaths.toSet().toList() : jsonFilePaths,
+      warnings:warnings);
 }
 
 /// Creates adaptive batches based on file sizes and complexity

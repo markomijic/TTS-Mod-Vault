@@ -1,3 +1,7 @@
+import 'dart:convert' show utf8;
+
+import 'package:crypto/crypto.dart' show sha256;
+import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/asset/models/asset_lists_model.dart';
 import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart';
 import 'package:tts_mod_vault/src/state/backup/backup_status_enum.dart';
@@ -15,7 +19,16 @@ enum ModTypeEnum {
 
 enum AudioAssetVisibility { useGlobalSetting, alwaysShow, alwaysHide }
 
+/// Scope records to the library location and entry kind. The digest keeps Hive
+/// keys bounded even for long, non-ASCII paths. A slash separates this key
+/// space from legacy filenames. Moving a file creates a new entry.
+String libraryEntryKey(ModTypeEnum kind, String path) {
+  final normalized = p.canonicalize(path);
+  return 'v2/${kind.name}/${sha256.convert(utf8.encode(normalized))}';
+}
+
 class Mod {
+  late final String entryKey = libraryEntryKey(modType, jsonFilePath);
   final ModTypeEnum modType;
   final String jsonFilePath;
   final String jsonFileName;
@@ -34,7 +47,7 @@ class Mod {
   final ExistingBackup? backup;
   final List<String>? invalidUrls;
 
-  const Mod({
+  Mod({
     required this.modType,
     required this.jsonFilePath,
     required this.jsonFileName,
@@ -132,7 +145,19 @@ class Mod {
   }
 }
 
+typedef ModStorageUpdate = ({
+  String entryKey,
+  String revision,
+  Map<String, String> urls,
+});
+
 class InitialMod {
+  final String revision;
+
+  ModStorageUpdate cacheUpdate(Map<String, String> urls) =>
+      (entryKey: entryKey, revision: revision, urls: urls);
+
+  late final String entryKey = libraryEntryKey(modType, jsonFilePath);
   final ModTypeEnum modType;
   final String jsonFilePath;
   final String jsonFileName;
@@ -144,7 +169,8 @@ class InitialMod {
   final String? imageFilePath;
   final ExistingBackupStatusEnum backupStatus;
 
-  const InitialMod({
+  InitialMod({
+    required this.revision,
     required this.modType,
     required this.jsonFilePath,
     required this.jsonFileName,

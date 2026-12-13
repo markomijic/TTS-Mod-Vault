@@ -4,6 +4,27 @@ import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
 
+enum BackupResult { created, skipped, cancelled, failed }
+
+class BackupOutcome {
+  final BackupResult result;
+  final Set<String> archivedPaths;
+
+  const BackupOutcome.created(this.archivedPaths)
+      : result = BackupResult.created;
+  const BackupOutcome.skipped()
+      : result = BackupResult.skipped,
+        archivedPaths = const {};
+  const BackupOutcome.cancelled()
+      : result = BackupResult.cancelled,
+        archivedPaths = const {};
+  const BackupOutcome.failed()
+      : result = BackupResult.failed,
+        archivedPaths = const {};
+
+  bool get created => result == BackupResult.created;
+}
+
 enum BackupStatusEnum {
   idle,
   awaitingBackupFolder,

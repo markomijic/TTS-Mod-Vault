@@ -1,3 +1,4 @@
+import 'bulk_results.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -14,11 +15,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         sortAndFilterProvider,
         modsProvider;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
-    show
-        BulkBackupDialog,
-        BulkDeleteDialog,
-        showDownloadValidationResultsDialog,
-        showUpdateUrlsDialog;
+    show BulkBackupDialog, BulkDeleteDialog, showUpdateUrlsDialog;
 import 'package:tts_mod_vault/src/utils.dart'
     show showConfirmDialog, showConfirmDialogWithCheckbox;
 import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart'
@@ -118,12 +115,11 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
           onPressed: () async {
             if (actionInProgress) return;
 
-            final results = await ref
-                .read(bulkActionsProvider.notifier)
-                .downloadAllMods(ref.read(filteredModsProvider));
-            if (context.mounted) {
-              await showDownloadValidationResultsDialog(context, results);
-            }
+            await presentDownloads(
+                context,
+                ref
+                    .read(bulkActionsProvider.notifier)
+                    .downloadAllMods(ref.read(filteredModsProvider)));
           },
         ),
         MenuItemButton(
@@ -143,16 +139,14 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
                 initialBehavior: BulkBackupBehaviorEnum.replaceIfOutOfDate,
                 onConfirm:
                     (behavior, folder, postBackupDeletion, setAsDefault) {
-                      ref
-                          .read(bulkActionsProvider.notifier)
-                          .backupAllMods(
-                            ref.read(filteredModsProvider),
-                            behavior,
-                            folder,
-                            postBackupDeletion,
-                            setAsDefault,
-                          );
-                    },
+                  ref.read(bulkActionsProvider.notifier).backupAllMods(
+                        ref.read(filteredModsProvider),
+                        behavior,
+                        folder,
+                        postBackupDeletion,
+                        setAsDefault,
+                      );
+                },
               ),
             );
           },
@@ -178,7 +172,9 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
                 initialBehavior: BulkBackupBehaviorEnum.replaceIfOutOfDate,
                 onConfirm:
                     (behavior, folder, postBackupDeletion, setAsDefault) async {
-                      final results = await ref
+                  await presentDownloads(
+                      context,
+                      ref
                           .read(bulkActionsProvider.notifier)
                           .downloadAndBackupAllMods(
                             ref.read(filteredModsProvider),
@@ -186,14 +182,8 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
                             folder,
                             postBackupDeletion,
                             setAsDefault,
-                          );
-                      if (context.mounted) {
-                        await showDownloadValidationResultsDialog(
-                          context,
-                          results,
-                        );
-                      }
-                    },
+                          ));
+                },
               ),
             );
           },
@@ -224,13 +214,10 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
                 warningText:
                     "This feature has been tested with various mods, however it's recommended to let\nTabletop Simulator handle updates for subscribed mods to avoid unexpected issues.",
                 onConfirm: (forceUpdate) {
-                  ref
-                      .read(bulkActionsProvider.notifier)
-                      .updateModsAll(
-                        ref.read(filteredModsProvider),
-                        forceUpdate,
-                        context,
-                      );
+                  presentUpdates(
+                      context,
+                      ref.read(bulkActionsProvider.notifier).updateModsAll(
+                          ref.read(filteredModsProvider), forceUpdate));
                 },
               );
             },
@@ -253,9 +240,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
               builder: (context) => BulkDeleteDialog(
                 title: 'Delete all assets',
                 onConfirm: (deletionOption) {
-                  ref
-                      .read(bulkActionsProvider.notifier)
-                      .deleteAssetsAllMods(
+                  ref.read(bulkActionsProvider.notifier).deleteAssetsAllMods(
                         ref.read(filteredModsProvider),
                         deletionOption,
                       );
@@ -282,9 +267,11 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
               'This checks every asset URL across all listed mods with a network '
               'request per asset, which may take a while.\n\nContinue?',
               () {
-                ref
-                    .read(bulkActionsProvider.notifier)
-                    .checkUrlsAllMods(ref.read(filteredModsProvider), context);
+                presentUrlChecks(
+                    context,
+                    ref
+                        .read(bulkActionsProvider.notifier)
+                        .checkUrlsAllMods(ref.read(filteredModsProvider)));
               },
             );
           },
@@ -303,9 +290,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
               context,
               ref,
               onConfirm: (oldUrlPrefix, newUrlPrefix, renameFile) {
-                ref
-                    .read(bulkActionsProvider.notifier)
-                    .updateUrlPrefixesAllMods(
+                ref.read(bulkActionsProvider.notifier).updateUrlPrefixesAllMods(
                       ref.read(filteredModsProvider),
                       oldUrlPrefix.split('|'),
                       newUrlPrefix,
@@ -318,20 +303,20 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
       ],
       builder:
           (BuildContext context, MenuController controller, Widget? child) {
-            return ElevatedButton.icon(
-              onPressed: actionInProgress
-                  ? null
-                  : () {
-                      if (controller.isOpen) {
-                        controller.close();
-                      } else {
-                        controller.open();
-                      }
-                    },
-              label: Text(bulkActionsButtonText),
-              icon: Icon(Icons.arrow_drop_down, size: 26),
-            );
-          },
+        return ElevatedButton.icon(
+          onPressed: actionInProgress
+              ? null
+              : () {
+                  if (controller.isOpen) {
+                    controller.close();
+                  } else {
+                    controller.open();
+                  }
+                },
+          label: Text(bulkActionsButtonText),
+          icon: Icon(Icons.arrow_drop_down, size: 26),
+        );
+      },
     );
   }
 }

@@ -3,7 +3,7 @@ import 'dart:io' show Directory;
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useEffect, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show HookConsumerWidget, WidgetRef;
+    show AsyncData, HookConsumerWidget, WidgetRef;
 import 'package:package_info_plus/package_info_plus.dart' show PackageInfo;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show ErrorMessage, MessageProgressIndicator;
@@ -12,7 +12,6 @@ import 'package:tts_mod_vault/src/splash/components/select_directories_widget.da
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         directoriesProvider,
-        loaderProvider,
         loadingMessageProvider,
         modsProvider,
         settingsProvider,
@@ -29,12 +28,19 @@ class SplashPage extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final directoriesNotifier = ref.watch(directoriesProvider.notifier);
     final loadingMessage = ref.watch(loadingMessageProvider);
-    final loaderNotifier = ref.watch(loaderProvider);
     final modsError = ref.watch(modsProvider).error;
 
     final initialModsDirExists = useState(false);
     final initialSavesDirExists = useState(false);
     final showSelectDirectories = useState(false);
+
+    Future<void> startLibrary() async {
+      final result = await ref.read(modsProvider.notifier)
+          .loadModsData(persistDirectories: true);
+      if (context.mounted && result is AsyncData) {
+        Navigator.of(context).pushReplacementNamed('/vault');
+      }
+    }
 
     useEffect(() {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -74,9 +80,7 @@ class SplashPage extends HookConsumerWidget {
         final savesDirExists = await Directory(savesDir).exists();
 
         if (modsDirExists && savesDirExists) {
-          await loaderNotifier.loadApp(
-            () => Navigator.of(context).pushReplacementNamed('/vault'),
-          );
+          await startLibrary();
         } else {
           initialModsDirExists.value = modsDirExists;
           initialSavesDirExists.value = savesDirExists;
@@ -90,10 +94,11 @@ class SplashPage extends HookConsumerWidget {
       child: Scaffold(
         body: Center(
           child: modsError != null
-              ? ErrorMessage(e: modsError)
+              ? ErrorMessage(e: modsError, onRetry: startLibrary)
               : !showSelectDirectories.value
                   ? MessageProgressIndicator(message: loadingMessage)
                   : SelectDirectoriesWidget(
+                      onLoad: startLibrary,
                       initialModsDirExists: initialModsDirExists.value,
                       initialSavesDirExists: initialSavesDirExists.value,
                     ),

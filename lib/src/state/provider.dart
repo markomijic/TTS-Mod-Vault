@@ -21,7 +21,6 @@ import 'package:tts_mod_vault/src/state/directories/directories.dart';
 import 'package:tts_mod_vault/src/state/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/state/download/download.dart';
 import 'package:tts_mod_vault/src/state/download/download_state.dart';
-import 'package:tts_mod_vault/src/state/loader/loader.dart';
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
 import 'package:tts_mod_vault/src/state/mods/mods_state.dart';
 import 'package:tts_mod_vault/src/state/mods/mods.dart';
@@ -134,10 +133,6 @@ final existingBackupsProvider =
       (ref) => ExistingBackupsStateNotifier(ref),
     );
 
-final loaderProvider = Provider<LoaderNotifier>((ref) {
-  return LoaderNotifier(ref);
-});
-
 final modsProvider = AsyncNotifierProvider<ModsStateNotifier, ModsState>(
   () => ModsStateNotifier(),
 );
@@ -208,12 +203,25 @@ final backupSortAndFilterProvider =
       BackupSortAndFilterState
     >((ref) => BackupSortAndFilterNotifier(ref));
 
-final filteredBackupsProvider = Provider<List<ExistingBackup>>((ref) {
-  final existingBackups = ref.watch(existingBackupsProvider);
+final _matchedBackupsProvider = Provider.autoDispose<List<ExistingBackup>>((ref) {
+  final catalog = ref.watch(existingBackupsProvider);
+  final entries = ref.watch(modsProvider).valueOrNull;
+  if (entries == null || catalog.backups.isEmpty) return catalog.backups;
+  final forceJsonName = ref.watch(
+    settingsProvider.select((settings) => settings.forceBackupJsonFilename),
+  );
+  return catalog.withMatches(
+    entries.mods.followedBy(entries.saves).followedBy(entries.savedObjects),
+    forceJsonName: forceJsonName,
+  );
+});
+
+final filteredBackupsProvider = Provider.autoDispose<List<ExistingBackup>>((ref) {
+  final existingBackups = ref.watch(_matchedBackupsProvider);
   final searchQuery = ref.watch(backupsSearchQueryProvider);
   final backupSortAndFilter = ref.watch(backupSortAndFilterProvider);
 
-  final filtered = existingBackups.backups.where((bk) {
+  final filtered = existingBackups.where((bk) {
     if (searchQuery.isNotEmpty &&
         !bk.filename.toLowerCase().contains(searchQuery.toLowerCase())) {
       return false;

@@ -4,11 +4,17 @@ class ModsState {
   final List<Mod> mods;
   final List<Mod> saves;
   final List<Mod> savedObjects;
+  final Map<String, String> skippedPaths;
+  final List<String> loadWarnings;
+  final bool scanIncomplete;
 
   ModsState({
     this.mods = const [],
     this.saves = const [],
     this.savedObjects = const [],
+    this.skippedPaths = const {},
+    this.loadWarnings = const [],
+    this.scanIncomplete = false,
   });
 
   ModsState copyWith({
@@ -20,6 +26,9 @@ class ModsState {
       mods: mods ?? this.mods,
       saves: saves ?? this.saves,
       savedObjects: savedObjects ?? this.savedObjects,
+      skippedPaths: skippedPaths,
+      loadWarnings: loadWarnings,
+      scanIncomplete: scanIncomplete,
     );
   }
 }

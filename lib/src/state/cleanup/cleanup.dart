@@ -2,7 +2,8 @@ import 'dart:io' show Directory, File, FileSystemEntity;
 import 'dart:isolate' show Isolate;
 
 import 'package:flutter/material.dart' show debugPrint;
-import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref, StateNotifier;
+import 'package:hooks_riverpod/hooks_riverpod.dart'
+    show AsyncValueX, Ref, StateNotifier;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/cleanup/cleanup_state.dart'
     show CleanUpState, CleanUpStatusEnum;
@@ -10,8 +11,8 @@ import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show directoriesProvider, modsProvider, storageProvider;
-import 'package:tts_mod_vault/src/utils.dart'
-    show getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
+import '../asset/asset_name.dart'
+    show assetUrlKey, assetStemKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 
 class CleanupNotifier extends StateNotifier<CleanUpState> {
   final Ref ref;
@@ -28,31 +29,37 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
         filesToDelete: [],
       );
 
+      if (ref.read(modsProvider).asData?.value.scanIncomplete != false) {
+        throw StateError('Library scan incomplete. Resolve load issues and refresh before cleanup.');
+      }
       final allMods = ref.read(modsProvider.notifier).getAllMods();
 
       if (allMods.isEmpty) {
         throw "no mods available, cancelling cleanup";
       }
 
-      final allJsonFileNames = await Isolate.run(
-          () => allMods.map((mod) => mod.jsonFileName).toList());
+      final allEntryKeys = await Isolate.run(
+          () => allMods.map((mod) => mod.entryKey).toList());
 
       final bulkUrls =
-          ref.read(storageProvider).getModUrlsBulk(allJsonFileNames);
+          ref.read(storageProvider).getModUrlsBulk(allEntryKeys);
+      if (allEntryKeys.any((key) => bulkUrls[key] == null)) {
+        throw StateError('Asset references incomplete. Refresh before cleanup.');
+      }
 
       final referencedFiles = await Isolate.run(
         () {
           final Set<String> files = {};
 
           for (final mod in allMods) {
-            final urls = bulkUrls[mod.jsonFileName];
+            final urls = bulkUrls[mod.entryKey];
             if (urls == null) continue;
 
             for (final url in urls.entries) {
               // Lowercased for case-insensitive matching against on-disk files;
               // a URL's extension casing (e.g. ".pdf" vs ".PDF") must not cause
               // a referenced file to be treated as an orphan and deleted.
-              files.add(getFileNameFromURL(url.key).toLowerCase());
+              files.add(assetUrlKey(url.key));
             }
           }
 
@@ -205,7 +212,7 @@ Future<List<String>> processDirectoryInIsolate(
           }
         }
 
-        if (!data.referencedFileNames.contains(fileName.toLowerCase())) {
+        if (!data.referencedFileNames.contains(assetStemKey(fileName))) {
           filesToDelete.add(file.path);
         }
       }

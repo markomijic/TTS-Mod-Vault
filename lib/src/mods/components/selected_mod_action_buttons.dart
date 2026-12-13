@@ -4,6 +4,10 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show
+        confirmBackupAfterCancellation,
+        DownloadProgressBar,
+        UrlCheckProgressBar,
+        BackupProgressBar,
         SelectedModActionsMenu,
         SingleModBackupDialog,
         showDownloadValidationResultsDialog;
@@ -20,6 +24,11 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         directoriesProvider,
         downloadProvider,
         modsProvider;
+
+import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
+    show BackupStatusEnum;
+import 'package:tts_mod_vault/src/state/download/download.dart'
+    show DownloadStatus;
 
 class SelectedModActionButtons extends HookConsumerWidget {
   final Mod selectedMod;
@@ -38,6 +47,16 @@ class SelectedModActionButtons extends HookConsumerWidget {
     final deleteAssetsNotifier = ref.watch(deleteAssetsProvider.notifier);
     final actionInProgress = ref.watch(actionInProgressProvider);
 
+    // Keep this widget mounted while its controls switch to progress bars.
+    final downloadState = ref.watch(downloadProvider);
+    if (downloadState.isCheckingUrls) return const UrlCheckProgressBar();
+    if (downloadState.isDownloading || downloadState.cancelledDownloads) {
+      return const DownloadProgressBar();
+    }
+    if (ref.watch(backupProvider).status != BackupStatusEnum.idle) {
+      return const BackupProgressBar();
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Wrap(
@@ -52,11 +71,11 @@ class SelectedModActionButtons extends HookConsumerWidget {
                       return;
                     }
 
-                    final result = await downloadNotifier
-                        .downloadModFilesAndUpdateState(selectedMod);
-                    if (context.mounted) {
+                    final result =
+                        await downloadNotifier.downloadAllFiles(selectedMod);
+                    if (context.mounted && result.validation != null) {
                       await showDownloadValidationResultsDialog(context, [
-                        result,
+                        result.validation!,
                       ]);
                     }
                   }
@@ -72,95 +91,97 @@ class SelectedModActionButtons extends HookConsumerWidget {
 
               showDialog(
                 context: context,
-                builder: (context) => SingleModBackupDialog(
+                builder: (_) => SingleModBackupDialog(
                   mod: selectedMod,
-                  onConfirm:
-                      (
-                        backupFolder,
-                        downloadFirst,
+                  onConfirm: (
+                    backupFolder,
+                    downloadFirst,
+                    postBackupDeletion,
+                    setAsDefault,
+                  ) async {
+                    // Capture provider references before any async operations
+                    final modsRef = modsNotifier;
+                    final downloadRef = downloadNotifier;
+                    final backupRef = backupNotifier;
+                    final deleteRef = deleteAssetsNotifier;
+                    final directoriesRef = ref.read(
+                      directoriesProvider.notifier,
+                    );
+
+                    // Use a mutable reference so we always have the fresh mod
+                    var currentMod = selectedMod;
+                    DownloadValidationResult? downloadCheckResult;
+
+                    // 1. Download if requested
+                    if (downloadFirst) {
+                      final outcome =
+                          await downloadRef.downloadAllFiles(currentMod);
+                      if (!context.mounted ||
+                          outcome.status == DownloadStatus.busy) {
+                        return;
+                      }
+                      currentMod = outcome.mod!;
+                      downloadCheckResult = outcome.validation;
+                      if (outcome.status == DownloadStatus.cancelled &&
+                          !await confirmBackupAfterCancellation(
+                              context, currentMod.saveName,
+                              cleanup: postBackupDeletion !=
+                                  PostBackupDeletionEnum.none)) {
+                        return;
+                      }
+                    }
+
+                    // 2. Create backup
+                    final backup = await backupRef.createBackup(
+                      currentMod,
+                      backupFolder,
+                    );
+                    if (backup.created) {
+                      currentMod = await modsRef.updateModBackup(currentMod);
+                    }
+
+                    // 3. Delete assets if requested
+                    Set<String> deletedFilenames = {};
+                    if (backup.created &&
+                        postBackupDeletion != PostBackupDeletionEnum.none) {
+                      final deleted =
+                          await deleteRef.deleteModAssetsAfterBackup(
+                        currentMod,
                         postBackupDeletion,
-                        setAsDefault,
-                      ) async {
-                        // Capture provider references before any async operations
-                        final modsRef = modsNotifier;
-                        final downloadRef = downloadNotifier;
-                        final backupRef = backupNotifier;
-                        final deleteRef = deleteAssetsNotifier;
-                        final directoriesRef = ref.read(
-                          directoriesProvider.notifier,
-                        );
+                        backup: backup,
+                      );
+                      deletedFilenames = deleted.toSet();
 
-                        // Use a mutable reference so we always have the fresh mod
-                        var currentMod = selectedMod;
-                        DownloadValidationResult? downloadCheckResult;
+                      if (deleted.isNotEmpty) {
+                        await modsRef.updateSelectedMod(currentMod);
+                      }
+                    }
 
-                        // 1. Download if requested
-                        Set<String> downloadedFilenames = {};
-                        if (downloadFirst) {
-                          downloadedFilenames = await downloadRef
-                              .downloadAllFiles(currentMod);
-                          currentMod = await modsRef.updateSelectedMod(
-                            currentMod,
-                          );
-                          downloadCheckResult = await downloadRef
-                              .validateModAfterDownload(currentMod);
-                        }
+                    // 4. Refresh other mods that share affected assets
+                    if (deletedFilenames.isNotEmpty) {
+                      await modsRef.refreshModsWithSharedAssets(
+                        deletedFilenames,
+                        excludeEntryKey: currentMod.entryKey,
+                      );
+                    }
 
-                        // 2. Create backup
-                        final archivedPaths = await backupRef.createBackup(
-                          currentMod,
-                          backupFolder,
-                        );
-                        if (archivedPaths != null) {
-                          currentMod = await modsRef.updateModBackup(currentMod);
-                        }
+                    // 5. Save the chosen folder as default and reload, only
+                    // after the backup is done so the reload doesn't disrupt it.
+                    if (backup.created &&
+                        setAsDefault &&
+                        backupFolder != null &&
+                        backupFolder.isNotEmpty) {
+                      await directoriesRef.setAsDefaultBackupDirAndReload(
+                        backupFolder,
+                      );
+                    }
 
-                        // 3. Delete assets if requested
-                        Set<String> deletedFilenames = {};
-                        if (archivedPaths != null &&
-                            postBackupDeletion != PostBackupDeletionEnum.none) {
-                          final deleted = await deleteRef
-                              .deleteModAssetsAfterBackup(
-                                currentMod,
-                                postBackupDeletion,
-                                archivedPaths: archivedPaths,
-                              );
-                          deletedFilenames = deleted.toSet();
-
-                          if (deleted.isNotEmpty) {
-                            await modsRef.updateSelectedMod(currentMod);
-                          }
-                        }
-
-                        // 4. Refresh other mods that share affected assets
-                        final allAffected = {
-                          ...downloadedFilenames,
-                          ...deletedFilenames,
-                        };
-                        if (allAffected.isNotEmpty) {
-                          await modsRef.refreshModsWithSharedAssets(
-                            allAffected,
-                            excludeJsonFileName: currentMod.jsonFileName,
-                          );
-                        }
-
-                        // 5. Save the chosen folder as default and reload, only
-                        // after the backup is done so the reload doesn't disrupt it.
-                        if (archivedPaths != null &&
-                            setAsDefault &&
-                            backupFolder != null &&
-                            backupFolder.isNotEmpty) {
-                          await directoriesRef.setAsDefaultBackupDirAndReload(
-                            backupFolder,
-                          );
-                        }
-
-                        if (downloadCheckResult != null && context.mounted) {
-                          await showDownloadValidationResultsDialog(context, [
-                            downloadCheckResult,
-                          ]);
-                        }
-                      },
+                    if (downloadCheckResult != null && context.mounted) {
+                      await showDownloadValidationResultsDialog(context, [
+                        downloadCheckResult,
+                      ]);
+                    }
+                  },
                 ),
               );
             },

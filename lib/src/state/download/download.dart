@@ -1,7 +1,5 @@
-import 'dart:convert' show JsonEncoder, json;
-import 'dart:io' show File, FileMode, RandomAccessFile;
+import 'dart:io' show File;
 
-import 'package:bson/bson.dart' show BsonBinary, BsonCodec;
 import 'package:dio/dio.dart'
     show
         BaseOptions,
@@ -11,13 +9,12 @@ import 'package:dio/dio.dart'
         DioExceptionType,
         Options,
         Response;
-import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'workshop_install.dart'
+    show InstallResult, InstallStatus, installWorkshopItem;
 import 'package:flutter/material.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref, StateNotifier;
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
-import 'package:collection/collection.dart' show IterableExtension;
 import 'package:tts_mod_vault/src/state/bulk_actions/mod_update_result.dart'
     show DownloadModUpdatesResult, ModUpdateResult, ModUpdateStatus;
 import 'package:tts_mod_vault/src/state/download/download_by_id_result.dart'
@@ -33,21 +30,27 @@ import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         directoriesProvider,
-        downloadProvider,
         existingAssetListsProvider,
         logProvider,
         modsProvider,
-        selectedModProvider,
         settingsProvider,
         storageProvider;
-import 'package:tts_mod_vault/src/utils.dart'
-    show
-        getExtensionByType,
-        getFileNameFromURL,
-        newSteamUserContentUrl,
-        getPublishedFileDetailsUrl;
+import '../asset/asset_extension.dart' show getExtensionByType;
+import '../asset/asset_name.dart' show getFileNameFromURL, newSteamUserContentUrl;
 
 import 'package:path/path.dart' as p;
+
+enum DownloadStatus { completed, cancelled, busy }
+
+class DownloadOutcome {
+  final DownloadStatus status;
+  final Set<String> filenames;
+  final Mod? mod;
+  final DownloadValidationResult? validation;
+
+  const DownloadOutcome(this.status,
+      {this.filenames = const {}, this.mod, this.validation});
+}
 
 class DownloadNotifier extends StateNotifier<DownloadState> {
   final Ref ref;
@@ -63,121 +66,86 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       : dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 15))),
         super(const DownloadState());
 
-  // MARK: Cancel DL button
-  Future<void> handleCancelDownloadsButton() async {
-    await ref.read(downloadProvider.notifier).cancelAllDownloads();
-    if (ref.read(selectedModProvider) != null) {
-      await ref
-          .read(modsProvider.notifier)
-          .updateSelectedMod(ref.read(selectedModProvider)!);
-    }
-  }
+  CancelToken? _activeDownload;
 
-  // MARK: Cancel all DLs
   Future<void> cancelAllDownloads() async {
-    state = state.copyWith(
-      isDownloading: false,
-      cancelledDownloads: true,
-      progress: 0.0,
-      statusMessage: null,
-    );
-
-    for (final token in _cancelTokens) {
-      token.cancel('All downloads cancelled by user');
+    if (_activeDownload == null && _cancelTokens.isEmpty) return;
+    state = state.copyWith(cancelledDownloads: true);
+    _activeDownload?.cancel('Download cancelled by user');
+    for (final token in _cancelTokens.toList()) {
+      token.cancel('URL check cancelled by user');
     }
-    _cancelTokens.clear();
   }
 
-  // MARK: DL all files
-  Future<Set<String>> downloadAllFiles(Mod mod) async {
-    ref
-        .read(logProvider.notifier)
-        .addInfo('Starting download for: ${mod.saveName}');
+  Future<DownloadOutcome> downloadAllFiles(Mod mod,
+          {bool deferSharedRefresh = false}) =>
+      _runDownloads({
+        for (final type in AssetTypeEnum.values)
+          type: mod
+              .getAssetsByType(type)
+              .where((asset) => !asset.fileExists)
+              .map((asset) => asset.url)
+              .toList(),
+      }, mod: mod, deferSharedRefresh: deferSharedRefresh);
 
-    // Clear any sticky cancel flag from a previous run
-    if (state.cancelledDownloads) {
-      state = state.copyWith(cancelledDownloads: false);
+  Future<DownloadOutcome> downloadFiles({
+    required List<String> modAssetListUrls,
+    required AssetTypeEnum type,
+    Mod? mod,
+  }) =>
+      _runDownloads({type: modAssetListUrls}, mod: mod);
+
+  Future<DownloadOutcome> _runDownloads(Map<AssetTypeEnum, List<String>> groups,
+      {Mod? mod, bool deferSharedRefresh = false}) async {
+    if (_activeDownload != null ||
+        state.isDownloading ||
+        state.isCheckingUrls) {
+      return const DownloadOutcome(DownloadStatus.busy);
     }
-
-    final Set<String> allDownloaded = {};
-
-    allDownloaded.addAll(
-      await downloadFiles(
-        modAssetListUrls: mod.assetLists.assetBundles
-            .where((e) => !e.fileExists)
-            .map((e) => e.url)
-            .toList(),
-        type: AssetTypeEnum.assetBundle,
-      ),
-    );
-
-    allDownloaded.addAll(
-      await downloadFiles(
-        modAssetListUrls: mod.assetLists.audio
-            .where((e) => !e.fileExists)
-            .map((e) => e.url)
-            .toList(),
-        type: AssetTypeEnum.audio,
-      ),
-    );
-
-    allDownloaded.addAll(
-      await downloadFiles(
-        modAssetListUrls: mod.assetLists.images
-            .where((e) => !e.fileExists)
-            .map((e) => e.url)
-            .toList(),
-        type: AssetTypeEnum.image,
-      ),
-    );
-
-    allDownloaded.addAll(
-      await downloadFiles(
-        modAssetListUrls: mod.assetLists.models
-            .where((e) => !e.fileExists)
-            .map((e) => e.url)
-            .toList(),
-        type: AssetTypeEnum.model,
-      ),
-    );
-
-    allDownloaded.addAll(
-      await downloadFiles(
-        modAssetListUrls: mod.assetLists.pdf
-            .where((e) => !e.fileExists)
-            .map((e) => e.url)
-            .toList(),
-        type: AssetTypeEnum.pdf,
-      ),
-    );
-
-    ref
-        .read(logProvider.notifier)
-        .addSuccess('Download completed: ${mod.saveName}');
-
-    resetState();
-    return allDownloaded;
-  }
-
-  // MARK: DL & Update
-  Future<DownloadValidationResult> downloadModFilesAndUpdateState(
-    Mod mod,
-  ) async {
-    final downloaded = await downloadAllFiles(mod);
-    final updatedMod =
-        await ref.read(modsProvider.notifier).updateSelectedMod(mod);
-    if (downloaded.isNotEmpty) {
-      await ref.read(modsProvider.notifier).refreshModsWithSharedAssets(
-            downloaded,
-            excludeJsonFileName: mod.jsonFileName,
-          );
+    final token = _activeDownload = CancelToken();
+    final downloaded = <String>{};
+    try {
+      state = const DownloadState(
+          isDownloading: true, statusMessage: 'Starting download');
+      if (mod != null) {
+        ref
+            .read(logProvider.notifier)
+            .addInfo('Starting download for: ${mod.saveName}');
+      }
+      for (final group in groups.entries) {
+        if (token.isCancelled) break;
+        downloaded.addAll(await _downloadGroup(group.value, group.key, token));
+      }
+      Mod? updated;
+      DownloadValidationResult? validation;
+      if (mod != null) {
+        final library = ref.read(modsProvider.notifier);
+        updated = await library.updateSelectedMod(mod);
+        if (!deferSharedRefresh && downloaded.isNotEmpty) {
+          await library.refreshModsWithSharedAssets(downloaded,
+              excludeEntryKey: mod.entryKey);
+        }
+        if (!token.isCancelled) {
+          validation = await validateModAfterDownload(updated);
+        }
+        final log = ref.read(logProvider.notifier);
+        if (token.isCancelled) {
+          log.addWarning('Download cancelled: ${mod.saveName}');
+        } else {
+          log.addSuccess('Download completed: ${mod.saveName}');
+        }
+      }
+      return DownloadOutcome(
+          token.isCancelled
+              ? DownloadStatus.cancelled
+              : DownloadStatus.completed,
+          filenames: downloaded,
+          mod: updated,
+          validation: token.isCancelled ? null : validation);
+    } finally {
+      _activeDownload = null;
+      state = const DownloadState();
     }
-    return validateModAfterDownload(updatedMod);
-  }
-
-  // MARK: Reset state
-  void resetState() {
-    state = const DownloadState();
   }
 
   // MARK: DL URL
@@ -227,7 +195,11 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           'Retrying download (attempt ${attempt + 1}/$maxAttempts) '
           'after ${delayMs}ms for $url: ${e.type}',
         );
-        await Future.delayed(Duration(milliseconds: delayMs));
+        await Future.any<void>([
+          Future.delayed(Duration(milliseconds: delayMs)),
+          cancelToken.whenCancel.then<void>((_) {})
+        ]);
+        if (cancelToken.isCancelled) rethrow;
       }
     }
   }
@@ -244,23 +216,9 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
   }
 
   // MARK: DL FILES
-  Future<List<String>> downloadFiles({
-    required List<String> modAssetListUrls,
-    required AssetTypeEnum type,
-    bool downloadingAllFiles = true,
-  }) async {
-    if (modAssetListUrls.isEmpty) {
-      return [];
-    }
-
-    if (state.cancelledDownloads) {
-      // Within a bulk run, the flag short-circuits remaining types.
-      // For a standalone single-asset call, clear it and start fresh.
-      if (downloadingAllFiles) {
-        return [];
-      }
-      state = state.copyWith(cancelledDownloads: false);
-    }
+  Future<List<String>> _downloadGroup(List<String> modAssetListUrls,
+      AssetTypeEnum type, CancelToken cancelToken) async {
+    if (modAssetListUrls.isEmpty || cancelToken.isCancelled) return [];
 
     final urls = modAssetListUrls.where((url) {
       final fileName = getFileNameFromURL(url);
@@ -287,6 +245,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       final progressByJob = <int, double>{};
 
       void publishProgress() {
+        if (cancelToken.isCancelled || _activeDownload != cancelToken) return;
         final fractional = progressByJob.values.fold<double>(
           0,
           (acc, v) => acc + v,
@@ -299,7 +258,6 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       }
 
       Future<void> processOne(int jobId, String originalUrl) async {
-        CancelToken? cancelToken;
         String? tempPath;
         String urlForLog = originalUrl;
 
@@ -317,15 +275,11 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           final fileName = getFileNameFromURL(originalUrl);
           final directory =
               ref.read(directoriesProvider.notifier).getDirectoryByType(type);
-          tempPath = p.join(directory, '${fileName}_temp');
-
-          // Set url and cancel token
-          final url = await resolveUrlWithScheme(originalUrl);
+          final url =
+              await resolveUrlWithScheme(originalUrl, cancelToken: cancelToken);
+          if (cancelToken.isCancelled) return;
           urlForLog = url;
-          cancelToken = CancelToken();
-          _cancelTokens.add(cancelToken);
-
-          if (state.cancelledDownloads) return;
+          tempPath = p.join(directory, '${fileName}_temp');
 
           void onProgress(double fraction) {
             progressByJob[jobId] = fraction;
@@ -399,7 +353,6 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
             debugPrint('Error occurred while downloading files: $e');
           }
         } finally {
-          if (cancelToken != null) _cancelTokens.remove(cancelToken);
           progressByJob.remove(jobId);
           completed++;
           publishProgress();
@@ -413,7 +366,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       int nextIndex = 0;
       final workers = List.generate(workerCount, (_) async {
         while (true) {
-          if (state.cancelledDownloads) return;
+          if (cancelToken.isCancelled) return;
           if (nextIndex >= urls.length) return;
           final myIndex = nextIndex++;
           await processOne(myIndex, urls[myIndex]);
@@ -432,10 +385,6 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         for (final (filename, filepath) in successfulDownloads) {
           existingAssetsNotifier.addExistingAsset(type, filename, filepath);
         }
-      }
-
-      if (!downloadingAllFiles) {
-        resetState();
       }
     }
 
@@ -457,7 +406,8 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
 
     if (await _checkUrl(httpsUrl, cancelToken: cancelToken)) {
       return httpsUrl;
-    } else if (await _checkUrl(httpUrl, cancelToken: cancelToken)) {
+    } else if (cancelToken?.isCancelled != true &&
+        await _checkUrl(httpUrl, cancelToken: cancelToken)) {
       return httpUrl;
     } else {
       return url; // Could not resolve; return original
@@ -727,13 +677,13 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
     if (!modsValue.hasValue) return [];
     final modsState = modsValue.value!;
 
-    final includedModNames = {
+    final includedEntryKeys = {
       ...modsState.mods,
       ...modsState.saves,
-    }.map((mod) => mod.jsonFileName).toSet();
+    }.map((mod) => mod.entryKey).toSet();
     final allCachedUrls = ref.read(storageProvider).getAllModUrls();
     final urls = allCachedUrls.entries
-        .where((entry) => includedModNames.contains(entry.key))
+        .where((entry) => includedEntryKeys.contains(entry.key))
         .expand((entry) => entry.value?.keys ?? <String>[]);
     return checkDomainsForUrls(urls, forceRefresh: true);
   }
@@ -977,240 +927,66 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
             mods.length == 1 ? 'Updating ${mods[0].saveName}' : 'Updating mods',
       );
 
-      // Check which mods need updating
-      final modsToUpdate = <({
-        String modId,
-        String directory,
-        int currentEpoch,
-        Map<String, dynamic>? fileDetails,
-      })>[];
-
-      for (final mod in mods) {
-        // Extract mod ID from filename (remove .json extension)
-        final modId = mod.jsonFileName.replaceAll('.json', '');
-        final directory = p.dirname(mod.jsonFilePath);
-
-        // Get current epoch from mod's dateTimeStamp (which contains EpochTime)
-        final currentEpoch = mod.dateTimeStamp != null
-            ? int.tryParse(mod.dateTimeStamp!) ?? 0
-            : 0;
-
-        if (forceUpdate) {
-          // Force update - add all mods to the update list (without fileDetails)
-          modsToUpdate.add((
-            modId: modId,
-            directory: directory,
-            currentEpoch: currentEpoch,
-            fileDetails: null,
-          ));
-        } else {
-          // Fetch latest info from Steam
-          final url = Uri.parse(getPublishedFileDetailsUrl);
-
-          final response = await http.post(
-            url,
-            body: {'itemcount': '1', 'publishedfileids[0]': modId},
-          );
-
-          final responseData = json.decode(response.body);
-          final fileDetails =
-              responseData['response']['publishedfiledetails'][0];
-          final steamEpoch = fileDetails['time_updated'] as int;
-
-          // Only add to update list if Steam version is newer by more than 60 seconds
-          // 60s covers instances of EpochTime and Date being <= 60s apart (it's mostly <= 10s so far)
-          final timeDifference = (steamEpoch - currentEpoch).abs();
-          if (steamEpoch > currentEpoch && timeDifference > 60) {
-            modsToUpdate.add((
-              modId: modId,
-              directory: directory,
-              currentEpoch: currentEpoch,
-              fileDetails: fileDetails,
-            ));
-          }
-        }
-      }
-
-      if (modsToUpdate.isEmpty) {
-        state = state.copyWith(
-          isDownloading: false,
-          progress: 0.0,
-          statusMessage: null,
+      final results = <ModUpdateResult>[];
+      final errors = <String>[];
+      int updated = 0;
+      int current = 0;
+      for (var i = 0; i < mods.length; i++) {
+        final mod = mods[i];
+        final id = mod.jsonFileName;
+        final result = await _downloadSingleMod(
+          modId: id,
+          targetDirectory: p.dirname(mod.jsonFilePath),
+          currentIndex: i,
+          totalCount: mods.length,
+          localEpoch:
+              forceUpdate ? null : int.tryParse(mod.dateTimeStamp ?? '') ?? 0,
         );
-
-        // All mods are already up to date
-        final upToDateResults = mods
-            .map(
-              (mod) => ModUpdateResult(
-                modId: mod.jsonFileName.replaceAll('.json', ''),
-                modName: mod.saveName,
-                status: ModUpdateStatus.upToDate,
-              ),
-            )
-            .toList();
-
-        final summaryMsg = mods.length == 1
+        final status = switch (result.status) {
+          InstallStatus.installed => ModUpdateStatus.updated,
+          InstallStatus.current => ModUpdateStatus.upToDate,
+          InstallStatus.needsReindex ||
+          InstallStatus.failed =>
+            ModUpdateStatus.failed,
+        };
+        if (status == ModUpdateStatus.updated) updated++;
+        if (status == ModUpdateStatus.upToDate) current++;
+        if (result.error != null) errors.add('[$id] ${result.error}');
+        results.add(ModUpdateResult(
+            modId: id,
+            modName: mod.saveName,
+            status: status,
+            errorMessage: result.error));
+        state = state.copyWith(
+            progress: (i + 1) / mods.length,
+            statusMessage: 'Updating mods ${i + 1}/${mods.length}');
+      }
+      String summary = 'Updated $updated of ${mods.length - current} mods';
+      if (current > 0) summary += ' ($current already up to date)';
+      if (current == mods.length) {
+        summary = mods.length == 1
             ? 'Mod is already up to date'
             : 'All mods are already up to date';
-
-        return DownloadModUpdatesResult(
-          results: upToDateResults,
-          successCount: 0,
-          failCount: 0,
-          skippedCount: mods.length,
-          summaryMessage: summaryMsg,
-        );
+      } else if (updated == 1 && mods.length == 1) {
+        summary = 'Updated ${mods.first.saveName}';
       }
-
-      // Download the mods that need updating
-      final results = <ModUpdateResult>[];
-      final errorMessages = <String>[];
-      int successCount = 0;
-      int failCount = 0;
-
-      for (int i = 0; i < modsToUpdate.length; i++) {
-        final modInfo = modsToUpdate[i];
-        final mod = mods.firstWhere(
-          (m) => m.jsonFileName.replaceAll('.json', '') == modInfo.modId,
-        );
-
-        try {
-          final result = await _downloadSingleMod(
-            modId: modInfo.modId,
-            targetDirectory: modInfo.directory,
-            currentIndex: i,
-            totalCount: modsToUpdate.length,
-            fileDetails: modInfo.fileDetails,
-          );
-
-          if (result.startsWith('Mod saved to:')) {
-            successCount++;
-            results.add(
-              ModUpdateResult(
-                modId: modInfo.modId,
-                modName: mod.saveName,
-                status: ModUpdateStatus.updated,
-              ),
-            );
-          } else {
-            failCount++;
-            results.add(
-              ModUpdateResult(
-                modId: modInfo.modId,
-                modName: mod.saveName,
-                status: ModUpdateStatus.failed,
-                errorMessage: result,
-              ),
-            );
-            errorMessages.add('[${modInfo.modId}] $result');
-          }
-        } catch (e) {
-          failCount++;
-
-          results.add(
-            ModUpdateResult(
-              modId: modInfo.modId,
-              modName: mod.saveName,
-              status: ModUpdateStatus.failed,
-              errorMessage: e.toString(),
-            ),
-          );
-          errorMessages.add('[${modInfo.modId}] Error: $e');
-        }
-
-        state = state.copyWith(
-          statusMessage: modsToUpdate.length == 1
-              ? 'Updating ${mods[0].saveName}'
-              : 'Updating mods ${i + 1}/${modsToUpdate.length}',
-          progress: ((i + 1) / modsToUpdate.length).clamp(0.0, 1.0),
-        );
-      }
-
-      state = state.copyWith(
-        isDownloading: false,
-        progress: 0.0,
-        statusMessage: null,
-      );
-
-      final skippedCount = mods.length - modsToUpdate.length;
-
-      // Add skipped mods (already up to date) to results
-      for (final mod in mods) {
-        final modId = mod.jsonFileName.replaceAll('.json', '');
-        if (!results.any((r) => r.modId == modId)) {
-          results.add(
-            ModUpdateResult(
-              modId: modId,
-              modName: mod.saveName,
-              status: ModUpdateStatus.upToDate,
-            ),
-          );
-        }
-      }
-
-      String summary =
-          'Updated $successCount of ${modsToUpdate.length} mods${skippedCount > 0 ? ' ($skippedCount already up to date)' : ''}';
-
-      if (successCount == 1 && modsToUpdate.length == 1 && mods.length == 1) {
-        summary = 'Updated ${mods[0].saveName}';
-        ref.read(logProvider.notifier).addSuccess(summary);
-      } else if (failCount > 0) {
+      if (errors.isNotEmpty) {
         ref
             .read(logProvider.notifier)
-            .addWarning('$summary ($failCount failed)');
-      } else {
+            .addWarning('$summary (${errors.length} failed)');
+        summary += '\n\nFailed:\n${errors.join('\n')}';
+      } else if (updated > 0) {
         ref.read(logProvider.notifier).addSuccess(summary);
       }
-
-      final summaryMessage = failCount > 0
-          ? '$summary\n\nFailed:\n${errorMessages.join('\n')}'
-          : summary;
-
       return DownloadModUpdatesResult(
-        results: results,
-        successCount: successCount,
-        failCount: failCount,
-        skippedCount: skippedCount,
-        summaryMessage: summaryMessage,
-      );
-    } catch (e) {
+          results: results,
+          successCount: updated,
+          failCount: errors.length,
+          skippedCount: current,
+          summaryMessage: summary);
+    } finally {
       state = state.copyWith(
-        isDownloading: false,
-        progress: 0.0,
-        statusMessage: null,
-      );
-      ref.read(logProvider.notifier).addError('Download mod updates error: $e');
-
-      // Return error results for all mods
-      final eString = e.toString();
-      String errorMessage = eString;
-      if (eString.contains("NoSuchMethod")) {
-        errorMessage = "Mod is not available on the Workshop";
-      }
-      if (eString.contains(
-        "type 'Null' is not a subtype of type 'int' in type cast",
-      )) {
-        errorMessage = "Mod is unlisted on the Workshop - cannot update";
-      }
-
-      final errorResults = mods
-          .map(
-            (mod) => ModUpdateResult(
-              modId: mod.jsonFileName.replaceAll('.json', ''),
-              modName: mod.saveName,
-              status: ModUpdateStatus.failed,
-              errorMessage: errorMessage,
-            ),
-          )
-          .toList();
-
-      return DownloadModUpdatesResult(
-        results: errorResults,
-        successCount: 0,
-        failCount: mods.length,
-        skippedCount: 0,
-        summaryMessage: 'Error: $e',
-      );
+          isDownloading: false, progress: 0, statusMessage: null);
     }
   }
 
@@ -1236,56 +1012,18 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         final modId = modIds[i].trim();
         if (modId.isEmpty) continue;
 
-        // Show partial progress for current mod (starts at 25% of the segment)
-        final baseProgress = i / modIds.length;
-        final segmentSize = 1.0 / modIds.length;
-        state = state.copyWith(progress: baseProgress + (segmentSize * 0.25));
-
-        String? modName;
-        bool success = false;
-        String? errorMessage;
-
-        try {
-          final result = await _downloadSingleMod(
-            modId: modId,
-            targetDirectory: targetDirectory,
-            currentIndex: i,
-            totalCount: modIds.length,
-          );
-
-          if (result.startsWith('Mod saved to:')) {
-            success = true;
-            // Try to get the mod name from the newly added mod
-            final jsonFilePath = '$targetDirectory/$modId.json';
-            final mods = ref.read(modsProvider.notifier).getAllMods();
-            final addedMod = mods.firstWhereOrNull(
-              (m) => m.jsonFilePath == jsonFilePath,
-            );
-            modName = addedMod?.saveName;
-          } else {
-            errorMessage = result;
-          }
-        } catch (e) {
-          final eString = e.toString();
-          if (eString.contains("NoSuchMethod")) {
-            errorMessage = "Mod is not available on the Workshop";
-          } else if (eString.contains(
-            "type 'Null' is not a subtype of type 'int' in type cast",
-          )) {
-            errorMessage = "Mod is unlisted - cannot download";
-          } else {
-            errorMessage = 'Error: $e';
-          }
-        }
-
-        downloadResults.add(
-          DownloadByIdResult(
-            modId: modId,
-            modName: modName,
-            success: success,
-            errorMessage: errorMessage,
-          ),
+        final result = await _downloadSingleMod(
+          modId: modId,
+          targetDirectory: targetDirectory,
+          currentIndex: i,
+          totalCount: modIds.length,
         );
+        downloadResults.add(DownloadByIdResult(
+          modId: modId,
+          modName: result.name,
+          success: result.status == InstallStatus.installed,
+          errorMessage: result.error,
+        ));
 
         // Update progress after completing current mod
         state = state.copyWith(
@@ -1334,194 +1072,30 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
   }
 
   // MARK: DL MOD
-  Future<String> _downloadSingleMod({
+  Future<InstallResult> _downloadSingleMod({
     required String modId,
     required String targetDirectory,
     required int currentIndex,
     required int totalCount,
-    Map<String, dynamic>? fileDetails,
-  }) async {
-    final baseProgress = currentIndex / totalCount;
-    final segmentSize = 1.0 / totalCount;
-
-    // Update progress: 25% - fetching mod info
-    state = state.copyWith(progress: baseProgress + (segmentSize * 0.25));
-
-    // If fileDetails not provided, fetch from API
-    late final Map<String, dynamic> details;
-    if (fileDetails == null) {
-      final url = Uri.parse(getPublishedFileDetailsUrl);
-
-      final response = await http.post(
-        url,
-        body: {'itemcount': '1', 'publishedfileids[0]': modId},
+    int? localEpoch,
+  }) =>
+      installWorkshopItem(
+        id: modId,
+        directory: targetDirectory,
+        localEpoch: localEpoch,
+        progress: (fraction) {
+          state =
+              state.copyWith(progress: (currentIndex + fraction) / totalCount);
+        },
+        savePreview: (url) => _downloadAndResizeImage(
+            imageUrl: url, modId: modId, targetDirectory: targetDirectory),
+        index: (path) async {
+          final mod = await ref
+              .read(modsProvider.notifier)
+              .indexSingleMod(path, ModTypeEnum.mod);
+          return mod?.saveName;
+        },
       );
-
-      final responseData = json.decode(response.body);
-      details = responseData['response']['publishedfiledetails'][0];
-    } else {
-      details = fileDetails;
-    }
-
-    final consumerAppId = details['consumer_app_id'];
-    if (consumerAppId != 286160) {
-      return 'Consumer app ID does not match. Expected: 286160, Got: $consumerAppId';
-    }
-
-    final fileUrl = details['file_url'];
-    final previewUrl = details['preview_url'];
-    final timeUpdated = details['time_updated'] as int;
-    final title = details['title'] as String?;
-
-    // Update progress: 50% - downloading BSON
-    state = state.copyWith(progress: baseProgress + (segmentSize * 0.5));
-
-    final bsonResult = await _downloadAndConvertBson(
-      fileUrl: fileUrl,
-      modId: modId,
-      targetDirectory: targetDirectory,
-      timeUpdated: timeUpdated,
-      title: title,
-    );
-
-    if (!bsonResult.startsWith('Mod saved to:')) {
-      return bsonResult;
-    }
-
-    // Update progress: 75% - downloading image
-    state = state.copyWith(progress: baseProgress + (segmentSize * 0.75));
-
-    await _downloadAndResizeImage(
-      imageUrl: previewUrl,
-      modId: modId,
-      targetDirectory: targetDirectory,
-    );
-
-    // Add the newly downloaded mod to state
-    final jsonFilePath = '$targetDirectory/$modId.json';
-    await ref
-        .read(modsProvider.notifier)
-        .addSingleMod(jsonFilePath, ModTypeEnum.mod);
-
-    return bsonResult;
-  }
-
-  // MARK: DL BSON
-  Future<String> _downloadAndConvertBson({
-    required dynamic fileUrl,
-    required String modId,
-    required String targetDirectory,
-    required int timeUpdated,
-    String? title,
-  }) async {
-    try {
-      if (fileUrl is! String) {
-        return "Invalid url: $fileUrl";
-      }
-
-      final response = await http.get(Uri.parse(fileUrl));
-      if (response.statusCode != 200) {
-        return "Failed to download BSON file from $fileUrl";
-      }
-
-      final bsonBinary = BsonBinary.from(response.bodyBytes);
-      final decodedData = BsonCodec.deserialize(bsonBinary);
-      decodedData.removeWhere((key, value) => value is BsonBinary);
-
-      // Overwrite SaveName with title from Steam API if provided
-      if (title != null && title.isNotEmpty) {
-        decodedData['SaveName'] = title;
-      }
-
-      // Add or update EpochTime, ensuring it's the 2nd value in JSON if adding
-      if (decodedData.containsKey('EpochTime')) {
-        // Just update the value
-        decodedData['EpochTime'] = timeUpdated;
-      } else {
-        // Add as 2nd entry by reordering
-        final reorderedData = <String, dynamic>{};
-        final entries = decodedData.entries.toList();
-
-        // Add first entry (usually SaveName)
-        if (entries.isNotEmpty) {
-          reorderedData[entries.first.key] = entries.first.value;
-        }
-
-        // Add EpochTime as 2nd entry
-        reorderedData['EpochTime'] = timeUpdated;
-
-        // Add remaining entries
-        for (int i = 1; i < entries.length; i++) {
-          reorderedData[entries[i].key] = entries[i].value;
-        }
-
-        decodedData.clear();
-        decodedData.addAll(reorderedData);
-      }
-
-      // Log any problematic values before encoding
-      if (kDebugMode) _findProblematicValues(decodedData, '');
-
-      final jsonEncoder = JsonEncoder.withIndent('  ', (object) {
-        if (object is Int64) return object.toString();
-        if (object is double && object.isInfinite) {
-          return "Infinity";
-        }
-        return object;
-      });
-
-      final jsonString = jsonEncoder.convert(decodedData);
-
-      final filePath = '$targetDirectory/$modId.json';
-      final file = File(filePath);
-
-      await _writeStringPreservingCreationTime(file, jsonString);
-      return 'Mod saved to: $filePath';
-    } catch (e) {
-      return 'Error for mod json file: $e';
-    }
-  }
-
-  /// Writes [content] to [file] without resetting the filesystem creation time.
-  /// Uses FileMode.append (OPEN_ALWAYS on Windows) to avoid CREATE_ALWAYS
-  /// which can reset the creation timestamp.
-  Future<void> _writeStringPreservingCreationTime(
-    File file,
-    String content,
-  ) async {
-    final RandomAccessFile raf = await file.open(mode: FileMode.append);
-    try {
-      await raf.truncate(0);
-      await raf.setPosition(0);
-      await raf.writeString(content);
-    } finally {
-      await raf.close();
-    }
-  }
-
-  // MARK: JSON issues
-  /// Recursively finds and logs problematic values (Infinity, NaN) in decoded BSON data
-  void _findProblematicValues(dynamic data, String path) {
-    if (data is Map) {
-      for (final entry in data.entries) {
-        final newPath =
-            path.isEmpty ? entry.key.toString() : '$path.${entry.key}';
-        _findProblematicValues(entry.value, newPath);
-      }
-    } else if (data is List) {
-      for (int i = 0; i < data.length; i++) {
-        _findProblematicValues(data[i], '$path[$i]');
-      }
-    } else if (data is double) {
-      if (data.isInfinite) {
-        debugPrint(
-          '_findProblematicValues - Found Infinity at path: $path (value: $data)',
-        );
-      } else if (data.isNaN) {
-        debugPrint('_findProblematicValues - Found NaN at path: $path');
-      }
-    }
-  }
 
   // MARK: DL Image
   Future<void> _downloadAndResizeImage({

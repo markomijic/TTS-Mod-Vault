@@ -211,7 +211,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
 
               final sharingMods = await ref
                   .read(deleteAssetsProvider.notifier)
-                  .getModsSharingAsset(asset.url, selectedMod.jsonFileName);
+                  .getModsSharingAsset(asset.url, selectedMod.entryKey);
 
               if (!context.mounted) break;
               if (sharingMods.isEmpty) {
@@ -227,7 +227,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
 
               final sharingMods = await ref
                   .read(deleteAssetsProvider.notifier)
-                  .getModsSharingAsset(asset.url, selectedMod.jsonFileName);
+                  .getModsSharingAsset(asset.url, selectedMod.entryKey);
 
               final isShared = sharingMods.isNotEmpty;
               if (!context.mounted) break;
@@ -277,7 +277,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
                 await ref
                     .read(modsProvider.notifier)
                     .refreshModsWithSharedAssets({filename},
-                        excludeJsonFileName: selectedMod.jsonFileName);
+                        excludeEntryKey: selectedMod.entryKey);
                 if (context.mounted) showSnackBar(context, 'File deleted');
               } else {
                 showSnackBar(context, 'Failed to delete file');

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show WidgetRef;
 import 'package:intl/intl.dart' show DateFormat;
-import 'package:mime/mime.dart' show lookupMimeType;
 import 'package:open_filex/open_filex.dart' show OpenFilex;
 import 'package:tts_mod_vault/src/mods/components/clickable_popup_menu_item.dart'
     show ClickablePopupMenuItem;
@@ -23,8 +22,6 @@ import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
 import 'package:tts_mod_vault/src/state/backup/models/existing_backup_model.dart'
     show ExistingBackup;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
-    show AssetTypeEnum;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
     show Mod, ModTypeEnum;
@@ -40,17 +37,16 @@ import 'package:url_launcher/url_launcher.dart'
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart' show PackageInfo;
 
-const oldCloudUrl = "http://cloud-3.steamusercontent.com/";
-const newSteamUserContentUrl = "https://steamusercontent-a.akamaihd.net/";
+export 'package:tts_mod_vault/src/state/asset/asset_extension.dart';
+export 'package:tts_mod_vault/src/state/backup/backup_filename.dart';
+export 'package:tts_mod_vault/src/state/asset/asset_name.dart'
+    show getFileNameFromURL, oldCloudUrl, newSteamUserContentUrl;
 
 const nexusModsDownloadPageUrl =
     "https://www.nexusmods.com/tabletopsimulator/mods/426";
 const steamDiscussionUrl =
     "https://steamcommunity.com/app/286160/discussions/0/591772542952298985/";
 const kofiUrl = "https://ko-fi.com/ttsmodvault";
-const getPublishedFileDetailsUrl =
-    "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/";
-
 const String updateUrlsHelp = '''
 The Update URLs feature works by replacing the beginning of URLs, or even entire URLs, of "Old prefix" with "New prefix"
 
@@ -144,12 +140,6 @@ final ThemeData darkTheme = ThemeData(
     hintStyle: TextStyle(color: Colors.white60),
   ),
 );
-
-final _nonAlphanumericRegex = RegExp(r'[^a-zA-Z0-9]');
-
-String getFileNameFromURL(String url) {
-  return url.replaceAll(_nonAlphanumericRegex, '');
-}
 
 String getFileNameFromPath(String path) {
   return p.basenameWithoutExtension(path);
@@ -484,144 +474,6 @@ Future<void> showDownloadLatestVersionDialog(
   }
 }
 
-String getExtensionByType(
-  AssetTypeEnum type, [
-  String filePath = '',
-  List<int>? bytes,
-]) {
-  switch (type) {
-    case AssetTypeEnum.assetBundle:
-      return '.unity3d';
-
-    case AssetTypeEnum.audio:
-      {
-        final mimeType = lookupMimeType(filePath, headerBytes: bytes);
-
-        switch (mimeType) {
-          case 'audio/ogg':
-          case 'audio/vorbis':
-            return '.ogg';
-
-          case 'audio/wav':
-          case 'audio/vnd.wave':
-            return '.wav';
-
-          case 'video/ogg':
-          case 'video/ogv':
-            return '.ogv';
-
-          case 'audio/mpeg':
-          default:
-            return '.mp3';
-        }
-      }
-
-    case AssetTypeEnum.image:
-      {
-        final mimeType = lookupMimeType(filePath, headerBytes: bytes);
-
-        switch (mimeType) {
-          // Unsupported by TTS 14.0
-          case 'image/gif':
-            return '.gif';
-
-          case 'image/bmp':
-          case 'image/x-windows-bmp':
-            return '.bmp';
-
-          case 'image/svg+xml':
-            return '.svg';
-
-          case 'image/tiff':
-            return '.tiff';
-
-          case 'image/x-icon':
-            return '.ico';
-
-          case 'image/avif':
-            return '.avif';
-
-          // Supported by TTS 14.0
-          case 'image/jpeg':
-            return '.jpg';
-
-          case 'image/webp':
-            return '.webp';
-
-          case 'image/png':
-          default:
-            return '.png';
-        }
-      }
-
-    case AssetTypeEnum.model:
-      return '.obj';
-
-    case AssetTypeEnum.pdf:
-      return '.PDF';
-  }
-}
-
-String sanitizeFileName(String input) {
-  // Replace characters that are invalid in most file systems
-  final sanitized = input
-      .replaceAll(':', '_') // colon
-      .replaceAll('/', '_') // forward slash
-      .replaceAll('\\', '_') // backslash
-      .replaceAll('*', '_') // asterisk
-      .replaceAll('?', '_') // question mark
-      .replaceAll('"', '_') // double quote
-      .replaceAll('<', '_') // less than
-      .replaceAll('>', '_') // greater than
-      .replaceAll('|', '_'); // pipe
-  /*       .replaceAll('\n', '_') // newline
-      .replaceAll('\r', '_') // carriage return
-      .replaceAll('\t', '_') // tab
-      .replaceAll('\0', '_'); // null character */
-
-  /* Trim leading/trailing whitespace and dots
-     (Leading dots can make files hidden on Unix systems,
-     trailing dots/spaces can cause issues on Windows)
-  */
-  return sanitized.trim().replaceAll(RegExp(r'^\.+|\.+$'), '');
-}
-
-String getBackupFilenameByMod(Mod mod, bool forceIncludeJsonFilename) {
-  return getBackupFilename(
-    saveName: mod.saveName,
-    jsonFileName: mod.jsonFileName,
-    modType: mod.modType,
-    forceIncludeJsonFilename: forceIncludeJsonFilename,
-  );
-}
-
-/// Builds a backup filename from individual mod properties. Useful when the
-/// backup name needs to be computed for a not-yet-applied value (e.g. a new
-/// save name during a rename) without constructing a full [Mod].
-String getBackupFilename({
-  required String saveName,
-  required String jsonFileName,
-  required ModTypeEnum modType,
-  required bool forceIncludeJsonFilename,
-}) {
-  // If json file name is not a number -> do not include it in backup filename unless modified by Setting
-  final nameAsNumber = int.tryParse(jsonFileName);
-
-  if (!forceIncludeJsonFilename &&
-      nameAsNumber == null &&
-      modType == ModTypeEnum.mod) {
-    return sanitizeFileName("$saveName.ttsmod");
-  }
-
-  switch (modType) {
-    case ModTypeEnum.savedObject:
-      return sanitizeFileName("$saveName (saved object).ttsmod");
-
-    default:
-      return sanitizeFileName("$saveName ($jsonFileName).ttsmod");
-  }
-}
-
 Future<void> openInFileExplorer(String filePath) async {
   final normalizedPath = p.normalize(filePath);
 
@@ -887,7 +739,7 @@ void showModContextMenu(
           await ref
               .read(bulkActionsProvider.notifier)
               .importBackups(
-                filePath: mod.backup!.filepath,
+                filePaths: [mod.backup!.filepath],
                 targetJsonDir: p.dirname(mod.jsonFilePath),
                 onJsonConflict: (c) async => context.mounted
                     ? await showJsonConflictDialog(context, c)
@@ -942,9 +794,9 @@ void showModContextMenu(
 
             final result = await ref
                 .read(downloadProvider.notifier)
-                .downloadModFilesAndUpdateState(mod);
-            if (context.mounted) {
-              await showDownloadValidationResultsDialog(context, [result]);
+                .downloadAllFiles(mod);
+            if (context.mounted && result.validation != null) {
+              await showDownloadValidationResultsDialog(context, [result.validation!]);
             }
           }
           break;
@@ -1016,17 +868,7 @@ void showModContextMenu(
                     .downloadModUpdates(mods: [mod], forceUpdate: forceUpdate);
 
                 if (context.mounted) {
-                  String message = result.summaryMessage;
-
-                  if (message.contains("NoSuchMethod")) {
-                    message = "Mod is not available on the Workshop";
-                  }
-                  if (message.contains(
-                    "type 'Null' is not a subtype of type 'int' in type cast",
-                  )) {
-                    message = "Mod is unlisted on the Workshop - cannot update";
-                  }
-                  showSnackBar(context, message);
+                  showSnackBar(context, result.summaryMessage);
                 }
               },
             );
@@ -1161,7 +1003,7 @@ void _showBackupSubmenu(
           await ref
               .read(bulkActionsProvider.notifier)
               .importBackups(
-                filePath: mod.backup!.filepath,
+                filePaths: [mod.backup!.filepath],
                 targetJsonDir: p.dirname(mod.jsonFilePath),
                 onJsonConflict: (c) async => context.mounted
                     ? await showJsonConflictDialog(context, c)
@@ -1269,7 +1111,7 @@ void showBackupContextMenu(
           await ref
               .read(bulkActionsProvider.notifier)
               .importBackups(
-                filePath: backup.filepath,
+                filePaths: [backup.filepath],
                 targetJsonDir: backup.matchingModFilepath != null
                     ? p.dirname(backup.matchingModFilepath!)
                     : null,

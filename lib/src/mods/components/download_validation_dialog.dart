@@ -221,3 +221,26 @@ class _GroupedResult extends StatelessWidget {
     );
   }
 }
+
+Future<bool> confirmBackupAfterCancellation(BuildContext context, String name,
+    {required bool cleanup}) async {
+  if (!context.mounted) return false;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text('Download cancelled'),
+      content: Text(
+          'Back up the files available for "$name"? Missing files will be left out.'
+          '${cleanup ? " The selected cleanup will still run for archived files." : ""}'),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Stop')),
+        FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Back up available files')),
+      ],
+    ),
+  );
+  return context.mounted && confirmed == true;
+}

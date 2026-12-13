@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart' show FilePicker, FileType;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -16,7 +17,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         cleanupProvider,
         directoriesProvider,
         importBackupProvider,
-        loaderProvider,
+        modsProvider,
         selectedPageProvider,
         settingsProvider;
 import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
@@ -110,8 +111,8 @@ class Sidebar extends HookConsumerWidget {
                     context,
                     title: 'Refresh all data?',
                     onConfirm: (checkboxValue) async => await ref
-                        .read(loaderProvider)
-                        .refreshAppData(checkboxValue),
+                        .read(modsProvider.notifier)
+                        .loadModsData(clearCache: checkboxValue),
                     checkboxInfoMessage:
                         "This option reloads everything from your files instead of using saved information from cache\n\nIt will take longer depending on number of items to load\n\nYour asset files won't be affected",
                     checkboxLabel: "Clear Vault cache",
@@ -156,7 +157,24 @@ class Sidebar extends HookConsumerWidget {
                   isExpanded: isHovered.value,
                   isDisabled: actionInProgress,
                   onPressed: () async {
+                    final folder = ref.read(directoriesProvider).backupsDir;
+                    final selection = await FilePicker.platform.pickFiles(
+                      type: FileType.custom,
+                      lockParentWindow: true,
+                      initialDirectory: folder.isEmpty ? null : folder,
+                      allowedExtensions: ['ttsmod'],
+                      allowMultiple: true,
+                    );
+                    if (!context.mounted ||
+                        selection == null ||
+                        ref.read(actionInProgressProvider)) {
+                      return;
+                    }
+                    final paths = selection.paths.whereType<String>()
+                        .where((path) => path.isNotEmpty).toList();
+                    if (paths.isEmpty) return;
                     await ref.read(bulkActionsProvider.notifier).importBackups(
+                          filePaths: paths,
                           onJsonConflict: (c) async => context.mounted
                               ? await showJsonConflictDialog(context, c)
                               : JsonConflictChoice.cancel,

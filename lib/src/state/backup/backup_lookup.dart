@@ -5,8 +5,7 @@ import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
     show FilepathsIsolateData;
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/utils.dart'
-    show getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
+import '../asset/asset_name.dart' show assetUrlKey, assetStemKey;
 
 typedef BackupSources = ({
   Set<String> assets,
@@ -27,7 +26,7 @@ BackupSources resolveBackupSources(FilepathsIsolateData data) {
     final dir = p.normalize(directory);
     Map<String, String?>? index;
     for (final asset in data.mod.getAssetsByType(type)) {
-      final key = _key(getFileNameFromURL(asset.url));
+      final key = assetUrlKey(asset.url);
       final cached = asset.filePath;
       if (cached != null &&
           cached.isNotEmpty &&
@@ -59,20 +58,10 @@ BackupSources resolveBackupSources(FilepathsIsolateData data) {
   return (assets: assets, files: files, missing: missing, ambiguous: ambiguous);
 }
 
-final _legacy = getFileNameFromURL(oldCloudUrl).toLowerCase();
-final _current = getFileNameFromURL(newSteamUserContentUrl).toLowerCase();
-
-String _key(String stem) {
-  final lower = stem.toLowerCase();
-  return lower.startsWith(_legacy)
-      ? _current + lower.substring(_legacy.length)
-      : lower;
-}
-
 String? _assetKey(String path) {
   const incomplete = {'.tmp', '.part', '.partial'};
   if (incomplete.contains(p.extension(path).toLowerCase())) return null;
-  return _key(p.basenameWithoutExtension(path));
+  return assetStemKey(p.basenameWithoutExtension(path));
 }
 
 Map<String, String?> _indexDirectory(String path) {

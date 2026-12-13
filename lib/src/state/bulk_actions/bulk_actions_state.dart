@@ -1,3 +1,5 @@
+typedef BulkResult<T> = ({List<T> results, bool wasCancelled});
+
 enum BulkActionsStatusEnum {
   idle,
   downloadAll,

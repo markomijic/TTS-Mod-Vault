@@ -12,18 +12,13 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
     show
         SelectedModActionButtons,
         AssetsUrl,
-        DownloadProgressBar,
-        UrlCheckProgressBar,
         HelpTooltip,
         CustomTooltip,
-        BackupProgressBar,
         MultiSelectView,
         PdfThumbnail,
         showDownloadValidationResultsDialog;
 import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart'
     show Asset;
-import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
-    show BackupStatusEnum;
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
@@ -31,14 +26,12 @@ import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         actionInProgressProvider,
-        backupProvider,
         downloadProvider,
         modsProvider,
         multiModsProvider,
         selectedModProvider,
         selectedModTypeProvider,
-        settingsProvider,
-        storageProvider;
+        settingsProvider;
 
 enum ExistingAssetsFilter {
   all('All'),
@@ -176,8 +169,6 @@ class _SelectedModViewComponent extends HookConsumerWidget {
       return () => searchFocusNode.removeListener(onFocusChange);
     }, []);
 
-    final downloadState = ref.watch(downloadProvider);
-    final backupStatus = ref.watch(backupProvider).status;
 
     final listItems = useMemoized(() => _buildListItems(), [selectedMod]);
     final availableAssetTypes = useMemoized(() {
@@ -548,13 +539,10 @@ class _SelectedModViewComponent extends HookConsumerWidget {
             },
           ),
         ),
-        downloadState.isCheckingUrls
-            ? const UrlCheckProgressBar()
-            : downloadState.isDownloading || downloadState.cancelledDownloads
-            ? DownloadProgressBar()
-            : backupStatus != BackupStatusEnum.idle
-            ? BackupProgressBar()
-            : SelectedModActionButtons(selectedMod: selectedMod),
+        SelectedModActionButtons(
+          key: ValueKey(selectedMod.entryKey),
+          selectedMod: selectedMod,
+        ),
       ],
     );
   }
@@ -675,168 +663,42 @@ class _AudioAssetsButton extends ConsumerWidget {
           );
         },
         menuChildren: [
-          MenuItemButton(
-            closeOnActivate: true,
-            style: MenuItemButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
+          for (final (choice, icon, label) in const [
+            (AudioAssetVisibility.useGlobalSetting, Icons.settings, 'Use global setting'),
+            (AudioAssetVisibility.alwaysShow, Icons.volume_up, 'Show audio'),
+            (AudioAssetVisibility.alwaysHide, Icons.volume_off, 'Hide audio'),
+          ])
+            MenuItemButton(
+              closeOnActivate: true,
+              style: MenuItemButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: () async {
+                try {
+                  await ref.read(modsProvider.notifier).setAudioVisibility(
+                    selectedMod.jsonFilePath,
+                    choice,
+                  );
+                } catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Could not update audio settings: $error')),
+                  );
+                }
+              },
+              child: Row(
+                spacing: 8,
+                children: [
+                  Icon(
+                    selectedMod.audioVisibility == choice ? Icons.check : null,
+                    color: Colors.black,
+                  ),
+                  Icon(icon, color: Colors.black),
+                  Text(label),
+                ],
+              ),
             ),
-            child: Row(
-              spacing: 8,
-              children: [
-                Icon(
-                  selectedMod.audioVisibility ==
-                          AudioAssetVisibility.useGlobalSetting
-                      ? Icons.check
-                      : null,
-                  color: Colors.black,
-                ),
-                Icon(Icons.settings, color: Colors.black),
-                Text('Use global setting'),
-              ],
-            ),
-            onPressed: () async {
-              if (selectedMod.audioVisibility !=
-                  AudioAssetVisibility.useGlobalSetting) {
-                final updatedMod = Mod(
-                  modType: selectedMod.modType,
-                  jsonFilePath: selectedMod.jsonFilePath,
-                  jsonFileName: selectedMod.jsonFileName,
-                  parentFolderName: selectedMod.parentFolderName,
-                  saveName: selectedMod.saveName,
-                  createdAtTimestamp: selectedMod.createdAtTimestamp,
-                  lastModifiedTimestamp: selectedMod.lastModifiedTimestamp,
-                  dateTimeStamp: selectedMod.dateTimeStamp,
-                  imageFilePath: selectedMod.imageFilePath,
-                  backup: selectedMod.backup,
-                  backupStatus: selectedMod.backupStatus,
-                  assetLists: selectedMod.assetLists,
-                  assetCount: selectedMod.assetCount,
-                  existingAssetCount: selectedMod.existingAssetCount,
-                  hasAudioAssets: selectedMod.hasAudioAssets,
-                  // -----------------------------------------
-                  audioVisibility: AudioAssetVisibility.useGlobalSetting,
-                );
-
-                await ref
-                    .read(storageProvider)
-                    .setModAudioPreference(
-                      selectedMod.jsonFileName,
-                      AudioAssetVisibility.useGlobalSetting,
-                    );
-                await ref
-                    .read(modsProvider.notifier)
-                    .reprocessModAssets(updatedMod);
-              }
-            },
-          ),
-          MenuItemButton(
-            closeOnActivate: true,
-            style: MenuItemButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-            ),
-            child: Row(
-              spacing: 8,
-              children: [
-                Icon(
-                  selectedMod.audioVisibility == AudioAssetVisibility.alwaysShow
-                      ? Icons.check
-                      : null,
-                  color: Colors.black,
-                ),
-                Icon(Icons.volume_up, color: Colors.black),
-                Text('Show audio'),
-              ],
-            ),
-            onPressed: () async {
-              if (selectedMod.audioVisibility !=
-                  AudioAssetVisibility.alwaysShow) {
-                final updatedMod = Mod(
-                  modType: selectedMod.modType,
-                  jsonFilePath: selectedMod.jsonFilePath,
-                  jsonFileName: selectedMod.jsonFileName,
-                  parentFolderName: selectedMod.parentFolderName,
-                  saveName: selectedMod.saveName,
-                  createdAtTimestamp: selectedMod.createdAtTimestamp,
-                  lastModifiedTimestamp: selectedMod.lastModifiedTimestamp,
-                  dateTimeStamp: selectedMod.dateTimeStamp,
-                  imageFilePath: selectedMod.imageFilePath,
-                  backup: selectedMod.backup,
-                  backupStatus: selectedMod.backupStatus,
-                  assetLists: selectedMod.assetLists,
-                  assetCount: selectedMod.assetCount,
-                  existingAssetCount: selectedMod.existingAssetCount,
-                  hasAudioAssets: selectedMod.hasAudioAssets,
-                  // -----------------------------------------
-                  audioVisibility: AudioAssetVisibility.alwaysShow,
-                );
-                await ref
-                    .read(storageProvider)
-                    .setModAudioPreference(
-                      selectedMod.jsonFileName,
-                      AudioAssetVisibility.alwaysShow,
-                    );
-                await ref
-                    .read(modsProvider.notifier)
-                    .reprocessModAssets(updatedMod);
-              }
-            },
-          ),
-          MenuItemButton(
-            closeOnActivate: true,
-            style: MenuItemButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-            ),
-            child: Row(
-              spacing: 8,
-              children: [
-                Icon(
-                  selectedMod.audioVisibility == AudioAssetVisibility.alwaysHide
-                      ? Icons.check
-                      : null,
-                  color: Colors.black,
-                ),
-                Icon(Icons.volume_off, color: Colors.black),
-                Text('Hide audio'),
-              ],
-            ),
-            onPressed: () async {
-              if (selectedMod.audioVisibility !=
-                  AudioAssetVisibility.alwaysHide) {
-                final updatedMod = Mod(
-                  modType: selectedMod.modType,
-                  jsonFilePath: selectedMod.jsonFilePath,
-                  jsonFileName: selectedMod.jsonFileName,
-                  parentFolderName: selectedMod.parentFolderName,
-                  saveName: selectedMod.saveName,
-                  createdAtTimestamp: selectedMod.createdAtTimestamp,
-                  lastModifiedTimestamp: selectedMod.lastModifiedTimestamp,
-                  dateTimeStamp: selectedMod.dateTimeStamp,
-                  imageFilePath: selectedMod.imageFilePath,
-                  backup: selectedMod.backup,
-                  backupStatus: selectedMod.backupStatus,
-                  assetLists: selectedMod.assetLists,
-                  assetCount: selectedMod.assetCount,
-                  existingAssetCount: selectedMod.existingAssetCount,
-                  hasAudioAssets: selectedMod.hasAudioAssets,
-                  // -----------------------------------------
-                  audioVisibility: AudioAssetVisibility.alwaysHide,
-                );
-
-                await ref
-                    .read(storageProvider)
-                    .setModAudioPreference(
-                      selectedMod.jsonFileName,
-                      AudioAssetVisibility.alwaysHide,
-                    );
-                await ref
-                    .read(modsProvider.notifier)
-                    .reprocessModAssets(updatedMod);
-              }
-            },
-          ),
         ],
       ),
     );
@@ -895,26 +757,12 @@ class _MissingFilesButton extends StatelessWidget {
                 .downloadFiles(
                   modAssetListUrls: urls,
                   type: assetType,
-                  downloadingAllFiles: false,
+                  mod: selectedMod,
                 );
-
-            final updatedMod = await ref
-                .read(modsProvider.notifier)
-                .updateSelectedMod(selectedMod);
-
-            if (downloaded.isNotEmpty) {
-              await ref
-                  .read(modsProvider.notifier)
-                  .refreshModsWithSharedAssets(
-                    downloaded.toSet(),
-                    excludeJsonFileName: selectedMod.jsonFileName,
-                  );
-            }
-            final result = await ref
-                .read(downloadProvider.notifier)
-                .validateModAfterDownload(updatedMod);
-            if (context.mounted) {
-              await showDownloadValidationResultsDialog(context, [result]);
+            if (context.mounted && downloaded.validation != null) {
+              await showDownloadValidationResultsDialog(context, [
+                downloaded.validation!,
+              ]);
             }
           },
           child: Icon(Icons.download, size: 20),

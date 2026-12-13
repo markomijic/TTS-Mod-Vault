@@ -1,14 +1,11 @@
+import 'bulk_results.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useScrollController, useEffect;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
-    show
-        showUpdateUrlsDialog,
-        showDownloadValidationResultsDialog,
-        BulkBackupDialog,
-        BulkDeleteDialog;
+    show showUpdateUrlsDialog, BulkBackupDialog, BulkDeleteDialog;
 import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show ModTypeEnum;
@@ -99,12 +96,11 @@ class MultiSelectView extends HookConsumerWidget {
                 onPressed: () async {
                   if (actionInProgress) return;
 
-                  final results = await ref
-                      .read(bulkActionsProvider.notifier)
-                      .downloadAllMods(selectedMods.toList());
-                  if (context.mounted) {
-                    await showDownloadValidationResultsDialog(context, results);
-                  }
+                  await presentDownloads(
+                      context,
+                      ref
+                          .read(bulkActionsProvider.notifier)
+                          .downloadAllMods(selectedMods.toList()));
                 },
               ),
               ElevatedButton.icon(
@@ -121,16 +117,14 @@ class MultiSelectView extends HookConsumerWidget {
                           BulkBackupBehaviorEnum.replaceIfOutOfDate,
                       onConfirm:
                           (behavior, folder, postBackupAction, setAsDefault) {
-                            ref
-                                .read(bulkActionsProvider.notifier)
-                                .backupAllMods(
-                                  selectedMods.toList(),
-                                  behavior,
-                                  folder,
-                                  postBackupAction,
-                                  setAsDefault,
-                                );
-                          },
+                        ref.read(bulkActionsProvider.notifier).backupAllMods(
+                              selectedMods.toList(),
+                              behavior,
+                              folder,
+                              postBackupAction,
+                              setAsDefault,
+                            );
+                      },
                     ),
                   );
                 },
@@ -152,14 +146,15 @@ class MultiSelectView extends HookConsumerWidget {
                       title: 'Download & backup all',
                       initialBehavior:
                           BulkBackupBehaviorEnum.replaceIfOutOfDate,
-                      onConfirm:
-                          (
-                            behavior,
-                            folder,
-                            postBackupAction,
-                            setAsDefault,
-                          ) async {
-                            final results = await ref
+                      onConfirm: (
+                        behavior,
+                        folder,
+                        postBackupAction,
+                        setAsDefault,
+                      ) async {
+                        await presentDownloads(
+                            context,
+                            ref
                                 .read(bulkActionsProvider.notifier)
                                 .downloadAndBackupAllMods(
                                   selectedMods.toList(),
@@ -167,14 +162,8 @@ class MultiSelectView extends HookConsumerWidget {
                                   folder,
                                   postBackupAction,
                                   setAsDefault,
-                                );
-                            if (context.mounted) {
-                              await showDownloadValidationResultsDialog(
-                                context,
-                                results,
-                              );
-                            }
-                          },
+                                ));
+                      },
                     ),
                   );
                 },
@@ -195,13 +184,12 @@ class MultiSelectView extends HookConsumerWidget {
                       checkboxInfoMessage:
                           'Re-download all mods even if already up to date',
                       onConfirm: (forceUpdate) {
-                        ref
-                            .read(bulkActionsProvider.notifier)
-                            .updateModsAll(
-                              selectedMods.toList(),
-                              forceUpdate,
-                              context,
-                            );
+                        presentUpdates(
+                            context,
+                            ref
+                                .read(bulkActionsProvider.notifier)
+                                .updateModsAll(
+                                    selectedMods.toList(), forceUpdate));
                       },
                     );
                   },
@@ -240,9 +228,11 @@ class MultiSelectView extends HookConsumerWidget {
                     'network request per asset, which may take a while.\n\n'
                     'Continue?',
                     () {
-                      ref
-                          .read(bulkActionsProvider.notifier)
-                          .checkUrlsAllMods(selectedMods.toList(), context);
+                      presentUrlChecks(
+                          context,
+                          ref
+                              .read(bulkActionsProvider.notifier)
+                              .checkUrlsAllMods(selectedMods.toList()));
                     },
                   );
                 },

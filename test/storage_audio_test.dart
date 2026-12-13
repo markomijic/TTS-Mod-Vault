@@ -1,0 +1,106 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
+import 'package:tts_mod_vault/src/state/storage/storage.dart';
+
+void main() {
+  late Directory root;
+
+  Future<Storage> openStorage() async {
+    Hive.init(root.path);
+    final storage = Storage();
+    await storage.initializeStorage();
+    return storage;
+  }
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('vault-storage-');
+    addTearDown(() async {
+      await Hive.close();
+      await root.delete(recursive: true);
+    });
+  });
+
+  test('clearing cached mod data retains existing audio choices on restart',
+      () async {
+    // Fixture from the original ModMetadata layout.
+    Hive.init(root.path);
+    final legacy = await Hive.openBox<String>('ModMetadata');
+    await legacy.putAll({
+      'Campaign_ShowAudioAssets': 'alwaysHide',
+      'CampaignDateTimeStamp': '123',
+      'Campaign': 'Campaign',
+    });
+    await Hive.close();
+
+    final storage = await openStorage();
+    await storage.updateModUrls('Campaign', {'https://example.org/a': 'URL'});
+    await storage
+        .saveModInvalidUrls('Campaign', 123, ['https://example.org/a']);
+    await storage.setModAudioPreference(
+        'Music', AudioAssetVisibility.alwaysShow);
+    await storage.clearAllModData();
+    await Hive.close();
+
+    final reopened = await openStorage();
+    expect(reopened.getAllModUrls(), isEmpty);
+    expect(reopened.getAllModInvalidUrlResults(), isEmpty);
+    expect(reopened.getAllModAudioPreferences(), {
+      'Campaign': AudioAssetVisibility.alwaysHide,
+      'Music': AudioAssetVisibility.alwaysShow,
+    });
+  });
+
+  test('excluding a folder prunes cached references but keeps its override',
+      () async {
+    final storage = await openStorage();
+    await storage.setModAudioPreference(
+        'Hidden', AudioAssetVisibility.alwaysShow);
+    await storage.updateModUrls('Hidden', {'https://example.org/a': 'URL'});
+    await storage.pruneOrphanedModData({'Visible'});
+    await Hive.close();
+    final reopened = await openStorage();
+    expect(reopened.getModUrls('Hidden'), isNull);
+    expect(reopened.getModAudioPreference('Hidden'),
+        AudioAssetVisibility.alwaysShow);
+    await reopened.deleteMod('Hidden');
+    expect(reopened.getAllModAudioPreferences(), isEmpty);
+  });
+
+  test('a reset to global is not resurrected from legacy metadata', () async {
+    Hive.init(root.path);
+    final legacy = await Hive.openBox<String>('ModMetadata');
+    await legacy.put('Game_ShowAudioAssets', 'alwaysHide');
+    await Hive.close();
+    final storage = await openStorage();
+    expect(
+        storage.getModAudioPreference('Game'), AudioAssetVisibility.alwaysHide);
+    await storage.setModAudioPreference(
+        'Game', AudioAssetVisibility.useGlobalSetting);
+    await Hive.close();
+    final reopened = await openStorage();
+    expect(reopened.getModAudioPreference('Game'),
+        AudioAssetVisibility.useGlobalSetting);
+    expect(reopened.getAllModAudioPreferences(), isEmpty);
+  });
+
+  test('retrying a partial migration preserves the newer choice', () async {
+    Hive.init(root.path);
+    final legacy = await Hive.openBox<String>('ModMetadata');
+    final current = await Hive.openBox<String>('AppData');
+    await legacy.putAll({
+      'Game_ShowAudioAssets': 'alwaysHide',
+      'Other_ShowAudioAssets': 'alwaysHide',
+      'NotAnOverride_ShowAudioAssets': 'NotAnOverride_ShowAudioAssets',
+    });
+    await current.put('Game_ShowAudioAssets', 'alwaysShow');
+    await Hive.close();
+    final storage = await openStorage();
+    expect(storage.getAllModAudioPreferences(), {
+      'Game': AudioAssetVisibility.alwaysShow,
+      'Other': AudioAssetVisibility.alwaysHide,
+    });
+  });
+}

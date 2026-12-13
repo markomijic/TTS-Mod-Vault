@@ -1,4 +1,3 @@
-import 'dart:io' show File;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -6,11 +5,10 @@ import 'package:flutter_hooks/flutter_hooks.dart'
     show useState, useMemoized, useEffect;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/state/provider.dart'
-    show directoriesProvider, existingBackupsProvider, loaderProvider;
+    show directoriesProvider, existingBackupsProvider, modsProvider;
 
 class RenameOldBackupsDialog extends HookConsumerWidget {
   const RenameOldBackupsDialog({super.key});
@@ -35,7 +33,6 @@ class RenameOldBackupsDialog extends HookConsumerWidget {
           data.add(RenameData(
             index: i,
             original: original,
-            originalFilePath: existingBackups.backups[i].filepath,
             fixed: fixed,
           ));
         }
@@ -242,27 +239,18 @@ class RenameOldBackupsDialog extends HookConsumerWidget {
 
                                 bool filesRenamed = false;
 
+                                final catalog = ref.read(existingBackupsProvider.notifier);
+                                final loader = ref.read(modsProvider.notifier);
                                 for (final file in filesToRename) {
-                                  try {
-                                    if (file.originalFilePath.isNotEmpty) {
-                                      final newFilePath = p.joinAll([
-                                        p.dirname(file.originalFilePath),
-                                        file.fixed
-                                      ]);
-
-                                      if (!File(newFilePath).existsSync()) {
-                                        await File(file.originalFilePath)
-                                            .rename(newFilePath);
-                                        filesRenamed = true;
-                                      }
-                                    }
-                                  } catch (e) {
-                                    debugPrint('Renaming error: $e');
-                                  }
+                                  final result = await catalog.renameBackupFile(
+                                    existingBackups.backups[file.index],
+                                    file.fixed,
+                                  );
+                                  if (result != null) filesRenamed = true;
                                 }
 
                                 if (filesRenamed) {
-                                  ref.read(loaderProvider).refreshAppData();
+                                  await loader.loadModsData();
                                 }
 
                                 if (context.mounted) {
@@ -317,12 +305,10 @@ class RenameData {
   final int index;
   final String original;
   final String fixed;
-  final String originalFilePath;
 
   const RenameData({
     required this.index,
     required this.original,
     required this.fixed,
-    required this.originalFilePath,
   });
 }

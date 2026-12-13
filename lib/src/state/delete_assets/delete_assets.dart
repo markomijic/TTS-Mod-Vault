@@ -1,17 +1,24 @@
+import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
+    show BackupOutcome, BackupResult;
+
 import 'dart:io' show File;
 import 'dart:isolate' show Isolate;
 
-import 'package:hooks_riverpod/hooks_riverpod.dart' show Notifier;
-import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/asset/existing_assets_state.dart'
-    show ExistingAssetsListsState;
+import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueX, Notifier;
+import 'asset_deletion.dart';
+import '../asset/models/asset_model.dart';
 import 'package:tts_mod_vault/src/state/delete_assets/delete_assets_state.dart'
-    show DeleteAssetsState, DeleteAssetsStatusEnum, SharedAssetInfo, ScanResult;
+    show DeleteAssetsState, DeleteAssetsStatusEnum, ScanResult;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
     show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
-    show existingAssetListsProvider, modsProvider, storageProvider;
-import 'package:tts_mod_vault/src/utils.dart' show getFileNameFromURL;
+    show
+        directoriesProvider,
+        existingAssetListsProvider,
+        logProvider,
+        modsProvider,
+        storageProvider;
+import 'package:tts_mod_vault/src/state/asset/asset_name.dart';
 import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
@@ -19,6 +26,10 @@ import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
 
 class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
   DeleteAssetsNotifier();
+
+  void resetState() {
+    state = const DeleteAssetsState();
+  }
 
   @override
   DeleteAssetsState build() {
@@ -44,24 +55,14 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
         return;
       }
 
-      // Get all mods and their URLs
-      final allMods = ref.read(modsProvider.notifier).getAllMods();
-      final jsonFileNames = allMods.map((mod) => mod.jsonFileName).toList();
-      final allModUrls =
-          ref.read(storageProvider).getModUrlsBulk(jsonFileNames);
-
-      // Create a map of mod type for each mod
-      final modTypeMap = {
-        for (final mod in allMods) mod.jsonFileName: mod.modType
-      };
-
-      // Run the scanning in an isolate to avoid blocking the UI
-      final result = await Isolate.run(() => scanForDeletableAssetsStatic(
-            selectedMod.jsonFileName,
-            existingModAssets.map((a) => a.url).toList(),
-            allModUrls,
-            modTypeMap,
-          ));
+      final result = await _plan(selectedMod, existingModAssets.toList());
+      if (result == null) {
+        state = state.copyWith(
+          status: DeleteAssetsStatusEnum.error,
+          errorMessage: _ownershipWarning,
+        );
+        return;
+      }
 
       if (result.filesToDelete.isEmpty && result.sharedFilesToDelete.isEmpty) {
         state = state.copyWith(
@@ -101,80 +102,26 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     }
   }
 
-  static ScanResult scanForDeletableAssetsStatic(
-    String selectedModJsonFileName,
-    List<String> selectedModAssetUrls,
-    Map<String, Map<String, String>?> allModUrls,
-    Map<String, ModTypeEnum> modTypeMap,
-  ) {
-    // Build a map of filename -> Set of mod names that use it
-    final Map<String, Set<String>> assetUsageMap = {};
+  static const _ownershipWarning =
+      'Deletion skipped. Duplicate library entries or missing references prevent '
+      'checking which mods share these assets.';
 
-    for (final modEntry in allModUrls.entries) {
-      final modJsonFileName = modEntry.key;
-      final urls = modEntry.value;
-      if (urls == null) continue;
-
-      for (final url in urls.keys) {
-        final filename = getFileNameFromURL(url);
-        assetUsageMap.putIfAbsent(filename, () => {}).add(modJsonFileName);
-      }
+  Future<ScanResult?> _plan(Mod selected, List<Asset> candidates) async {
+    if (ref.read(modsProvider).asData?.value.scanIncomplete != false) {
+      return null;
     }
-
-    // Find assets that are only used by the selected mod and count shared assets
-    final List<String> filesToDelete = [];
-    final List<String> sharedFilesToDelete = [];
-    int sharedWithMods = 0;
-    int sharedWithSaves = 0;
-    int sharedWithSavedObjects = 0;
-    final Map<String, List<String>> sharedAssetDetails = {};
-
-    for (final url in selectedModAssetUrls) {
-      final filename = getFileNameFromURL(url);
-      final modsUsingAsset = assetUsageMap[filename] ?? {};
-
-      // Only delete if this asset is used by exactly one mod (the selected mod)
-      if (modsUsingAsset.length == 1 &&
-          modsUsingAsset.contains(selectedModJsonFileName)) {
-        filesToDelete.add(filename);
-      } else if (modsUsingAsset.length > 1) {
-        // Track shared file for optional deletion
-        sharedFilesToDelete.add(filename);
-
-        // Track which mods are using this asset (excluding the selected mod)
-        final sharingMods = <String>[];
-
-        for (final modJsonFileName in modsUsingAsset) {
-          if (modJsonFileName == selectedModJsonFileName) continue;
-
-          sharingMods.add(modJsonFileName);
-
-          final modType = modTypeMap[modJsonFileName];
-          if (modType == ModTypeEnum.mod) {
-            sharedWithMods++;
-          } else if (modType == ModTypeEnum.save) {
-            sharedWithSaves++;
-          } else if (modType == ModTypeEnum.savedObject) {
-            sharedWithSavedObjects++;
-          }
-        }
-
-        if (sharingMods.isNotEmpty) {
-          sharedAssetDetails[url] = sharingMods;
-        }
-      }
+    final mods = ref.read(modsProvider.notifier).getAllMods();
+    final kinds = {for (final mod in mods) mod.entryKey: mod.modType};
+    if (kinds.length != mods.length ||
+        !mods.any((mod) => mod.jsonFilePath == selected.jsonFilePath)) {
+      return null;
     }
-
-    return ScanResult(
-      filesToDelete: filesToDelete,
-      sharedFilesToDelete: sharedFilesToDelete,
-      sharedAssetInfo: SharedAssetInfo(
-        sharedWithMods: sharedWithMods,
-        sharedWithSaves: sharedWithSaves,
-        sharedWithSavedObjects: sharedWithSavedObjects,
-        sharedAssetDetails: sharedAssetDetails,
-      ),
-    );
+    final urls = ref.read(storageProvider).getModUrlsBulk(kinds.keys.toList());
+    if (kinds.keys.any((name) => urls[name] == null)) {
+      return null;
+    }
+    final name = selected.entryKey;
+    return Isolate.run(() => planAssetDeletion(name, candidates, urls, kinds));
   }
 
   Future<List<String>> executeDelete({bool includeShared = false}) async {
@@ -192,24 +139,15 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
       final filesToDelete = includeShared
           ? [...state.filesToDelete, ...state.sharedFilesToDelete]
           : state.filesToDelete;
-      final existingAssets = ref.read(existingAssetListsProvider);
-
-      await deleteFilesStatic(filesToDelete, existingAssets);
-
-      // Refresh existing assets lists after deletion
-      for (final type in AssetTypeEnum.values) {
-        await ref
-            .read(existingAssetListsProvider.notifier)
-            .setExistingAssetsListByType(type);
-      }
+      final deleted = await _delete(filesToDelete);
 
       state = state.copyWith(
         status: DeleteAssetsStatusEnum.completed,
-        currentFile: filesToDelete.length,
-        statusMessage: 'Successfully deleted ${filesToDelete.length} asset(s)',
+        currentFile: deleted.length,
+        statusMessage: 'Successfully deleted ${deleted.length} asset(s)',
       );
 
-      return filesToDelete;
+      return deleted;
     } catch (e) {
       state = state.copyWith(
         status: DeleteAssetsStatusEnum.error,
@@ -219,72 +157,44 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     }
   }
 
-  static Future<List<String>> deleteFilesStatic(
-    List<String> fileNames,
-    ExistingAssetsListsState existingAssets, {
-    Set<String>? archivedPaths,
-  }) async {
-    final deleted = <String>[];
-    for (final fileName in fileNames) {
-      try {
-        // Search for the file in all asset type directories
-        String? filePath;
-
-        // Check each asset type map for the filename (keys are lowercased)
-        final key = fileName.toLowerCase();
-        if (existingAssets.assetBundles.containsKey(key)) {
-          filePath = existingAssets.assetBundles[key];
-        } else if (existingAssets.audio.containsKey(key)) {
-          filePath = existingAssets.audio[key];
-        } else if (existingAssets.images.containsKey(key)) {
-          filePath = existingAssets.images[key];
-        } else if (existingAssets.models.containsKey(key)) {
-          filePath = existingAssets.models[key];
-        } else if (existingAssets.pdf.containsKey(key)) {
-          filePath = existingAssets.pdf[key];
-        }
-
-        // A newly created backup may have skipped missing or ambiguous files.
-        // Standalone deletion and explicit bulk skips have no archive filter.
-        if (filePath != null &&
-            (archivedPaths == null ||
-                archivedPaths.contains(p.normalize(filePath)))) {
-          final file = File(filePath);
-          if (await file.exists()) {
-            await file.delete();
-            deleted.add(fileName);
-          }
-        }
-      } catch (e) {
-        // Continue with other files even if one fails
-        continue;
-      }
+  Future<List<String>> _delete(List<Asset> assets,
+      {Set<String>? archivedPaths}) async {
+    final directories = ref.read(directoriesProvider.notifier);
+    final types = assets.map((asset) => asset.type).toSet();
+    final roots = {
+      for (final type in types) type: directories.getDirectoryByType(type)
+    };
+    final deleted = await Isolate.run(() => deletePlannedAssets(
+          assets,
+          roots,
+          archivedPaths: archivedPaths,
+        ));
+    for (final type in types) {
+      await ref
+          .read(existingAssetListsProvider.notifier)
+          .setExistingAssetsListByType(type);
     }
     return deleted;
   }
 
-  void resetState() {
-    state = const DeleteAssetsState();
-  }
-
   /// Returns a map of mod type to list of display names that share this asset.
-  /// The currentModJsonFileName is excluded from the result.
+  /// The currentEntryKey is excluded from the result.
   Future<Map<ModTypeEnum, List<String>>> getModsSharingAsset(
-      String assetUrl, String currentModJsonFileName) async {
+      String assetUrl, String currentEntryKey) async {
     final allMods = ref.read(modsProvider.notifier).getAllMods();
     final allModUrls = ref.read(storageProvider).getAllModUrls();
 
     final modNameMap = {
       for (final mod in allMods)
-        mod.jsonFileName: mod.saveName.isEmpty ? mod.jsonFileName : mod.saveName
+        mod.entryKey: mod.saveName.isEmpty ? mod.jsonFileName : mod.saveName
     };
     final modTypeMap = {
-      for (final mod in allMods) mod.jsonFileName: mod.modType
+      for (final mod in allMods) mod.entryKey: mod.modType
     };
 
     return await Isolate.run(() => getModsSharingAssetStatic(
           assetUrl: assetUrl,
-          currentModJsonFileName: currentModJsonFileName,
+          currentEntryKey: currentEntryKey,
           allModUrls: allModUrls,
           modNameMap: modNameMap,
           modTypeMap: modTypeMap,
@@ -293,25 +203,25 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
 
   static Map<ModTypeEnum, List<String>> getModsSharingAssetStatic({
     required String assetUrl,
-    required String currentModJsonFileName,
+    required String currentEntryKey,
     required Map<String, Map<String, String>?> allModUrls,
     required Map<String, String> modNameMap,
     required Map<String, ModTypeEnum> modTypeMap,
   }) {
-    final filename = getFileNameFromURL(assetUrl);
+    final key = assetUrlKey(assetUrl);
     final sharingMods = <ModTypeEnum, List<String>>{};
 
     for (final modEntry in allModUrls.entries) {
-      final modJsonFileName = modEntry.key;
-      if (modJsonFileName == currentModJsonFileName) continue;
+      final ownerKey = modEntry.key;
+      if (ownerKey == currentEntryKey) continue;
 
       final urls = modEntry.value;
       if (urls == null) continue;
 
       for (final url in urls.keys) {
-        if (getFileNameFromURL(url) == filename) {
-          final type = modTypeMap[modJsonFileName] ?? ModTypeEnum.mod;
-          final name = modNameMap[modJsonFileName] ?? modJsonFileName;
+        if (assetUrlKey(url) == key) {
+          final type = modTypeMap[ownerKey] ?? ModTypeEnum.mod;
+          final name = modNameMap[ownerKey] ?? ownerKey;
           sharingMods.putIfAbsent(type, () => []).add(name);
           break;
         }
@@ -342,10 +252,26 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     return false;
   }
 
-  /// Deletes assets for a single mod based on the deletion option.
-  /// Returns the list of deleted filenames.
-  /// Used by both bulk backup and single mod backup operations.
   Future<List<String>> deleteModAssetsAfterBackup(
+    Mod mod,
+    PostBackupDeletionEnum deletionOption, {
+    required BackupOutcome backup,
+  }) async {
+    switch (backup.result) {
+      case BackupResult.failed:
+      case BackupResult.cancelled:
+        return [];
+      case BackupResult.skipped:
+        // Bulk skip deliberately applies the user's existing deletion policy.
+        return deleteModAssets(mod, deletionOption);
+      case BackupResult.created:
+        if (backup.archivedPaths.isEmpty) return [];
+        return deleteModAssets(mod, deletionOption,
+            archivedPaths: backup.archivedPaths);
+    }
+  }
+
+  Future<List<String>> deleteModAssets(
     Mod mod,
     PostBackupDeletionEnum deletionOption, {
     Set<String>? archivedPaths,
@@ -362,55 +288,32 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
 
     state = state.copyWith(status: DeleteAssetsStatusEnum.scanning);
 
-    // Get all mods and their URLs for shared asset detection
-    final allMods = ref.read(modsProvider.notifier).getAllMods();
-    final jsonFileNames = allMods.map((m) => m.jsonFileName).toList();
-    final allModUrls = ref.read(storageProvider).getModUrlsBulk(jsonFileNames);
-    final modTypeMap = {for (final m in allMods) m.jsonFileName: m.modType};
+    try {
+      final scanResult = await _plan(mod, existingModAssets.toList());
+      if (scanResult == null) {
+        ref.read(logProvider.notifier).addWarning(_ownershipWarning);
+        return [];
+      }
 
-    // Scan for deletable assets (reusing existing static method)
-    final scanResult = await Isolate.run(
-      () => scanForDeletableAssetsStatic(
-        mod.jsonFileName,
-        existingModAssets.map((a) => a.url).toList(),
-        allModUrls,
-        modTypeMap,
-      ),
-    );
+      // Determine which files to delete based on deletion option
+      final List<Asset> filesToDelete;
+      if (deletionOption == PostBackupDeletionEnum.deleteAllAssets) {
+        filesToDelete = [
+          ...scanResult.filesToDelete,
+          ...scanResult.sharedFilesToDelete
+        ];
+      } else {
+        // deleteNonSharedAssets
+        filesToDelete = scanResult.filesToDelete;
+      }
 
-    // Determine which files to delete based on deletion option
-    final List<String> filesToDelete;
-    if (deletionOption == PostBackupDeletionEnum.deleteAllAssets) {
-      filesToDelete = [
-        ...scanResult.filesToDelete,
-        ...scanResult.sharedFilesToDelete
-      ];
-    } else {
-      // deleteNonSharedAssets
-      filesToDelete = scanResult.filesToDelete;
+      if (filesToDelete.isEmpty) {
+        return [];
+      }
+
+      return await _delete(filesToDelete, archivedPaths: archivedPaths);
+    } finally {
+      state = state.copyWith(status: DeleteAssetsStatusEnum.idle);
     }
-
-    if (filesToDelete.isEmpty) {
-      return [];
-    }
-
-    // Delete the files
-    final existingAssets = ref.read(existingAssetListsProvider);
-    final deleted = await deleteFilesStatic(
-      filesToDelete,
-      existingAssets,
-      archivedPaths: archivedPaths,
-    );
-
-    // Refresh asset lists after deletion
-    for (final type in AssetTypeEnum.values) {
-      await ref
-          .read(existingAssetListsProvider.notifier)
-          .setExistingAssetsListByType(type);
-    }
-
-    state = state.copyWith(status: DeleteAssetsStatusEnum.idle);
-
-    return deleted;
   }
 }

@@ -3,7 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show ModsGridCard;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 
 class ModsGrid extends ConsumerWidget {
   final List<Mod> mods;

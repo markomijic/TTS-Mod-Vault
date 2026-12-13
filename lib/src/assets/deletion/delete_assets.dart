@@ -9,7 +9,7 @@ import 'package:tts_mod_vault/src/assets/deletion/asset_deletion.dart';
 import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart'
     show DeleteAssetsState, DeleteAssetsStatusEnum, ScanResult;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
+import 'package:tts_mod_vault/src/library/mod.dart'
     show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show

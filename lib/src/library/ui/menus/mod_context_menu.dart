@@ -13,7 +13,7 @@ import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice;
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
+import 'package:tts_mod_vault/src/library/mod.dart'
     show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show

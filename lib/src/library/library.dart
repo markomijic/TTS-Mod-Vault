@@ -19,10 +19,10 @@ import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/state/loader/loader.dart' show loadLibrary;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
+import 'package:tts_mod_vault/src/library/loading/library_loader.dart' show loadLibrary;
+import 'package:tts_mod_vault/src/library/mod.dart'
     show AudioAssetVisibility, Mod, ModTypeEnum;
-import 'package:tts_mod_vault/src/state/mods/mods_isolates.dart'
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
     show
         InitialModsIsolateData,
         RenameModParams,
@@ -34,7 +34,7 @@ import 'package:tts_mod_vault/src/state/mods/mods_isolates.dart'
         renameModSaveNameIsolate,
         buildAssetListsFromUrls,
         updateUrlPrefixesFilesIsolate;
-import 'package:tts_mod_vault/src/state/mods/mods_state.dart' show ModsState;
+import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         backupCacheProvider,

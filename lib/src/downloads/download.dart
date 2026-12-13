@@ -26,7 +26,7 @@ import 'package:tts_mod_vault/src/downloads/validation/download_validation_resul
     show DownloadValidationResult, DomainReachabilityResult;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
+import 'package:tts_mod_vault/src/library/mod.dart'
     show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show

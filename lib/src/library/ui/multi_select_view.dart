@@ -8,7 +8,7 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
     show showUpdateUrlsDialog, BulkBackupDialog, BulkDeleteDialog;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show ModTypeEnum;
+import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         actionInProgressProvider,

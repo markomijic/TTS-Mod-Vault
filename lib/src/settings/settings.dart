@@ -3,7 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show ModTypeEnum;
+import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         storageProvider,

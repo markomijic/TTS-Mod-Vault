@@ -1,4 +1,4 @@
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
+import 'package:tts_mod_vault/src/library/mod.dart';
 
 class ModsState {
   final List<Mod> mods;

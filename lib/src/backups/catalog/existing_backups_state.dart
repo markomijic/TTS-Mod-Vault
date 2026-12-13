@@ -1,4 +1,4 @@
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod, ModTypeEnum;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/backups/backup_filename.dart' show getBackupFilenameByMod;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;

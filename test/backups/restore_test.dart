@@ -9,7 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/backups/backup_state.dart';
 import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart';
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart';
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
+import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/state/provider.dart';
 
 const older = '{"SaveName":"Earlier","EpochTime":1700000000}';

@@ -21,10 +21,10 @@ import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
     show ModUpdateResult;
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart'
     show ModUrlCheckResult;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
     show DownloadValidationResult;
-import 'package:tts_mod_vault/src/state/mods/mods_isolates.dart'
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
     show
         updateUrlPrefixesFilesIsolate,
         UpdateUrlPrefixesParams,

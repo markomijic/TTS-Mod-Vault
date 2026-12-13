@@ -12,11 +12,11 @@ import 'package:tts_mod_vault/src/backups/backup_status.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
 import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
-import 'package:tts_mod_vault/src/state/mods/mods.dart';
-import 'package:tts_mod_vault/src/state/mods/mods_state.dart';
+import 'package:tts_mod_vault/src/library/mod.dart';
+import 'package:tts_mod_vault/src/library/library.dart';
+import 'package:tts_mod_vault/src/library/library_state.dart';
 import 'package:tts_mod_vault/src/state/provider.dart';
-import 'package:tts_mod_vault/src/state/storage/storage.dart';
+import 'package:tts_mod_vault/src/storage/storage.dart';
 
 const _url = 'https://example.org/shared.png';
 

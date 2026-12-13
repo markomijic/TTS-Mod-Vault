@@ -2,11 +2,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
+import 'package:tts_mod_vault/src/library/mod.dart'
     show ModTypeEnum, Mod;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show settingsProvider;
-import 'package:tts_mod_vault/src/state/sort_and_filter/sort_and_filter_state.dart'
+import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
     show SortAndFilterState, SortOptionEnum, FilterAssetsEnum;
 
 class SortAndFilterNotifier extends StateNotifier<SortAndFilterState> {

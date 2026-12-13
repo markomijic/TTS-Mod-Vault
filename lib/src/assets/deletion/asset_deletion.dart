@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/assets/asset_name.dart';
 import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
+import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart';
 
 final _types = {

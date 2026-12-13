@@ -1,7 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show ModTypeEnum;
+import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
 
 /// Returns "This asset is shared with X mods, Y saves."
 String buildSharedAssetSummary(Map<ModTypeEnum, List<String>> sharingMods) {

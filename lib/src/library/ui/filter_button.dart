@@ -4,14 +4,14 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show ModTypeEnum;
+import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         actionInProgressProvider,
         selectedModTypeProvider,
         settingsProvider,
         sortAndFilterProvider;
-import 'package:tts_mod_vault/src/state/sort_and_filter/sort_and_filter_state.dart';
+import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart';
 
 class FilterButton extends HookConsumerWidget {
   const FilterButton({super.key});

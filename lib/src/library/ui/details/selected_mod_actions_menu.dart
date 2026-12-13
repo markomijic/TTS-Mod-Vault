@@ -7,7 +7,7 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
     show showUpdateUrlsDialog;
 import 'package:tts_mod_vault/src/downloads/ui/url_check_results_dialog.dart'
     show showUrlCheckResults;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show actionInProgressProvider, deleteAssetsProvider, modsProvider;
 import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;

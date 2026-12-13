@@ -6,7 +6,7 @@ import 'package:hive_ce_flutter/hive_flutter.dart' show Box, Hive;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
+import 'package:tts_mod_vault/src/library/mod.dart'
     show
         AudioAssetVisibility,
         InitialMod,

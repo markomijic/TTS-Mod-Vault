@@ -22,16 +22,16 @@ import 'package:tts_mod_vault/src/settings/directories/directories.dart';
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/downloads/download.dart';
 import 'package:tts_mod_vault/src/downloads/download_state.dart';
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
-import 'package:tts_mod_vault/src/state/mods/mods_state.dart';
-import 'package:tts_mod_vault/src/state/mods/mods.dart';
+import 'package:tts_mod_vault/src/library/mod.dart';
+import 'package:tts_mod_vault/src/library/library_state.dart';
+import 'package:tts_mod_vault/src/library/library.dart';
 import 'package:tts_mod_vault/src/settings/settings.dart';
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
 import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter.dart';
 import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter_state.dart';
-import 'package:tts_mod_vault/src/state/sort_and_filter/sort_and_filter.dart';
-import 'package:tts_mod_vault/src/state/sort_and_filter/sort_and_filter_state.dart';
-import 'package:tts_mod_vault/src/state/storage/storage.dart';
+import 'package:tts_mod_vault/src/library/filtering/sort_and_filter.dart';
+import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart';
+import 'package:tts_mod_vault/src/storage/storage.dart';
 
 enum AppPage { mods, backups }
 

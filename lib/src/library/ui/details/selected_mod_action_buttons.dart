@@ -13,7 +13,7 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
         showDownloadValidationResultsDialog;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
     show DownloadValidationResult;
 import 'package:tts_mod_vault/src/state/provider.dart'

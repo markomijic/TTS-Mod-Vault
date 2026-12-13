@@ -13,7 +13,7 @@ import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
+import 'package:tts_mod_vault/src/library/mod.dart'
     show AudioAssetVisibility, Mod, ModTypeEnum, InitialMod, ModStorageUpdate;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;

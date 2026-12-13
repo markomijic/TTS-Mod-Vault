@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
+import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/state/provider.dart';
-import 'package:tts_mod_vault/src/state/storage/storage.dart';
+import 'package:tts_mod_vault/src/storage/storage.dart';
 
 class _Storage extends Storage {
   bool failWrites = false;

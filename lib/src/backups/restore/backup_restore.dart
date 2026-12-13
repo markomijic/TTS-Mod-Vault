@@ -7,8 +7,8 @@ import 'package:path/path.dart' as p;
 
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
-import 'package:tts_mod_vault/src/state/mods/mods_isolates.dart' show extractDateTimeStampFromString;
+import 'package:tts_mod_vault/src/library/mod.dart';
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart' show extractDateTimeStampFromString;
 
 enum JsonConflictChoice { keepCurrent, useBackup, cancel }
 

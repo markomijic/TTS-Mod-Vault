@@ -12,7 +12,7 @@ import 'package:tts_mod_vault/src/backups/catalog/existing_backups_state.dart'
     show ExistingBackupsState;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         backupCacheProvider,

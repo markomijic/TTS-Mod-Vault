@@ -1,4 +1,4 @@
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod, ModTypeEnum;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 
 String sanitizeFileName(String input) {
   // Replace characters that are invalid in most file systems

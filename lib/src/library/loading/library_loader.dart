@@ -5,10 +5,10 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:tts_mod_vault/src/assets/asset_index_state.dart';
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
-import '../storage/storage.dart';
-import '../mods/mod_model.dart';
-import '../mods/mods_isolates.dart';
-import '../mods/mods_state.dart';
+import 'package:tts_mod_vault/src/storage/storage.dart';
+import 'package:tts_mod_vault/src/library/mod.dart';
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart';
+import 'package:tts_mod_vault/src/library/library_state.dart';
 
 /// Builds one library snapshot. File-level omissions are recoverable.
 /// Storage and worker failures propagate to the caller with the original stack.

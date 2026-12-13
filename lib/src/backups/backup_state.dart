@@ -2,7 +2,7 @@ import 'dart:isolate' show SendPort;
 
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 
 enum BackupResult { created, skipped, cancelled, failed }
 

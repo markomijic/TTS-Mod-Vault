@@ -9,8 +9,8 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show selectedModTypeProvider, settingsProvider;
-import 'package:tts_mod_vault/src/utils.dart'
-    show copyToClipboard, updateUrlsHelp, updateUrlsInstruction;
+import 'package:tts_mod_vault/src/library/editing/url_help.dart' show updateUrlsHelp, updateUrlsInstruction;
+import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
 
 void showUpdateUrlsDialog(
   BuildContext context,

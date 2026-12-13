@@ -3,8 +3,9 @@ import 'dart:io' show exit;
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/utils.dart'
-    show openUrl, showSnackBar, steamDiscussionUrl;
+import 'package:tts_mod_vault/src/app/help/links.dart' show steamDiscussionUrl;
+import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart' show openUrl;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
 
 class ErrorMessage extends ConsumerWidget {
   final Object e;

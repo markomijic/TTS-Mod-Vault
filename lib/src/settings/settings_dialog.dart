@@ -29,7 +29,7 @@ import 'package:tts_mod_vault/src/state/sort_and_filter/backup_sort_and_filter_s
     show BackupSortOptionEnum;
 import 'package:tts_mod_vault/src/state/sort_and_filter/sort_and_filter_state.dart'
     show SortOptionEnum;
-import 'package:tts_mod_vault/src/utils.dart' show showSnackBar;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
 
 enum SettingsSection {
   features,

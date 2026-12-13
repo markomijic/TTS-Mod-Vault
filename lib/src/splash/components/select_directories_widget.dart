@@ -12,7 +12,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         directoriesProvider,
         loadingMessageProvider,
         modsProvider;
-import 'package:tts_mod_vault/src/utils.dart' show showSnackBar;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
 
 class SelectDirectoriesWidget extends HookConsumerWidget {
   final Future<void> Function() onLoad;

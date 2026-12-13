@@ -10,8 +10,8 @@ import 'package:tts_mod_vault/src/mods/components/url_check_results_dialog.dart'
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show actionInProgressProvider, deleteAssetsProvider, modsProvider;
-import 'package:tts_mod_vault/src/utils.dart'
-    show showSnackBar, copyToClipboard;
+import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
 import 'package:tts_mod_vault/src/state/delete_assets/delete_assets_state.dart'
     show DeleteAssetsStatusEnum, SharedAssetInfo;
 import 'package:tts_mod_vault/src/state/delete_assets/delete_assets.dart'

@@ -16,8 +16,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         modsProvider;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show BulkBackupDialog, BulkDeleteDialog, showUpdateUrlsDialog;
-import 'package:tts_mod_vault/src/utils.dart'
-    show showConfirmDialog, showConfirmDialogWithCheckbox;
+import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog, showConfirmDialogWithCheckbox;
 import 'package:tts_mod_vault/src/state/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'

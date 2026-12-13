@@ -7,7 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
 import 'package:tts_mod_vault/src/state/provider.dart' show modsProvider;
-import 'package:tts_mod_vault/src/utils.dart' show showSnackBar;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
 
 class RenameModDialog extends HookConsumerWidget {
   final Mod mod;

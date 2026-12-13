@@ -22,15 +22,11 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         downloadProvider,
         modsProvider,
         selectedModProvider;
-import 'package:tts_mod_vault/src/utils.dart'
-    show
-        copyToClipboard,
-        getFileNameFromPath,
-        getFileNameFromURL,
-        openFile,
-        openInFileExplorer,
-        openUrl,
-        showSnackBar;
+import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
+import 'package:tts_mod_vault/src/shared/platform/files.dart' show getFileNameFromPath, openFile, openInFileExplorer;
+import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart' show openUrl;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
+import 'package:tts_mod_vault/src/state/asset/asset_name.dart' show getFileNameFromURL;
 
 /// Shows the shared asset context menu (Open File, Open in Explorer, Open URL,
 /// Check if invalid/shared, Copy, Download, Delete, Replace URL) at [position].

@@ -9,8 +9,8 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         cleanupProvider,
         modsProvider,
         settingsProvider;
-import 'package:tts_mod_vault/src/utils.dart'
-    show showConfirmDialog, showSnackBar;
+import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
 
 class ToolsMenu extends ConsumerWidget {
   const ToolsMenu({super.key});

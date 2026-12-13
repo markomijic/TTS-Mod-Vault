@@ -22,12 +22,9 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         settingsProvider;
 import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
     show JsonConflictChoice;
-import 'package:tts_mod_vault/src/utils.dart'
-    show
-        showConfirmDialog,
-        showSnackBar,
-        showConfirmDialogWithCheckbox,
-        showJsonConflictDialog;
+import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart' show showJsonConflictDialog;
+import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog, showConfirmDialogWithCheckbox;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
 import 'package:tts_mod_vault/src/help_dialog.dart' show showHelpDialog;
 
 class Sidebar extends HookConsumerWidget {

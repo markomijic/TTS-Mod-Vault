@@ -13,7 +13,8 @@ import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/pdf_thumbnail_renderer.dart'
     show renderPdfFirstPage;
-import 'package:tts_mod_vault/src/utils.dart' show getFileNameFromURL, openFile;
+import 'package:tts_mod_vault/src/shared/platform/files.dart' show openFile;
+import 'package:tts_mod_vault/src/state/asset/asset_name.dart' show getFileNameFromURL;
 
 /// Renders the first page of a downloaded PDF as a thumbnail.
 ///

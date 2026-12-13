@@ -23,15 +23,11 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         downloadProvider,
         deleteAssetsProvider,
         modsProvider;
-import 'package:tts_mod_vault/src/utils.dart'
-    show
-        copyToClipboard,
-        getFileNameFromPath,
-        openFile,
-        openInFileExplorer,
-        openUrl,
-        showSnackBar,
-        getFileNameFromURL;
+import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
+import 'package:tts_mod_vault/src/shared/platform/files.dart' show getFileNameFromPath, openFile, openInFileExplorer;
+import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart' show openUrl;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
+import 'package:tts_mod_vault/src/state/asset/asset_name.dart' show getFileNameFromURL;
 
 class ImagesViewerGridCard extends HookConsumerWidget {
   final Asset asset;

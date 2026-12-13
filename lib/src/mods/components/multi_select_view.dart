@@ -15,8 +15,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         bulkActionsProvider,
         selectedModsListProvider,
         selectedModTypeProvider;
-import 'package:tts_mod_vault/src/utils.dart'
-    show showConfirmDialog, showConfirmDialogWithCheckbox;
+import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog, showConfirmDialogWithCheckbox;
 
 class MultiSelectView extends HookConsumerWidget {
   const MultiSelectView({super.key});

@@ -21,8 +21,8 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         modsProvider,
         multiModsProvider,
         settingsProvider;
-import 'package:tts_mod_vault/src/utils.dart'
-    show showModContextMenu, formatTimestamp;
+import 'package:tts_mod_vault/src/library/ui/menus/mod_context_menu.dart' show showModContextMenu;
+import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
 
 class ModsGridCard extends HookConsumerWidget {
   final Mod mod;

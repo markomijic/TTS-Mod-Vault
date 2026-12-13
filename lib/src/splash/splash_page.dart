@@ -17,8 +17,8 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         settingsProvider,
         storageProvider,
         backupCacheProvider;
-import 'package:tts_mod_vault/src/utils.dart'
-    show checkForUpdatesOnGitHub, showDownloadLatestVersionDialog;
+import 'package:tts_mod_vault/src/app/updates/release_check.dart' show checkForUpdatesOnGitHub;
+import 'package:tts_mod_vault/src/app/updates/update_dialog.dart' show showDownloadLatestVersionDialog;
 import 'package:window_manager/window_manager.dart' show WindowManager;
 
 class SplashPage extends HookConsumerWidget {

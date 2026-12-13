@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:tts_mod_vault/src/utils.dart' show copyToClipboard;
 

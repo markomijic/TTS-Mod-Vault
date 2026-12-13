@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A [PopupMenuItem] that defaults [mouseCursor] to [SystemMouseCursors.click]
 /// so menu entries show a pointer cursor on hover.

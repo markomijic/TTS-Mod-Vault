@@ -2,7 +2,7 @@ import 'dart:convert' show LineSplitter, jsonEncode, utf8;
 import 'dart:io' show Directory, File, FileSystemException;
 
 import 'package:tts_mod_vault/src/state/download/workshop_file.dart' show recoverWorkshopJson;
-import 'package:flutter/material.dart' show debugPrint;
+import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:path/path.dart' as path;
 import 'package:tts_mod_vault/src/state/asset/models/asset_lists_model.dart'

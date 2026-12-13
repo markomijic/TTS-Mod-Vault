@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show BuildContext, WidgetsBinding;
+import 'package:material_ui/material_ui.dart' show BuildContext, WidgetsBinding;
 import 'package:flutter_hooks/flutter_hooks.dart' show useEffect;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show WidgetRef;
 import 'package:tts_mod_vault/src/state/cleanup/cleanup_state.dart'

@@ -16,6 +16,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  material_ui: ^1.13.0
   path: ^1.9.0
   hooks_riverpod: 2.6.1
   flutter_hooks: ^0.21.2

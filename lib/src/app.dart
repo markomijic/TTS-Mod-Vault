@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/mods/images_viewer_page.dart'
     show ImagesViewerPage;
 import 'package:tts_mod_vault/src/splash/splash_page.dart' show SplashPage;

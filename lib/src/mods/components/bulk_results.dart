@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../state/bulk_actions/bulk_actions_state.dart';
 import '../../state/bulk_actions/mod_update_result.dart';
 import '../../state/bulk_actions/mod_url_check_result.dart';

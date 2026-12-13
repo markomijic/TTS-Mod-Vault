@@ -3,7 +3,7 @@ import 'dart:isolate' show Isolate;
 
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:flutter/foundation.dart' show compute;
-import 'package:flutter/material.dart' show debugPrint;
+import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncNotifier, AsyncValue, AsyncValueX;
 import 'package:path/path.dart' as p;

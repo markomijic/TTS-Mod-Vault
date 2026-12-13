@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' show DebugPrintCallback;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DebugConsole extends StatefulWidget {
   final double height;

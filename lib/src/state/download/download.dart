@@ -11,7 +11,7 @@ import 'package:dio/dio.dart'
         Response;
 import 'workshop_install.dart'
     show InstallResult, InstallStatus, installWorkshopItem;
-import 'package:flutter/material.dart' show debugPrint;
+import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref, StateNotifier;
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;

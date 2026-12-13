@@ -19,7 +19,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         backupCacheProvider;
 import 'package:tts_mod_vault/src/utils.dart'
     show checkForUpdatesOnGitHub, showDownloadLatestVersionDialog;
-import 'package:window_manager/window_manager.dart' show windowManager;
+import 'package:window_manager/window_manager.dart' show WindowManager;
 
 class SplashPage extends HookConsumerWidget {
   const SplashPage({super.key});
@@ -46,9 +46,9 @@ class SplashPage extends HookConsumerWidget {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         // Small delay as a workaround for Windows Release issue
         await Future.delayed(Duration(milliseconds: 100), () async {
-          if (await windowManager.isMaximizable() &&
-              !await windowManager.isMaximized()) {
-            await windowManager.maximize();
+          final window = WindowManager.instance.getCurrent();
+          if (window != null && window.isMaximizable && !window.isMaximized) {
+            window.maximize();
           }
         });
 

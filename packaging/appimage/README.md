@@ -26,7 +26,7 @@ chmod +x build/TTS_Mod_Vault-x86_64.AppImage
 ### Prerequisites
 
 - Flutter with Linux desktop enabled (`flutter doctor` should be clean for Linux)
-- Build toolchain: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev`
+- Build toolchain: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev`
 - `curl` (the script downloads `appimagetool` automatically into `build/appimage/`)
 
 FUSE is **not** required: the script invokes appimagetool with
@@ -52,7 +52,7 @@ without a second VM is a container:
 docker run --rm -v "$PWD":/src -w /src ubuntu:22.04 bash -c '
   apt-get update &&
   apt-get install -y curl git unzip xz-utils clang cmake ninja-build \
-    pkg-config libgtk-3-dev &&
+    pkg-config libgtk-3-dev libx11-dev libxi-dev &&
   # install Flutter inside the container, then:
   bash packaging/appimage/build_appimage.sh
 '

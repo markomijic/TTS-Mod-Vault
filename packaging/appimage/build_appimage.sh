@@ -10,7 +10,7 @@
 #
 # Prerequisites on the build machine:
 #   - Flutter with Linux desktop enabled (run `flutter doctor` to confirm)
-#   - Linux toolchain: sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev
+#   - Linux toolchain: sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev
 #   - curl (to fetch appimagetool)
 
 set -euo pipefail

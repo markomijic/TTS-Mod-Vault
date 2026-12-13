@@ -23,7 +23,7 @@ dependencies:
   http: ^1.2.2
   dio: ^5.7.0
   collection: ^1.19.0
-  window_manager: ^0.5.1
+  window_manager: ^0.7.2
   mime: ^2.0.0
   file_picker: ^13.6.1
   archive: ^4.0.5

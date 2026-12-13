@@ -5,28 +5,35 @@ import 'package:hive_ce_flutter/hive_flutter.dart' show Hive, HiveX;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show ProviderScope;
 import 'package:pdfrx_engine/pdfrx_engine.dart' show Pdfrx, pdfrxInitialize;
 import 'package:window_manager/window_manager.dart'
-    show WindowOptions, windowManager;
+    show SizeToNative, WindowManager;
 import 'src/app.dart' show App;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await windowManager.ensureInitialized();
   await Hive.initFlutter('TTS Mod Vault');
   _configurePdfiumModulePath();
   await pdfrxInitialize();
 
-  WindowOptions windowOptions = const WindowOptions(
-    minimumSize: Size(854, 480),
-    title: 'TTS Mod Vault 2.1.0',
-    center: true,
-  );
-
-  await windowManager.waitUntilReadyToShow(windowOptions, () async {
-    await windowManager.show();
-    await windowManager.focus();
-  });
-
+  // On Windows the runner shows the hidden host on the first frame.
+  // Retry once it is visible if there is no active window at startup.
+  if (!_configureWindow()) {
+    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) {
+      _configureWindow();
+    });
+  }
   runApp(ProviderScope(child: App()));
+}
+
+bool _configureWindow() {
+  final window = WindowManager.instance.getCurrent();
+  if (window == null) return false;
+  window
+    ..minimumSize = const Size(854, 480).toNative()
+    ..title = 'TTS Mod Vault 2.1.0'
+    ..center()
+    ..show()
+    ..focus();
+  return true;
 }
 
 /// Points pdfrx at the pdfium dynamic library bundled with the app.

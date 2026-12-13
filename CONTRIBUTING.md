@@ -3,6 +3,8 @@
 Start with the [feature map](docs/file-organization.md), [glossary](GLOSSARY.md)
 and [architecture](docs/architecture.md). [AGENTS.md](AGENTS.md) summarizes
 the working conventions for coding assistants.
+The [Graphify guide](docs/graphify.md) covers symbol navigation, installing
+the local pre-commit hook and refreshing the shared code map.
 
 ## Set up the desktop app
 

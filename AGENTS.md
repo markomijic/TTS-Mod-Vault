@@ -23,6 +23,7 @@ user work, shared assets and irreplaceable archives.
 | How do I set up, upgrade or build? | [Contributor guide](CONTRIBUTING.md) |
 | How do I verify a change safely? | [Testing](docs/testing.md) |
 | How do I compare performance? | [Measurement guide](docs/performance.md) |
+| Where is a symbol used? | [Graphify workflow](docs/graphify.md) and [code map](graphify-out/GRAPH_REPORT.md) |
 
 ## Protect user data
 
@@ -80,6 +81,14 @@ new concepts, the feature map and architecture for ownership and workflows,
 and setup, testing and performance guides for changed procedures.
 Verify examples and relative links. Report which documents changed, or why
 no update was needed. Avoid unrelated edits and speculative promises.
+
+For code changes, refresh the [Graphify snapshot](docs/graphify.md) as part
+of the same change. Run `python tool/graphify.py --check` and rebuild with
+`python tool/graphify.py` when stale. Check for unrelated edits first.
+For mixed worktrees, use `--staged` with the intended index when committing.
+If you cannot isolate the change, report the pending refresh. The optional
+local hook checks the staged snapshot on commit. Verify freshness even in
+clones without the hook. Never publish raw graph caches or hand-edit outputs.
 
 Keep terminology in the glossary. Record consequential, surprising trade-offs
 in a short numbered `docs/adr/` decision. Keep session handoffs out of standing rules.

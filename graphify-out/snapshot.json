@@ -1,0 +1,10 @@
+{
+  "graphifyy": "0.9.129",
+  "files": 187,
+  "inputs": "72791e81607c79b340448e0087ff4660305d56c8ee4a9d7a528958bea9eb3519",
+  "outputs": {
+    "graph.json": "0e5efe8acce4383ad524e3ae0bfc8019dcbb724a81825e5e2a20cfd1a53e7279",
+    "graph.html": "44f65d4161b2e43c51623ddb05146fa00589a101bfa17889e06c057a06b46333",
+    "GRAPH_REPORT.md": "25f964efe910329d91044b8098be63d1aacfb18cdb8f042e7b9e5a2c88924e3f"
+  }
+}

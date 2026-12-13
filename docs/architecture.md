@@ -1,0 +1,141 @@
+# How TTS Mod Vault works
+
+Use the [feature map](file-organization.md) for placement and the
+[glossary](../GLOSSARY.md) for user-facing concepts. This guide describes
+the current implementation. Paths in the diagram are logical operations.
+
+## Startup and library loading
+
+[main.dart](../lib/main.dart) initializes Flutter, Hive, PDFium and the desktop
+window before running the app inside a Riverpod `ProviderScope`. The macOS
+release needs the bundled PDFium framework path. The Windows window may
+become available only after the first frame.
+
+The [splash page](../lib/src/app/startup/splash_page.dart) initializes storage,
+backup counts, preferences and directories in that order. It checks paths
+and starts the library, navigating to the Vault on successful load.
+Reading `modsProvider` alone builds an empty state. The explicit
+[loadModsData](../lib/src/library/library.dart) command performs the scan.
+
+```mermaid
+flowchart TD
+    Start[Startup or refresh] --> Load[loadModsData]
+    Load --> Catalog[Scan backup catalog]
+    Catalog --> Index[Scan local asset files]
+    Index --> Loader[loadLibrary]
+    JSON[Entry JSON files] --> Loader
+    Prefs[Preferences and cached URLs] --> Loader
+    Loader --> Snapshot[Library snapshot]
+    Snapshot --> State[Library state and folder filters]
+    State --> Views[Selection and filtered views]
+    Catalog --> Matches[Matched backup view]
+    State --> Matches
+    Prefs --> Matches
+```
+
+The [loader](../lib/src/library/loading/library_loader.dart) discovers paths,
+reads headers, binds legacy audio choices and reuses fresh URL records.
+[Worker code](../lib/src/library/loading/library_isolates.dart) handles file
+processing. Inspect timestamps **and** file lengths when debugging stale URLs.
+A missing configured root is a load error. A partial scan can produce warnings
+and incomplete results. Preserve retry behavior and avoid pruning unseen entries
+on incomplete evidence. Backup scan failure can surface as a warning while
+library loading continues.
+
+## Where to look for truth
+
+| Question | Authority | Derived or cached data |
+| --- | --- | --- |
+| Which entry is this? | JSON kind and canonical path, encoded by [libraryEntryKey](../lib/src/library/mod.dart) | Title, stem, selection and filtered position can collide or change |
+| Which assets does it reference? | Entry JSON | Parsed URLs and metadata in [storage](../lib/src/storage/storage.dart) |
+| What is available locally? | Files on disk | [Asset index](../lib/src/assets/asset_index.dart) and per-entry counts |
+| Which archives exist? | Files in the backup location | [Catalog](../lib/src/backups/catalog/existing_backups.dart) and [count cache](../lib/src/backups/catalog/backup_cache.dart) keyed by path, modification time and size |
+| Which backup applies? | [Filename and precedence rules](../lib/src/backups/catalog/existing_backups_state.dart) | Stored `Mod.backup` and status, plus the reverse association in the backup view |
+| Which preferences survive restart? | Hive AppData through storage | Current settings and directories in Riverpod, including defaults |
+
+Clearing the Vault cache discards rebuildable data. An [audio override](adr/0001-entry-preferences.md)
+survives cache clearing and exclusion. Explicitly returning to the global setting
+removes the override. Check migrations against both old and current data.
+
+## Follow an operation
+
+### Create and match a backup
+
+[Backup creation](../lib/src/backups/backup.dart) resolves a destination and
+runs [source lookup](../lib/src/backups/creation/backup_lookup.dart) and the
+[writer](../lib/src/backups/creation/backup_writer.dart) off the UI isolate.
+Lookup validates indexed paths and scans affected folders for stale or missing
+paths. The writer batches checksums, streams files and sends progress. It closes
+the staged ZIP before renaming it over the target. Publish the catalog entry
+after success. Check warnings for missing or ambiguous assets even on success.
+
+[Filename rules](../lib/src/backups/backup_filename.dart) distinguish Workshop
+items, saves and saved objects. For example, a nonnumeric Workshop stem `piece`
+can yield `Game.ttsmod` or `Game (piece).ttsmod`. With forced names enabled,
+the latter takes precedence with standard fallback. Within a filename the newest
+modification time wins, then the lexicographically first path breaks ties.
+
+`getModBackupStatus` in the library reports no backup for no match. A match no
+newer than a known entry timestamp is out of date. Otherwise the archive asset
+count is compared with the existing local count. A matching count alone gives
+no guarantee that every referenced asset is present or intact.
+
+### Import and restore
+
+[Import](../lib/src/backups/restore/import_backup.dart) coordinates user
+interaction and publication. [Restore](../lib/src/backups/restore/backup_restore.dart)
+resolves targets before writes, supports Windows separators and custom save
+roots, handles conflicts and stages individual files beside their destinations.
+Cancellation during conflict resolution leaves files untouched. Primary JSON
+failure stops the import. Later asset failures can leave a partial restore.
+Only successful writes belong in the index. Preserve the
+[ambiguity rule](adr/0002-backup-matches.md) when changing destination selection.
+
+### Download, cancel and clean up
+
+[Downloads](../lib/src/downloads/download.dart) return a status and may return
+an updated entry and validation information. Check busy and cancelled outcomes
+before continuing. For [single actions](../lib/src/library/ui/details/selected_mod_action_buttons.dart),
+use the returned entry and ask before backing up after cancellation, including
+any pending cleanup in the decision. [Bulk actions](../lib/src/bulk_actions/bulk_actions.dart)
+stop on cancellation. Keep in-flight probes and transfers accounted for until
+they finish. Workshop installation has its own [file replacement logic](../lib/src/workshop/workshop_install.dart).
+
+For deletion, check [asset ownership](../lib/src/assets/deletion/asset_deletion.dart)
+and the [calling notifier](../lib/src/assets/deletion/delete_assets.dart).
+A filtered view can omit other owners. Missing coverage cannot authorize deletion.
+Refresh affected entries when shared files change.
+
+### Apply settings
+
+[Save](../lib/src/settings/settings.dart) validates proposed directories, computes
+refresh needs, persists changes and then publishes them. Reset uses the same
+path. Directory changes, ignored subfolders, global audio filtering and Saved
+Objects visibility can trigger an immediate reload. Hiding Saved Objects also
+repairs the active selection when needed. A visual change alone skips the scan.
+Changing the default backup folder has a separate [save and reload command](../lib/src/settings/directories/directories.dart).
+
+## Riverpod dependencies worth checking during changes
+
+Feature registration files group declarations. An import cycle alone says
+little about runtime behavior. Trace constructors and `build` first, then
+`ref.watch` subscriptions, then action-time `ref.read` calls. The
+[application busy flag](../lib/src/app/app_providers.dart) aggregates operation
+state for the UI. Workers still need their own cancellation and failure handling.
+
+- Bulk operations call backup creation. Backup creation reads bulk status to
+  suppress per-item success messages. Preserve single success and error reporting.
+- Library load reads settings and directories. Saving those can explicitly
+  request a reload. Check for duplicate loads when moving coordination.
+- Creation callers refresh the mod after catalog publication. Deletion asks the
+  library to rematch affected entries against the new catalog. Check both views
+  after adding, renaming or deleting an archive.
+- **Open verification case.** The [derived backup view](../lib/src/backups/backup_providers.dart)
+  watches `forceBackupJsonFilename`. Changing that preference alone is absent
+  from the settings reload conditions. With both example filenames present,
+  toggle it and compare the library's stored match and context menu with the
+  backup view before refreshing. Confirm with a test before treating divergence
+  as a reproduced bug.
+
+See [testing](testing.md) for regression cases and [performance](performance.md)
+for measurement boundaries.

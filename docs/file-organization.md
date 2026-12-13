@@ -39,5 +39,7 @@ feature can stay flat.
 
 Place tests under `test/<feature>/` and exercise the interface callers use.
 Keep fixtures local until several tests need the same data. Run
-`dart analyze lib test` and `flutter test` after each move. Review the diff
-for unintended changes to behavior, generated code and dependency versions.
+`dart analyze lib test` and `flutter test --no-pub` after each move following
+[dependency setup](../CONTRIBUTING.md). Review the diff for unintended changes
+to behavior, generated code and dependency versions. See the [testing guide](testing.md)
+for fixtures and the [architecture guide](architecture.md) for state ownership.

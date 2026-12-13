@@ -1,0 +1,63 @@
+# Testing TTS Mod Vault
+
+Complete [setup](../CONTRIBUTING.md) once and repeat dependency resolution
+when the SDK or dependency files change. Run from the repository root.
+
+```sh
+dart analyze lib test
+flutter test --no-pub
+git diff --check
+```
+
+On Windows, Flutter can invoke the Visual C++ compiler before it prints
+the first test name, even with `--no-pub`. If startup fails there, check
+the Windows toolchain in `flutter doctor -v` and the first compiler error.
+
+For a quick edit cycle, run one affected test file first, for example
+`flutter test --no-pub test/backups/backup_catalog_test.dart`.
+For an intermittent failure use `--reporter expanded` and capture the first
+failure with its stack. Recheck the full suite after the fix.
+
+## Choose a test by the behavior at risk
+
+| Change | Start with | What to exercise |
+| --- | --- | --- |
+| Scan, filtering or identity | [Library identity](../test/library/library_identity_test.dart) | Equal stems, changed length with unchanged time, partial load and retry |
+| Preferences or migration | [Audio storage](../test/storage/storage_audio_test.dart), [audio behavior](../test/library/mod_audio_test.dart), [settings](../test/settings/settings_test.dart) | Restart, exclusion, reset to global, failed writes, selection and immediate refresh |
+| Archive creation or import | [Restore](../test/backups/restore_test.dart) | Round trip all entry kinds, newer local JSON, custom roots, conflicts, failed writes |
+| Catalog or matching | [Backup catalog](../test/backups/backup_catalog_test.dart) | Forced names, ties, rescans, rename collisions, fallback and ambiguous destinations |
+| Download or multi-entry operation | [Cancellation](../test/downloads/download_cancellation_test.dart), [bulk results](../test/bulk_actions/bulk_results_test.dart) | First probe, busy state, partial results and skipped later steps |
+| Asset removal or Workshop replacement | [Deletion](../test/assets/delete_assets_test.dart), [Workshop](../test/workshop/workshop_test.dart) | Missing ownership, shared files, collisions and failed replacement |
+| Desktop UI and previews | [Pickers](../test/shared/desktop_picker_test.dart), [covers](../test/shared/grid_cover_test.dart), [PDF](../test/assets/pdf_thumbnail_test.dart) | Dismissal, decode sizing and corrupt input recovery |
+
+## Write one regression at a time
+
+1. Drive the interface its caller uses. Show a failure for the intended
+   reason before the fix. For a behavior-preserving refactor, start with a
+   passing characterization test.
+2. For filesystem work create a fresh `Directory.systemTemp.createTemp` tree.
+   Configure every relevant root there, including Hive. In provider tests
+   use a fresh `ProviderContainer` and initialize storage and the backup
+   cache when required. Follow the settings fixture linked above.
+3. Register teardown immediately. Release blocked requests, dispose providers,
+   close Hive and remove only the fixture you created. Use controlled Dio
+   requests and completers for cancellation ordering. Avoid live services
+   and sleeps that depend on machine speed.
+4. Check the returned outcome, persisted files and caller-visible state.
+   For a failed operation, check preserved data, released busy flags and retry.
+   Exercise dialogs or selection with widget tests when user choice matters.
+
+## Manual checks for affected workflows
+
+Use disposable data in a separate OS profile. Inspect configured paths before
+any writes. Build a small library containing two entries that share an asset,
+a save, a saved object and a backup folder.
+
+- Cancel a single download before backup and try each confirmation choice.
+  Cancel a bulk run and check that later backup and cleanup steps stop.
+- Delete the newest of two matching archives. Check the library action target,
+  status and backup view before and after reload.
+- Save and reset ignored folders and Saved Objects visibility. Check selection
+  immediately. Clear Vault cache, restart and verify the audio override.
+- For native or plugin changes run the [packaged app checks](../CONTRIBUTING.md)
+  on each affected OS. Report separately what was automated, manual or untested.

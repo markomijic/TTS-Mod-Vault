@@ -9,7 +9,7 @@ import 'package:tts_mod_vault/src/state/download/download.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart';
+import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/state/provider.dart';
 
 void main() {

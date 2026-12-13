@@ -2,7 +2,7 @@ import 'dart:io' show Directory, Platform;
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
+import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show modsProvider, storageProvider;

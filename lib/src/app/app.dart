@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tts_mod_vault/src/mods/images_viewer_page.dart'
+import 'package:tts_mod_vault/src/assets/ui/images_viewer/images_viewer_page.dart'
     show ImagesViewerPage;
 import 'package:tts_mod_vault/src/app/startup/splash_page.dart' show SplashPage;
 import 'package:tts_mod_vault/src/app/theme.dart' show darkTheme;

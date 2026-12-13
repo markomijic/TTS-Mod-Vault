@@ -5,17 +5,17 @@ import 'package:tts_mod_vault/src/state/download/workshop_file.dart' show recove
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:path/path.dart' as path;
-import 'package:tts_mod_vault/src/state/asset/models/asset_lists_model.dart'
+import 'package:tts_mod_vault/src/assets/asset_lists.dart'
     show AssetLists;
-import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart'
+import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
+import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
     show AudioAssetVisibility, Mod, ModTypeEnum, InitialMod, ModStorageUpdate;
-import '../asset/asset_name.dart'
+import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 
 // Two branches:

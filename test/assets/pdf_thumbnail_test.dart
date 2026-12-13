@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:pdfrx_engine/pdfrx_engine.dart' show pdfrxInitialize;
-import 'package:tts_mod_vault/src/state/pdf_thumbnail_renderer.dart';
+import 'package:tts_mod_vault/src/assets/previews/pdf_thumbnail_renderer.dart';
 
 // One blank 144 x 72 point page. The xref offsets require LF line endings.
 const _page =

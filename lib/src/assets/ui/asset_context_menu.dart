@@ -6,15 +6,15 @@ import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
     show ClickablePopupMenuItem;
 import 'package:tts_mod_vault/src/library/ui/dialogs/replace_url_dialog.dart'
     show showReplaceUrlDialog;
-import 'package:tts_mod_vault/src/mods/components/shared_asset_helpers.dart'
+import 'package:tts_mod_vault/src/assets/ui/shared_asset_helpers.dart'
     show buildSharedAssetSummary, showSharedAssetDialog;
 import 'package:tts_mod_vault/src/mods/components/download_validation_dialog.dart'
     show showDownloadValidationResultsDialog;
 import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
     show ContextMenuActionEnum;
-import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart'
+import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
+import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
@@ -26,7 +26,7 @@ import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToCli
 import 'package:tts_mod_vault/src/shared/platform/files.dart' show getFileNameFromPath, openFile, openInFileExplorer;
 import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart' show openUrl;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
-import 'package:tts_mod_vault/src/state/asset/asset_name.dart' show getFileNameFromURL;
+import 'package:tts_mod_vault/src/assets/asset_name.dart' show getFileNameFromURL;
 
 /// Shows the shared asset context menu (Open File, Open in Explorer, Open URL,
 /// Check if invalid/shared, Copy, Download, Delete, Replace URL) at [position].

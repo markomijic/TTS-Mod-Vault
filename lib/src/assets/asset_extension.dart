@@ -1,5 +1,5 @@
 import 'package:mime/mime.dart' show lookupMimeType;
-import '../enums/asset_type_enum.dart' show AssetTypeEnum;
+import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 
 String getExtensionByType(
   AssetTypeEnum type, [

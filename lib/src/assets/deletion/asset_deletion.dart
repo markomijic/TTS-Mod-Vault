@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../asset/asset_name.dart';
-import '../asset/models/asset_model.dart';
-import '../enums/asset_type_enum.dart';
-import '../mods/mod_model.dart';
-import 'delete_assets_state.dart';
+import 'package:tts_mod_vault/src/assets/asset_name.dart';
+import 'package:tts_mod_vault/src/assets/asset.dart';
+import 'package:tts_mod_vault/src/assets/asset_type.dart';
+import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
+import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart';
 
 final _types = {
   for (final type in AssetTypeEnum.values)

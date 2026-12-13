@@ -12,9 +12,9 @@ import 'package:tts_mod_vault/src/state/provider.dart'
     show actionInProgressProvider, deleteAssetsProvider, modsProvider;
 import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
-import 'package:tts_mod_vault/src/state/delete_assets/delete_assets_state.dart'
+import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart'
     show DeleteAssetsStatusEnum, SharedAssetInfo;
-import 'package:tts_mod_vault/src/state/delete_assets/delete_assets.dart'
+import 'package:tts_mod_vault/src/assets/deletion/delete_assets.dart'
     show DeleteAssetsNotifier;
 
 class SelectedModActionsMenu extends HookConsumerWidget {

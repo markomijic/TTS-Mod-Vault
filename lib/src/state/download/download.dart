@@ -24,7 +24,7 @@ import 'package:tts_mod_vault/src/state/download/download_state.dart'
     show DownloadState;
 import 'package:tts_mod_vault/src/state/download/download_validation_result.dart'
     show DownloadValidationResult, DomainReachabilityResult;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
+import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
     show Mod, ModTypeEnum;
@@ -36,8 +36,8 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         modsProvider,
         settingsProvider,
         storageProvider;
-import '../asset/asset_extension.dart' show getExtensionByType;
-import '../asset/asset_name.dart' show getFileNameFromURL, newSteamUserContentUrl;
+import 'package:tts_mod_vault/src/assets/asset_extension.dart' show getExtensionByType;
+import 'package:tts_mod_vault/src/assets/asset_name.dart' show getFileNameFromURL, newSteamUserContentUrl;
 
 import 'package:path/path.dart' as p;
 

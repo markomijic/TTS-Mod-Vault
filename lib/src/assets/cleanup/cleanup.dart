@@ -5,13 +5,13 @@ import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/cleanup/cleanup_state.dart'
+import 'package:tts_mod_vault/src/assets/cleanup/cleanup_state.dart'
     show CleanUpState, CleanUpStatusEnum;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
+import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show directoriesProvider, modsProvider, storageProvider;
-import '../asset/asset_name.dart'
+import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetUrlKey, assetStemKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 
 class CleanupNotifier extends StateNotifier<CleanUpState> {

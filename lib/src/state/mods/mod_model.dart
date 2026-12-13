@@ -2,11 +2,11 @@ import 'dart:convert' show utf8;
 
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/asset/models/asset_lists_model.dart';
-import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart';
+import 'package:tts_mod_vault/src/assets/asset_lists.dart';
+import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart';
+import 'package:tts_mod_vault/src/assets/asset_type.dart';
 
 enum ModTypeEnum {
   mod('mod'),

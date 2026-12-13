@@ -1,4 +1,4 @@
-import '../asset/models/asset_model.dart';
+import 'package:tts_mod_vault/src/assets/asset.dart';
 
 enum DeleteAssetsStatusEnum {
   idle,

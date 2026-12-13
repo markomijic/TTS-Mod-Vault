@@ -1,4 +1,4 @@
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart';
+import 'package:tts_mod_vault/src/assets/asset_type.dart';
 
 class Asset {
   final String url;

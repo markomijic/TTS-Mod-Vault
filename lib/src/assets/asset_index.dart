@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as path;
-import 'asset_name.dart' show assetStemKey;
-import 'package:tts_mod_vault/src/state/asset/existing_assets_state.dart'
+import 'package:tts_mod_vault/src/assets/asset_name.dart' show assetStemKey;
+import 'package:tts_mod_vault/src/assets/asset_index_state.dart'
     show ExistingAssetsListsState;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
+import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/provider.dart' show directoriesProvider;

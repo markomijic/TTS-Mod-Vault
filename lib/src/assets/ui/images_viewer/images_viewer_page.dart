@@ -4,9 +4,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show ImagesViewerGridCard, CustomTooltip;
-import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart'
+import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
+import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart' show selectedModProvider;
 

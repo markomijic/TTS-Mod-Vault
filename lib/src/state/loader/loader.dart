@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' show max;
 import 'package:flutter/foundation.dart' show debugPrint;
-import '../asset/existing_assets_state.dart';
+import 'package:tts_mod_vault/src/assets/asset_index_state.dart';
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
 import '../storage/storage.dart';

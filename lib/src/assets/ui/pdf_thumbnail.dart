@@ -5,16 +5,16 @@ import 'package:flutter_hooks/flutter_hooks.dart'
     show useEffect, useFuture, useMemoized, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/asset_context_menu.dart'
+import 'package:tts_mod_vault/src/assets/ui/asset_context_menu.dart'
     show showAssetContextMenu;
-import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart'
+import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
+import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/state/pdf_thumbnail_renderer.dart'
+import 'package:tts_mod_vault/src/assets/previews/pdf_thumbnail_renderer.dart'
     show renderPdfFirstPage;
 import 'package:tts_mod_vault/src/shared/platform/files.dart' show openFile;
-import 'package:tts_mod_vault/src/state/asset/asset_name.dart' show getFileNameFromURL;
+import 'package:tts_mod_vault/src/assets/asset_name.dart' show getFileNameFromURL;
 
 /// Renders the first page of a downloaded PDF as a thumbnail.
 ///

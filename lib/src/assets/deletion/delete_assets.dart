@@ -5,9 +5,9 @@ import 'dart:io' show File;
 import 'dart:isolate' show Isolate;
 
 import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Notifier;
-import 'asset_deletion.dart';
-import '../asset/models/asset_model.dart';
-import 'package:tts_mod_vault/src/state/delete_assets/delete_assets_state.dart'
+import 'package:tts_mod_vault/src/assets/deletion/asset_deletion.dart';
+import 'package:tts_mod_vault/src/assets/asset.dart';
+import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart'
     show DeleteAssetsState, DeleteAssetsStatusEnum, ScanResult;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
     show Mod, ModTypeEnum;
@@ -18,10 +18,10 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         logProvider,
         modsProvider,
         storageProvider;
-import 'package:tts_mod_vault/src/state/asset/asset_name.dart';
+import 'package:tts_mod_vault/src/assets/asset_name.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
-import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
+import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 
 class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {

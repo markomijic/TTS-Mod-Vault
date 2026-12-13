@@ -6,13 +6,21 @@ the current implementation. Paths in the diagram are logical operations.
 
 ## Startup and library loading
 
-[main.dart](../lib/main.dart) initializes Flutter, Hive, PDFium and the desktop
-window before running the app inside a Riverpod `ProviderScope`. The macOS
-release needs the bundled PDFium framework path. The Windows window may
-become available only after the first frame.
+[main.dart](../lib/main.dart) initializes Flutter, Hive and [PDFium](adr/0004-pdfium-loading.md)
+before running the app inside a Riverpod `ProviderScope`. It asks
+`WindowManager.instance.getCurrent()` for the native window, sets a minimum
+size of 854 × 480 and adds `appBuildName` to the title when available.
+It then centers, shows and focuses the window. If the lookup returns null,
+it retries once after the first rasterized frame. Waiting for the window
+before calling `runApp` could
+stall startup because the [Windows runner](../windows/runner/flutter_window.cpp)
+shows its host in the first-frame callback.
 
-The [splash page](../lib/src/app/startup/splash_page.dart) initializes storage,
-backup counts, preferences and directories in that order. It checks paths
+The [splash page](../lib/src/app/startup/splash_page.dart) separately waits
+100 ms after the frame before maximizing an eligible, unmaximized window.
+This Windows release workaround currently runs on all hosts. Verify cold
+release launches before removing either timing safeguard. Splash initializes
+storage, backup counts, preferences and directories in that order. It checks paths
 and starts the library, navigating to the Vault on successful load.
 Reading `modsProvider` alone builds an empty state. The explicit
 [loadModsData](../lib/src/library/library.dart) command performs the scan.
@@ -135,6 +143,19 @@ repairs the active selection when needed. A visual change alone skips the scan.
 Changing the default backup folder has a separate [save and reload command](../lib/src/settings/directories/directories.dart).
 
 ## Riverpod dependencies worth checking during changes
+
+Riverpod 3 uses `AsyncNotifierProvider` for [library state](../lib/src/library/library_providers.dart)
+and `NotifierProvider` for [asset deletion](../lib/src/assets/asset_providers.dart).
+The migration retained 12 `StateNotifierProvider` and eight `StateProvider`
+declarations via `hooks_riverpod/legacy.dart` to preserve existing lifecycles.
+Convert these feature by feature with tests for initialization, disposal and
+pending work. For example, the default backup folder command checks
+`ref.mounted` after saving and awaits the reload.
+
+Riverpod rejects a notifier reading its own provider. The original
+`setFolders` did that to call its own methods, turning a successful scan
+into an error caught by `loadModsData`. The [filter notifier](../lib/src/library/filtering/sort_and_filter.dart)
+now collects all three folder sets locally and publishes them together.
 
 Feature registration files group declarations. An import cycle alone says
 little about runtime behavior. Trace constructors and `build` first, then

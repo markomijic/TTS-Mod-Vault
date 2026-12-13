@@ -30,6 +30,42 @@ failure with its stack. Recheck the full suite after the fix.
 | Asset removal or Workshop replacement | [Deletion](../test/assets/delete_assets_test.dart), [Workshop](../test/workshop/workshop_test.dart) | Missing ownership, shared files, collisions and failed replacement |
 | Desktop UI and previews | [Pickers](../test/shared/desktop_picker_test.dart), [covers](../test/shared/grid_cover_test.dart), [PDF](../test/assets/pdf_thumbnail_test.dart) | Dismissal, decode sizing and corrupt input recovery |
 
+## Dependency upgrade checks
+
+Use the [upgrade sequence](dependency-upgrades.md) and disposable fixtures.
+Record each OS and build mode separately. A passing widget test cannot
+verify native dialogs or library loading in a packaged release.
+
+- **Hive CE.** Create a fixture with the previous build in an isolated profile,
+  close Hive and keep an untouched copy. Open a duplicate with the candidate,
+  restart, clear the Vault cache and restart again. In [storage](../lib/src/storage/storage.dart),
+  `AppData` holds settings, paths and audio choices. `ModUrlsV2` and
+  `ModMetadataV2` are rebuildable. Check the separate integer
+  [BackupCache](../lib/src/backups/catalog/backup_cache.dart) against a rescan.
+  Include legacy `ModMetadata`, duplicate stems and an interrupted migration.
+  Verify that retry preserves newer [entry preferences](adr/0001-entry-preferences.md).
+- **Riverpod.** Run the library identity test with a populated library and
+  check the reload after removing a folder's last entry. Inspect the returned
+  async error and stack before diagnosing an empty list. Exercise cancellation
+  during a transfer and disposal while saving the default backup folder.
+- **Desktop integration.** Cold-launch the packaged app outside the IDE.
+  Restore from maximized, resize to the minimum and check focus. The
+  [picker tests](../test/shared/desktop_picker_test.dart) fake folder selection.
+  In native dialogs check initial folder, parent locking on Windows and Linux,
+  cancellation, JSON and optional PNG selection, and multiple `.ttsmod` files.
+  The [picker adapter](../lib/src/shared/platform/desktop_picker.dart) converts
+  file URIs with `toFilePath()`, rejects other schemes and returns an empty
+  list on multi-select cancellation. Try spaces, Unicode, `%` and `#`.
+  Check [opening a local file with open_filex](../lib/src/shared/platform/files.dart) and
+  [launching an external URL with url_launcher](../lib/src/shared/platform/url_launcher.dart)
+  separately. Preview a corrupt PDF followed by a valid one.
+- **Release versions.** Compare the window title with the version read by
+  `package_info_plus` in [Help](../lib/src/app/help/help_dialog.dart).
+  Check stable, prerelease and malformed tags with controlled responses.
+  The [comparison](../lib/src/app/updates/release_check.dart) currently parses
+  dot-separated integers. `2.2.0-dev` fails that parse. The catch returns
+  the same empty string as a successful check with no update.
+
 ## Backup creation regression checklist
 
 The [restore round trips](../test/backups/restore_test.dart) exercise small

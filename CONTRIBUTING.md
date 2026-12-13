@@ -22,7 +22,7 @@ the local pre-commit hook and refreshing the shared code map.
 flutter --version
 dart --version
 flutter doctor -v
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter devices
 ```
 
@@ -30,6 +30,9 @@ Fix issues for the desktop target you plan to use. Check `git status -sb`
 after setup. Investigate unexpected lockfile changes before including them.
 [pubspec.yaml](pubspec.yaml) defines compatible SDK ranges and
 [pubspec.lock](pubspec.lock) records the app's dependency resolution.
+The pin is Flutter 3.50.3 with Dart 3.14.3. The declared minimums are
+Flutter 3.50.0 and Dart 3.14.0. If locked setup fails, compare the selected
+SDK with the pin before regenerating anything.
 
 ## Run and build
 
@@ -44,7 +47,13 @@ application preferences and previously configured paths.
 | macOS | `flutter run -d macos` | `flutter build macos --release` |
 
 On Windows keep the entire release bundle including DLLs and `data/` with
-`tts_mod_vault.exe`. See the [runner configuration](windows/CMakeLists.txt).
+`tts_mod_vault.exe`. The [runner configuration](windows/CMakeLists.txt)
+installs plugin libraries and Dart native assets separately. Use a fresh
+release directory for distribution. Incremental builds can retain obsolete
+DLLs such as `window_manager_plugin.dll` after a plugin migration.
+For x64 builds compare the bundle with `build/windows/x64/install_manifest.txt`.
+The 3.50 migration produced `cnativeapi.dll`, `hive_ce_zlib.dll`, `pdfium.dll`
+and `pdfrx_pdfium_gate.dll` alongside Flutter and plugin libraries.
 For distribution follow the [AppImage](packaging/appimage/README.md) or
 [DMG](packaging/macos/README.md) guide on the appropriate host. Smoke-test
 the packaged app outside the IDE. Confirm window controls, the version in
@@ -59,10 +68,8 @@ after packaging, particularly PDFium on macOS.
 - Change translations in [app_en.arb](lib/src/localization/app_en.arb).
   Run `flutter gen-l10n` using [l10n.yaml](l10n.yaml) and review the tracked
   generated output. Keep manual logic out of generated files.
-- For SDK upgrades review the pin, constraints, lockfile, README and native
-  runners together. Inspect `flutter pub outdated` before choosing upgrades.
-  Check the existing standalone `material_ui` imports, Riverpod legacy
-  providers, desktop plugins and native assets against the resolved versions.
+- Follow the [dependency upgrade guide](docs/dependency-upgrades.md) for
+  SDK changes, package compatibility and native release checks.
 - Run the [test checks](docs/testing.md). Give reviewers the user-visible
   change, checks run, platforms exercised and any remaining risk. Include
   [measurements](docs/performance.md) for speed or memory claims.

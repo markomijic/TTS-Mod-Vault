@@ -45,6 +45,32 @@ URL cache hits, worker processing and view rendering. Report startup checks
 separately from a manual refresh. Include frame responsiveness when changing
 Riverpod subscriptions, thumbnail decoding or progress frequency.
 
+## Thumbnail and rebuild checks
+
+[GridCover](../lib/src/shared/widgets/grid_cover.dart) bounds each decode
+dimension at twice the longest physical tile side, rounded up to a 64-pixel
+bucket and capped at 4096. `ResizeImagePolicy.fit` preserves aspect ratio
+before `BoxFit.cover` crops the result. Small resizes can reuse the same
+decode. [List rows](../lib/src/library/ui/list/mods_list_item.dart) and
+[image viewer tiles](../lib/src/assets/ui/images_viewer/images_viewer_grid_card.dart)
+request heights of 64 and 256 logical pixels scaled by device pixel ratio.
+
+[PDF tiles](../lib/src/assets/ui/pdf_thumbnail.dart) delay initial work by
+300 ms to skip brief scrolls. The [renderer](../lib/src/assets/previews/pdf_thumbnail_renderer.dart)
+opens by path, serializes first-page renders at 36 DPI and encodes PNG.
+Tiles target 192 logical pixels high and evict decoded images on disposal.
+Revisiting a tile can require another render. Measure repeated scrolling
+as well as the first pass.
+
+Compare frame times, peak memory and crop quality at multiple display
+scales with the same large images. Include wide and tall originals.
+Track [card](../lib/src/library/ui/grid/mods_grid_card.dart) rebuilds during
+Ctrl-click selection and download progress. Cards watch membership and
+individual settings. The [busy flag](../lib/src/app/app_providers.dart)
+selects the combined download and URL-check state. Preserve replacement
+of selection sets so listeners see changes. The [cover test](../test/shared/grid_cover_test.dart)
+checks sizing and reuse, without measuring speed or memory savings.
+
 ## Backup writer limits
 
 The [STORE writer](adr/0003-streaming-backups.md) schedules up to 96 files

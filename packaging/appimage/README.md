@@ -1,7 +1,7 @@
 # Linux packaging — AppImage
 
 This directory builds the Linux release of TTS Mod Vault as an
-[AppImage](https://appimage.org/): a single self-contained file the user
+[AppImage](https://appimage.org/): a single file the user
 downloads, marks executable, and runs. It fits the app's "you're notified of an
 update, download the new version, replace the old file" model — updating is just
 replacing one `.AppImage`.
@@ -25,42 +25,38 @@ chmod +x build/TTS_Mod_Vault-x86_64.AppImage
 
 ### Prerequisites
 
-- Flutter with Linux desktop enabled (`flutter doctor` should be clean for Linux)
+- Use an x86_64 Linux host with Git and Linux desktop support. The
+  [script](build_appimage.sh) calls plain `flutter` from PATH, even when
+  FVM is installed. Check `flutter --version` against [the pin](../../.fvmrc)
+  in the actual build environment and run `flutter doctor -v`.
 - Build toolchain: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev`
 - `curl` (the script downloads `appimagetool` automatically into `build/appimage/`)
 
-FUSE is **not** required: the script invokes appimagetool with
-`--appimage-extract-and-run`, so you don't need `libfuse2`/`libfuse2t64`.
+The native window backend needs GTK 3, X11 and Xi development files.
+The script uses `--appimage-extract-and-run` for appimagetool, so packaging
+does not need FUSE. Test launching the resulting image separately.
 
-## ⚠️ The most important rule: where you build sets the glibc floor
+## Choose and verify a Linux baseline
 
-An AppImage bundles the app's libraries but **not glibc** (glibc can't be
-practically bundled — it includes the dynamic loader and is tied to the kernel).
-glibc is **forward-compatible only**, so an AppImage built on a given distro
-requires *at least* that distro's glibc at runtime.
+The script copies the Flutter bundle and relies on host libraries including
+glibc and GTK 3. Ubuntu 22.04 is a suggested build baseline. Prebuilt native
+assets may require newer symbols than the build host supplies. Confirm the
+oldest supported runtime by launching the actual AppImage there.
 
-- Built on **Ubuntu 26.04** → runs only on ~26.04-and-newer systems. Fine for
-  local testing, **bad for public releases**.
-- Built on **Ubuntu 22.04** (glibc 2.35) → runs on the large majority of distros
-  from the last several years. **This is what you want for releases.**
-
-Since there's no GitHub Actions in use, the recommended way to get an old glibc
-without a second VM is a container:
+For a container build, start with these packages inside the container.
+Install the pinned Flutter SDK and make a Git checkout available there.
 
 ```bash
-# from the repo root, on any Linux host with Docker/Podman
-docker run --rm -v "$PWD":/src -w /src ubuntu:22.04 bash -c '
-  apt-get update &&
-  apt-get install -y curl git unzip xz-utils clang cmake ninja-build \
-    pkg-config libgtk-3-dev libx11-dev libxi-dev &&
-  # install Flutter inside the container, then:
-  bash packaging/appimage/build_appimage.sh
-'
+apt-get update
+apt-get install -y curl git unzip xz-utils clang cmake ninja-build \
+  pkg-config libgtk-3-dev libx11-dev libxi-dev
 ```
 
-(Bundling GTK with `linuxdeploy-plugin-gtk` is a *separate*, optional refinement
-for distros lacking GTK3 — it does **not** remove the glibc requirement. Don't
-confuse the two.)
+The [Linux runner](../../linux/CMakeLists.txt) installs native assets into
+the bundle's `lib/`. AppRun adds `usr/bin/lib` inside the image to
+`LD_LIBRARY_PATH`. Compare the raw bundle and AppImage with the same
+[desktop checks](../../docs/testing.md), including PDFium startup, folder
+selection and window controls. Record whether you used X11 or Wayland.
 
 ## Files involved
 

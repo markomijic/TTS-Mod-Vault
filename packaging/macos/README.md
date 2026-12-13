@@ -14,20 +14,24 @@ Windows/Linux):
 bash packaging/macos/build_dmg.sh
 ```
 
-Output (in `build/`):
+The script writes these paths relative to the repository root.
 
 | File | Use |
 | --- | --- |
-| `TTSModVault.dmg` | The disk image (app + `Applications` shortcut). |
-| `macOS.TTS.Mod.Vault.<version>.zip` | The DMG zipped — **upload this to GitHub Releases**. |
+| `build/TTSModVault.dmg` | The disk image (app + `Applications` shortcut). |
+| `build/macOS.TTS.Mod.Vault.<version>.zip` | The DMG zipped — **upload this to GitHub Releases**. |
 | `build/macos/Build/Products/Release/TTS Mod Vault.app` | The raw `.app`, if you need it. |
 
-The version is read automatically from `pubspec.yaml`.
+The ZIP name uses the version from [pubspec.yaml](../../pubspec.yaml)
+without the `+build` suffix. A prerelease suffix remains in the filename.
+Check the title and bundled version separately.
 
 ### Prerequisites
 
 - Flutter with macOS desktop enabled (`flutter doctor` clean for macOS)
-- Xcode + command line tools
+- Xcode and command line tools. The [Xcode project](../../macos/Runner.xcodeproj/project.pbxproj)
+  references Flutter's generated Swift package and sets a 10.15 deployment
+  target. This setting alone does not establish runtime compatibility.
 - `hdiutil`, `codesign`, `zip` — all built into macOS, nothing to install
 - The script uses `fvm flutter` if [FVM](https://fvm.app/) is installed (this
   repo pins a Flutter version via `.fvmrc`), otherwise plain `flutter`.
@@ -41,7 +45,9 @@ launch on another Mac. The script runs `flutter clean` first (override with
 `SKIP_CLEAN=1`) and then runs `codesign --verify --deep --strict` — a broken
 seal **fails the build** instead of shipping. It also checks that
 `pdfium.framework` is bundled, since a missing pdfium native asset crashes the
-app at startup.
+app at startup. Keep the [explicit framework load](../../docs/adr/0004-pdfium-loading.md)
+in sync with the script's path check. Signature and file checks cannot
+confirm that the running app resolves the PDFium symbols.
 
 It never modifies the `.app` after signing (it only copies it into a staging
 folder and adds an `Applications` symlink) — touching a signed bundle is exactly
@@ -76,13 +82,22 @@ first open. After dragging it to Applications, run this once in Terminal:
 ## Verifying a release before uploading
 
 ```bash
-# unzip, mount, and check the app inside is signed & has the launch fix
-unzip -o build/macOS.TTS.Mod.Vault.<version>.zip -d /tmp/ttscheck
-hdiutil attach /tmp/ttscheck/TTSModVault.dmg -nobrowse
+# From the repository root, verify the packaged copy in a subshell.
+(
+set -eu
+test ! -e "/Volumes/TTS Mod Vault"
+version=$(awk '/^version:/ {print $2}' pubspec.yaml | cut -d+ -f1)
+check_dir=$(mktemp -d)
+unzip "build/macOS.TTS.Mod.Vault.$version.zip" -d "$check_dir"
+hdiutil attach "$check_dir/TTSModVault.dmg" -nobrowse
+trap 'hdiutil detach "/Volumes/TTS Mod Vault"' EXIT
+test -f "/Volumes/TTS Mod Vault/TTS Mod Vault.app/Contents/Frameworks/pdfium.framework/pdfium"
 codesign --verify --deep --strict "/Volumes/TTS Mod Vault/TTS Mod Vault.app"   # exit 0
-hdiutil detach "/Volumes/TTS Mod Vault"
+)
 ```
 
-To reproduce a *user's* experience (quarantine), copy the app to `/Applications`,
-run `xattr -w com.apple.quarantine "0083;0;Safari;" "/Applications/TTS Mod Vault.app"`,
-then verify the `xattr -dr` workaround above lets it launch.
+On a second Apple Silicon Mac, install the downloaded copy in a disposable
+test profile. Cold-launch it outside Xcode without a development
+`PDFIUM_PATH` override. Run the [desktop checks](../../docs/testing.md)
+including a PDF preview. Distinguish launch policy failures from an
+`FPDF_InitLibrary` lookup failure after launch.

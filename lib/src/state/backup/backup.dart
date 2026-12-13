@@ -1,7 +1,7 @@
 import 'dart:io' show Directory, File, FileSystemEntityType, FileSystemException;
 import 'dart:isolate' show Isolate, ReceivePort;
 
-import 'package:file_picker/file_picker.dart' show FilePicker;
+import 'package:tts_mod_vault/src/desktop_picker.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref, StateNotifier;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/backup/backup_lookup.dart'
@@ -55,8 +55,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
       final defaultDir = ref.read(directoriesProvider).backupsDir;
       final folder = hasFolder
           ? backupDirectory
-          : await FilePicker.platform.getDirectoryPath(
-              lockParentWindow: true,
+          : await pickFolder(
               initialDirectory: defaultDir.isEmpty ? null : defaultDir,
             );
       if (folder == null) return const BackupOutcome.cancelled();

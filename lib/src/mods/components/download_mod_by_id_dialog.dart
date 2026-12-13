@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:file_picker/file_picker.dart' show FilePicker;
+import 'package:tts_mod_vault/src/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useMemoized, useState, useTextEditingController;
@@ -71,8 +71,7 @@ class DownloadModsDialog extends HookConsumerWidget {
                                 ref.read(directoriesProvider).workshopDir);
 
                             try {
-                              dir = await FilePicker.platform.getDirectoryPath(
-                                lockParentWindow: true,
+                              dir = await pickFolder(
                                 initialDirectory: initialDirectory,
                               );
                             } catch (e) {

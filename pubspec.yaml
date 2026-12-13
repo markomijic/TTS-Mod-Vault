@@ -25,14 +25,14 @@ dependencies:
   collection: ^1.19.0
   window_manager: ^0.5.1
   mime: ^2.0.0
-  file_picker: ^10.1.9
+  file_picker: ^13.6.1
   archive: ^4.0.5
   crypto: ^3.0.7
-  package_info_plus: ^9.0.0
+  package_info_plus: ^10.2.2
   url_launcher: ^6.3.1
   intl: ^0.20.2
   hive_ce_flutter: ^2.3.1
-  open_filex: ^4.7.0
+  open_filex: ^5.0.0
   image: ^4.5.4
   bson: ^5.0.7
   fixnum: ^1.1.1

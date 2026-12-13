@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:file_picker/file_picker.dart' show FilePicker;
+import 'package:tts_mod_vault/src/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart'
     show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;
@@ -398,9 +398,7 @@ class SettingsFoldersColumn extends StatelessWidget {
                 onPressed: () async {
                   String? ttsDir;
                   try {
-                    ttsDir = await FilePicker.platform.getDirectoryPath(
-                      lockParentWindow: true,
-                    );
+                    ttsDir = await pickFolder();
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
@@ -459,9 +457,7 @@ class SettingsFoldersColumn extends StatelessWidget {
                 onPressed: () async {
                   String? ttsDir;
                   try {
-                    ttsDir = await FilePicker.platform.getDirectoryPath(
-                      lockParentWindow: true,
-                    );
+                    ttsDir = await pickFolder();
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
@@ -542,9 +538,7 @@ class SettingsFoldersColumn extends StatelessWidget {
                 onPressed: () async {
                   String? dir;
                   try {
-                    dir = await FilePicker.platform.getDirectoryPath(
-                      lockParentWindow: true,
-                    );
+                    dir = await pickFolder();
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {

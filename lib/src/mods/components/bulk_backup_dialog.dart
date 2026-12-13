@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:file_picker/file_picker.dart' show FilePicker;
+import 'package:tts_mod_vault/src/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -47,8 +47,7 @@ class BulkBackupDialog extends HookConsumerWidget {
             children: [
               ElevatedButton.icon(
                 onPressed: () async {
-                  String? folder = await FilePicker.platform.getDirectoryPath(
-                    lockParentWindow: true,
+                  String? folder = await pickFolder(
                     initialDirectory: backupsDir.isEmpty ? null : backupsDir,
                   );
                   if (folder != null) {

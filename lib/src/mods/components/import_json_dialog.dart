@@ -1,7 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:file_picker/file_picker.dart'
-    show FilePicker, FilePickerResult, FileType;
+import 'package:tts_mod_vault/src/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -30,8 +29,8 @@ class ImportJsonDialog extends HookConsumerWidget {
     final savesDir = ref.watch(directoriesProvider).savesDir;
     final savedObjectsDir = ref.watch(directoriesProvider).savedObjectsDir;
 
-    final jsonFile = useState<FilePickerResult?>(null);
-    final pngFile = useState<FilePickerResult?>(null);
+    final jsonFile = useState<String?>(null);
+    final pngFile = useState<String?>(null);
     final folderPath = useState(workshopDir);
     final modType = useState(ModTypeEnum.mod);
 
@@ -48,8 +47,7 @@ class ImportJsonDialog extends HookConsumerWidget {
                   try {
                     final initialFolder = folderPath.value;
                     final normalizedPath = path.normalize(initialFolder);
-                    final folder = await FilePicker.platform.getDirectoryPath(
-                      lockParentWindow: true,
+                    final folder = await pickFolder(
                       initialDirectory: normalizedPath,
                     );
                     if (folder != null) {
@@ -73,12 +71,12 @@ class ImportJsonDialog extends HookConsumerWidget {
                     return;
                   }
 
-                  final filePath = jsonFile.value!.files.single.path!;
+                  final filePath = jsonFile.value!;
                   onConfirm.call(
                     filePath,
                     folderPath.value,
                     modType.value,
-                    pngFile.value?.files.single.path,
+                    pngFile.value,
                   );
                   Navigator.pop(context);
                 },
@@ -102,7 +100,7 @@ class ImportJsonDialog extends HookConsumerWidget {
               Row(
                 children: [
                   Text(
-                    'JSON filepath: ${jsonFile.value != null ? jsonFile.value!.files.single.name : ''}',
+                    'JSON filepath: ${jsonFile.value != null ? path.basename(jsonFile.value!) : ''}',
                     style: const TextStyle(fontSize: 16),
                   ),
                   Spacer(),
@@ -111,13 +109,8 @@ class ImportJsonDialog extends HookConsumerWidget {
               ElevatedButton.icon(
                 onPressed: () async {
                   try {
-                    final result = await FilePicker.platform.pickFiles(
-                      type: FileType.custom,
-                      lockParentWindow: true,
-                      allowedExtensions: ['json'],
-                      allowMultiple: false,
-                    );
-                    if (result != null && result.files.isNotEmpty) {
+                    final result = await pickImportFile('json');
+                    if (result != null) {
                       jsonFile.value = result;
                     }
                   } catch (e) {
@@ -130,7 +123,7 @@ class ImportJsonDialog extends HookConsumerWidget {
               Row(
                 children: [
                   Text(
-                    'Image filepath: ${pngFile.value != null ? pngFile.value!.files.single.name : ''}',
+                    'Image filepath: ${pngFile.value != null ? path.basename(pngFile.value!) : ''}',
                     style: const TextStyle(fontSize: 16),
                   ),
                   if (pngFile.value != null)
@@ -146,13 +139,8 @@ class ImportJsonDialog extends HookConsumerWidget {
               ElevatedButton.icon(
                 onPressed: () async {
                   try {
-                    final result = await FilePicker.platform.pickFiles(
-                      type: FileType.custom,
-                      lockParentWindow: true,
-                      allowedExtensions: ['png'],
-                      allowMultiple: false,
-                    );
-                    if (result != null && result.files.isNotEmpty) {
+                    final result = await pickImportFile('png');
+                    if (result != null) {
                       pngFile.value = result;
                     }
                   } catch (e) {
@@ -164,7 +152,7 @@ class ImportJsonDialog extends HookConsumerWidget {
               ),
               if (jsonFile.value != null && pngFile.value != null)
                 Text(
-                  'Will be saved as: ${path.basenameWithoutExtension(jsonFile.value!.files.single.name)}.png',
+                  'Will be saved as: ${path.basenameWithoutExtension(path.basename(jsonFile.value!))}.png',
                   style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic),
                 ),
               // const Divider(),

@@ -1,6 +1,6 @@
 import 'dart:io' show exit;
 
-import 'package:file_picker/file_picker.dart' show FilePicker;
+import 'package:tts_mod_vault/src/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -94,9 +94,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                 onPressed: () async {
                   String? ttsDir;
                   try {
-                    ttsDir = await FilePicker.platform.getDirectoryPath(
-                      lockParentWindow: true,
-                    );
+                    ttsDir = await pickFolder();
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
@@ -134,9 +132,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                 onPressed: () async {
                   String? ttsDir;
                   try {
-                    ttsDir = await FilePicker.platform.getDirectoryPath(
-                      lockParentWindow: true,
-                    );
+                    ttsDir = await pickFolder();
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
@@ -165,9 +161,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                 onPressed: () async {
                   String? ttsDir;
                   try {
-                    ttsDir = await FilePicker.platform.getDirectoryPath(
-                      lockParentWindow: true,
-                    );
+                    ttsDir = await pickFolder();
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {

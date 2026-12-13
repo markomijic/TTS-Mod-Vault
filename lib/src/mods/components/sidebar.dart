@@ -1,4 +1,4 @@
-import 'package:file_picker/file_picker.dart' show FilePicker, FileType;
+import 'package:tts_mod_vault/src/desktop_picker.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -158,21 +158,14 @@ class Sidebar extends HookConsumerWidget {
                   isDisabled: actionInProgress,
                   onPressed: () async {
                     final folder = ref.read(directoriesProvider).backupsDir;
-                    final selection = await FilePicker.platform.pickFiles(
-                      type: FileType.custom,
-                      lockParentWindow: true,
+                    final paths = await pickBackups(
                       initialDirectory: folder.isEmpty ? null : folder,
-                      allowedExtensions: ['ttsmod'],
-                      allowMultiple: true,
                     );
                     if (!context.mounted ||
-                        selection == null ||
+                        paths.isEmpty ||
                         ref.read(actionInProgressProvider)) {
                       return;
                     }
-                    final paths = selection.paths.whereType<String>()
-                        .where((path) => path.isNotEmpty).toList();
-                    if (paths.isEmpty) return;
                     await ref.read(bulkActionsProvider.notifier).importBackups(
                           filePaths: paths,
                           onJsonConflict: (c) async => context.mounted

@@ -1,5 +1,6 @@
 import 'dart:io' show File, Platform;
 
+import 'package:flutter/services.dart' show appBuildName;
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart' show Hive, HiveX;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show ProviderScope;
@@ -29,7 +30,9 @@ bool _configureWindow() {
   if (window == null) return false;
   window
     ..minimumSize = const Size(854, 480).toNative()
-    ..title = 'TTS Mod Vault 2.1.0'
+    ..title = appBuildName == null
+        ? 'TTS Mod Vault'
+        : 'TTS Mod Vault $appBuildName'
     ..center()
     ..show()
     ..focus();

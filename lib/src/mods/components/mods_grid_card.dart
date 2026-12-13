@@ -4,7 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/gestures.dart'
     show kPrimaryButton, kSecondaryButton, PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
-import 'package:tts_mod_vault/src/grid_cover.dart' show GridCover;
+import 'package:tts_mod_vault/src/shared/widgets/grid_cover.dart' show GridCover;
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tts_mod_vault/src/grid_cover.dart';
+import 'package:tts_mod_vault/src/shared/widgets/grid_cover.dart';
 
 void main() {
   testWidgets('cover decoding follows display density and reuses size buckets', (

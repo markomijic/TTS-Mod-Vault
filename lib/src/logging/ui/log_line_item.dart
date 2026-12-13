@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:tts_mod_vault/src/models/log_entry.dart';
+import 'package:tts_mod_vault/src/logging/log_entry.dart';
 
 class LogLineItem extends StatelessWidget {
   final LogEntry entry;

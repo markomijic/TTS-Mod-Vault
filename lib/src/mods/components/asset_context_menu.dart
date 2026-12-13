@@ -2,7 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' show WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/clickable_popup_menu_item.dart'
+import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
     show ClickablePopupMenuItem;
 import 'package:tts_mod_vault/src/mods/components/replace_url_dialog.dart'
     show showReplaceUrlDialog;

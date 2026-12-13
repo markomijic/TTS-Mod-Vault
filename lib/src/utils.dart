@@ -7,9 +7,9 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show WidgetRef;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:open_filex/open_filex.dart' show OpenFilex;
-import 'package:tts_mod_vault/src/mods/components/clickable_popup_menu_item.dart'
+import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
     show ClickablePopupMenuItem;
-import 'package:tts_mod_vault/src/mods/components/custom_tooltip.dart';
+import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart';
 import 'package:tts_mod_vault/src/mods/components/rename_mod_dialog.dart'
     show RenameModDialog;
 import 'package:tts_mod_vault/src/mods/components/save_as_mod_dialog.dart'

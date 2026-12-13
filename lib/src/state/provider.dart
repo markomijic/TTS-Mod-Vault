@@ -1,7 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/legacy.dart' show StateNotifierProvider, StateProvider;
-import 'package:tts_mod_vault/src/models/log_entry.dart';
-import 'package:tts_mod_vault/src/providers/log_provider.dart';
+import 'package:tts_mod_vault/src/logging/log_entry.dart';
+import 'package:tts_mod_vault/src/logging/log_notifier.dart';
 import 'package:tts_mod_vault/src/state/asset/existing_assets_state.dart';
 import 'package:tts_mod_vault/src/state/asset/existing_assets.dart';
 import 'package:tts_mod_vault/src/state/backup/backup_cache.dart';

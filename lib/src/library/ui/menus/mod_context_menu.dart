@@ -15,13 +15,16 @@ import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/library/mod.dart'
     show Mod, ModTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        actionInProgressProvider,
-        bulkActionsProvider,
-        downloadProvider,
-        existingBackupsProvider,
-        modsProvider;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show existingBackupsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
+import 'package:tts_mod_vault/src/downloads/download_providers.dart'
+    show downloadProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
 import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart'
     show showJsonConflictDialog;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'

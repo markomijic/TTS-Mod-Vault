@@ -3,14 +3,18 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show DownloadModsDialog;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        actionInProgressProvider,
-        cleanupProvider,
-        modsProvider,
-        settingsProvider;
-import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show cleanupProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show settingsProvider;
+import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
+    show showConfirmDialog;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
+    show showSnackBar;
 
 class ToolsMenu extends ConsumerWidget {
   const ToolsMenu({super.key});

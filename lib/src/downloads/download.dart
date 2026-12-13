@@ -28,16 +28,19 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/mod.dart'
     show Mod, ModTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        directoriesProvider,
-        existingAssetListsProvider,
-        logProvider,
-        modsProvider,
-        settingsProvider,
-        storageProvider;
-import 'package:tts_mod_vault/src/assets/asset_extension.dart' show getExtensionByType;
-import 'package:tts_mod_vault/src/assets/asset_name.dart' show getFileNameFromURL, newSteamUserContentUrl;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show existingAssetListsProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
+import 'package:tts_mod_vault/src/assets/asset_extension.dart'
+    show getExtensionByType;
+import 'package:tts_mod_vault/src/assets/asset_name.dart'
+    show getFileNameFromURL, newSteamUserContentUrl;
 
 import 'package:path/path.dart' as p;
 

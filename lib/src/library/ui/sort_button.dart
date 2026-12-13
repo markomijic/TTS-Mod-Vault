@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show actionInProgressProvider, sortAndFilterProvider;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show sortAndFilterProvider;
 import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
     show SortOptionEnum;
 

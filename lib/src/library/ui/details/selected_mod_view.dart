@@ -23,15 +23,18 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/mod.dart'
     show AudioAssetVisibility, Mod, ModTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/downloads/download_providers.dart'
+    show downloadProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
     show
-        actionInProgressProvider,
-        downloadProvider,
         modsProvider,
         multiModsProvider,
         selectedModProvider,
-        selectedModTypeProvider,
-        settingsProvider;
+        selectedModTypeProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show settingsProvider;
 
 enum ExistingAssetsFilter {
   all('All'),

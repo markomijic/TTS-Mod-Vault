@@ -8,7 +8,18 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backups.dart';
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
-import 'package:tts_mod_vault/src/state/provider.dart';
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show
+        backupCacheProvider,
+        existingBackupsProvider,
+        backupSortAndFilterProvider,
+        filteredBackupsProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
 
 void main() {

@@ -3,8 +3,10 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/backups/ui/grid/backups_grid.dart';
 import 'package:tts_mod_vault/src/backups/ui/list/backups_list.dart';
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show filteredBackupsProvider, settingsProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show filteredBackupsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show settingsProvider;
 
 class BackupsView extends ConsumerWidget {
   const BackupsView({super.key});

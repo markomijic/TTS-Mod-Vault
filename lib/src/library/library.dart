@@ -19,7 +19,8 @@ import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/library/loading/library_loader.dart' show loadLibrary;
+import 'package:tts_mod_vault/src/library/loading/library_loader.dart'
+    show loadLibrary;
 import 'package:tts_mod_vault/src/library/mod.dart'
     show AudioAssetVisibility, Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
@@ -35,19 +36,22 @@ import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
         buildAssetListsFromUrls,
         updateUrlPrefixesFilesIsolate;
 import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
-import 'package:tts_mod_vault/src/state/provider.dart'
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show existingAssetListsProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show backupCacheProvider, existingBackupsProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
     show
-        backupCacheProvider,
-        directoriesProvider,
-        existingAssetListsProvider,
-        existingBackupsProvider,
         loadingMessageProvider,
-        settingsProvider,
         sortAndFilterProvider,
         refreshingSharedAssetsProvider,
-        storageProvider,
         multiModsProvider;
-import 'package:tts_mod_vault/src/backups/backup_filename.dart' show getBackupFilename, getBackupFilenameByMod;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
+import 'package:tts_mod_vault/src/backups/backup_filename.dart'
+    show getBackupFilename, getBackupFilenameByMod;
 
 class ModsStateNotifier extends AsyncNotifier<ModsState> {
   @override

@@ -16,17 +16,22 @@ import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        deleteAssetsProvider,
-        downloadProvider,
-        modsProvider,
-        selectedModProvider;
-import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
-import 'package:tts_mod_vault/src/shared/platform/files.dart' show getFileNameFromPath, openFile, openInFileExplorer;
-import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart' show openUrl;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
-import 'package:tts_mod_vault/src/assets/asset_name.dart' show getFileNameFromURL;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show deleteAssetsProvider;
+import 'package:tts_mod_vault/src/downloads/download_providers.dart'
+    show downloadProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider, selectedModProvider;
+import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
+    show copyToClipboard;
+import 'package:tts_mod_vault/src/shared/platform/files.dart'
+    show getFileNameFromPath, openFile, openInFileExplorer;
+import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
+    show openUrl;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
+    show showSnackBar;
+import 'package:tts_mod_vault/src/assets/asset_name.dart'
+    show getFileNameFromURL;
 
 /// Shows the shared asset context menu (Open File, Open in Explorer, Open URL,
 /// Check if invalid/shared, Copy, Download, Delete, Replace URL) at [position].

@@ -4,7 +4,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkActionsStatusEnum;
-import 'package:tts_mod_vault/src/state/provider.dart' show bulkActionsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
 
 class BulkActionsProgressBar extends HookConsumerWidget {
   const BulkActionsProgressBar({super.key});

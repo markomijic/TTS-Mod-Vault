@@ -9,7 +9,7 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum, PostBackupDeletionEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 
 class BulkBackupDialog extends HookConsumerWidget {

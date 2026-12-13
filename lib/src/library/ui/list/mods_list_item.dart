@@ -13,13 +13,14 @@ import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
 import 'package:tts_mod_vault/src/library/mod.dart'
     show AudioAssetVisibility, Mod, ModTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        actionInProgressProvider,
-        modsProvider,
-        settingsProvider,
-        multiModsProvider;
-import 'package:tts_mod_vault/src/library/ui/menus/mod_context_menu.dart' show showModContextMenu;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider, multiModsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show settingsProvider;
+import 'package:tts_mod_vault/src/library/ui/menus/mod_context_menu.dart'
+    show showModContextMenu;
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
 
 class ModsListItem extends HookConsumerWidget {

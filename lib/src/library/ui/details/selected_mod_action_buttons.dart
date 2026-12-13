@@ -16,14 +16,18 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
     show DownloadValidationResult;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        actionInProgressProvider,
-        backupProvider,
-        deleteAssetsProvider,
-        directoriesProvider,
-        downloadProvider,
-        modsProvider;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show deleteAssetsProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show backupProvider;
+import 'package:tts_mod_vault/src/downloads/download_providers.dart'
+    show downloadProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
 
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupStatusEnum;

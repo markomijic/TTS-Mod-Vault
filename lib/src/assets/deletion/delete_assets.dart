@@ -11,13 +11,15 @@ import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart'
     show DeleteAssetsState, DeleteAssetsStatusEnum, ScanResult;
 import 'package:tts_mod_vault/src/library/mod.dart'
     show Mod, ModTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        directoriesProvider,
-        existingAssetListsProvider,
-        logProvider,
-        modsProvider,
-        storageProvider;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show existingAssetListsProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
 import 'package:tts_mod_vault/src/assets/asset_name.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;

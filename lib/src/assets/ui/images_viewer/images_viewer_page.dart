@@ -8,7 +8,8 @@ import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart' show selectedModProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show selectedModProvider;
 
 class ImagesViewerPage extends HookConsumerWidget {
   const ImagesViewerPage({super.key});

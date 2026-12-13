@@ -7,7 +7,7 @@ import 'package:tts_mod_vault/src/backups/ui/backups_view.dart'
 import 'package:tts_mod_vault/src/backups/components/components.dart'
     show BackupSortButton, BackupFilterButton;
 import 'package:tts_mod_vault/src/mods/components/components.dart';
-import 'package:tts_mod_vault/src/state/provider.dart'
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupsSearchQueryProvider, filteredBackupsProvider;
 
 class BackupsPage extends ConsumerWidget {

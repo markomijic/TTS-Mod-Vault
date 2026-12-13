@@ -7,20 +7,23 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
 
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
     show
-        actionInProgressProvider,
         modsSearchQueryProvider,
         selectedModTypeProvider,
         sortAndFilterProvider,
-        modsProvider;
+        modsProvider,
+        filteredModsProvider;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show BulkBackupDialog, BulkDeleteDialog, showUpdateUrlsDialog;
-import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog, showConfirmDialogWithCheckbox;
+import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
+    show showConfirmDialog, showConfirmDialogWithCheckbox;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show actionInProgressProvider, bulkActionsProvider, filteredModsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
 
 class BulkActionsMenu extends HookConsumerWidget {
   const BulkActionsMenu({super.key});

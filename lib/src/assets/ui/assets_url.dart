@@ -8,12 +8,14 @@ import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        actionInProgressProvider,
-        selectedModProvider,
-        selectedUrlProvider,
-        settingsProvider;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show selectedUrlProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show selectedModProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show settingsProvider;
 
 class AssetsUrl extends HookConsumerWidget {
   final Asset asset;

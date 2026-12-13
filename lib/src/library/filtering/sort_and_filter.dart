@@ -4,7 +4,7 @@ import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
 import 'package:tts_mod_vault/src/library/mod.dart'
     show ModTypeEnum, Mod;
-import 'package:tts_mod_vault/src/state/provider.dart'
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show settingsProvider;
 import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
     show SortAndFilterState, SortOptionEnum, FilterAssetsEnum;

@@ -4,8 +4,10 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'dart:ui' show ImageFilter;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
-import 'package:tts_mod_vault/src/state/provider.dart' show downloadProvider;
-import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
+import 'package:tts_mod_vault/src/downloads/download_providers.dart'
+    show downloadProvider;
+import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
+    show copyToClipboard;
 
 /// Entry point for the "Check for invalid URLs" action. If [mod] already has
 /// cached results from a previous check, shows them immediately; otherwise runs

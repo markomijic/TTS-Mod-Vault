@@ -7,10 +7,14 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show selectedModTypeProvider, settingsProvider;
-import 'package:tts_mod_vault/src/library/editing/url_help.dart' show updateUrlsHelp, updateUrlsInstruction;
-import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show selectedModTypeProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show settingsProvider;
+import 'package:tts_mod_vault/src/library/editing/url_help.dart'
+    show updateUrlsHelp, updateUrlsInstruction;
+import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
+    show copyToClipboard;
 
 void showUpdateUrlsDialog(
   BuildContext context,

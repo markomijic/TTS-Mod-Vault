@@ -7,8 +7,10 @@ import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show bulkActionsProvider, existingBackupsProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show existingBackupsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
 import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart'
     show showJsonConflictDialog;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'

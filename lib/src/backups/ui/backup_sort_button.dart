@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show actionInProgressProvider, backupSortAndFilterProvider;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show backupSortAndFilterProvider;
 import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter_state.dart'
     show BackupSortOptionEnum;
 

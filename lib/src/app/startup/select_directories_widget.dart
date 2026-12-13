@@ -7,12 +7,12 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncLoading, HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show MessageProgressIndicator;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        directoriesProvider,
-        loadingMessageProvider,
-        modsProvider;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show loadingMessageProvider, modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
+    show showSnackBar;
 
 class SelectDirectoriesWidget extends HookConsumerWidget {
   final Future<void> Function() onLoad;

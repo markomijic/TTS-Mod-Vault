@@ -10,7 +10,7 @@ import 'package:tts_mod_vault/src/assets/asset.dart'
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
-import 'package:tts_mod_vault/src/state/provider.dart'
+import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider, selectedModTypeProvider;
 
 void showReplaceUrlDialog(

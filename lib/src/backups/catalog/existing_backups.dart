@@ -13,14 +13,12 @@ import 'package:tts_mod_vault/src/backups/catalog/existing_backups_state.dart'
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        backupCacheProvider,
-        backupSortAndFilterProvider,
-        directoriesProvider,
-        loadingMessageProvider,
-        settingsProvider,
-        modsProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show backupCacheProvider, backupSortAndFilterProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show loadingMessageProvider, modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/backups/archive/zip_asset_counter.dart'
     show ZipAssetCounter;
 

@@ -17,17 +17,22 @@ import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        selectedModProvider,
-        downloadProvider,
-        deleteAssetsProvider,
-        modsProvider;
-import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
-import 'package:tts_mod_vault/src/shared/platform/files.dart' show getFileNameFromPath, openFile, openInFileExplorer;
-import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart' show openUrl;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
-import 'package:tts_mod_vault/src/assets/asset_name.dart' show getFileNameFromURL;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show deleteAssetsProvider;
+import 'package:tts_mod_vault/src/downloads/download_providers.dart'
+    show downloadProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show selectedModProvider, modsProvider;
+import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
+    show copyToClipboard;
+import 'package:tts_mod_vault/src/shared/platform/files.dart'
+    show getFileNameFromPath, openFile, openInFileExplorer;
+import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
+    show openUrl;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
+    show showSnackBar;
+import 'package:tts_mod_vault/src/assets/asset_name.dart'
+    show getFileNameFromURL;
 
 class ImagesViewerGridCard extends HookConsumerWidget {
   final Asset asset;

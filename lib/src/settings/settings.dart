@@ -4,13 +4,12 @@ import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState;
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        storageProvider,
-        directoriesProvider,
-        selectedModTypeProvider,
-        multiModsProvider,
-        modsProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show selectedModTypeProvider, multiModsProvider, modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
 import 'package:tts_mod_vault/src/settings/settings_state.dart'
     show SettingsState;
 

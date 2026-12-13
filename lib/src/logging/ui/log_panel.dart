@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:tts_mod_vault/src/logging/ui/log_line_item.dart';
-import 'package:tts_mod_vault/src/state/provider.dart'
+import 'package:tts_mod_vault/src/logging/log_providers.dart'
     show filteredLogProvider, logProvider;
 
 class LogPanel extends HookConsumerWidget {

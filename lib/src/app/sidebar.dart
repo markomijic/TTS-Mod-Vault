@@ -9,23 +9,28 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
     show DownloadModsDialog, ImportJsonDialog;
 import 'package:tts_mod_vault/src/settings/ui/settings_dialog.dart'
     show SettingsDialog;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        AppPage,
-        actionInProgressProvider,
-        bulkActionsProvider,
-        cleanupProvider,
-        directoriesProvider,
-        importBackupProvider,
-        modsProvider,
-        selectedPageProvider,
-        settingsProvider;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show AppPage, actionInProgressProvider, selectedPageProvider;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show cleanupProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show importBackupProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice;
-import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart' show showJsonConflictDialog;
-import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog, showConfirmDialogWithCheckbox;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
-import 'package:tts_mod_vault/src/app/help/help_dialog.dart' show showHelpDialog;
+import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart'
+    show showJsonConflictDialog;
+import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
+    show showConfirmDialog, showConfirmDialogWithCheckbox;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
+    show showSnackBar;
+import 'package:tts_mod_vault/src/app/help/help_dialog.dart'
+    show showHelpDialog;
 
 class Sidebar extends HookConsumerWidget {
   final double width;

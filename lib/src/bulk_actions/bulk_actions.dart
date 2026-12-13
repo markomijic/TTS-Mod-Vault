@@ -29,17 +29,19 @@ import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
         updateUrlPrefixesFilesIsolate,
         UpdateUrlPrefixesParams,
         extractUrlsFromJsonString;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        backupProvider,
-        deleteAssetsProvider,
-        directoriesProvider,
-        downloadProvider,
-        importBackupProvider,
-        logProvider,
-        modsProvider,
-        selectedModTypeProvider,
-        storageProvider;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show deleteAssetsProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show backupProvider, importBackupProvider;
+import 'package:tts_mod_vault/src/downloads/download_providers.dart'
+    show downloadProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider, selectedModTypeProvider;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
 
 class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   final Ref ref;

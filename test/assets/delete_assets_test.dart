@@ -15,7 +15,16 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/library/library.dart';
 import 'package:tts_mod_vault/src/library/library_state.dart';
-import 'package:tts_mod_vault/src/state/provider.dart';
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show existingAssetListsProvider, deleteAssetsProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
 import 'package:tts_mod_vault/src/storage/storage.dart';
 
 const _url = 'https://example.org/shared.png';

@@ -10,7 +10,16 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/workshop/workshop_install.dart';
 import 'package:tts_mod_vault/src/workshop/workshop_file.dart';
-import 'package:tts_mod_vault/src/state/provider.dart';
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show backupCacheProvider;
+import 'package:tts_mod_vault/src/downloads/download_providers.dart'
+    show downloadProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
 
 void main() {
   late Directory root;

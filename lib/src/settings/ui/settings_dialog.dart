@@ -16,11 +16,10 @@ import 'package:tts_mod_vault/src/settings/directories/directories.dart'
     show DirectoriesNotifier;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        directoriesProvider,
-        downloadProvider,
-        settingsProvider;
+import 'package:tts_mod_vault/src/downloads/download_providers.dart'
+    show downloadProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/settings/url_replacement_preset.dart'
     show UrlReplacementPreset;
 import 'package:tts_mod_vault/src/settings/settings_state.dart'
@@ -29,7 +28,8 @@ import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter_state.d
     show BackupSortOptionEnum;
 import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
     show SortOptionEnum;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
+    show showSnackBar;
 
 enum SettingsSection {
   features,

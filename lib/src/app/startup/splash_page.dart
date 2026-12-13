@@ -9,16 +9,18 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
     show ErrorMessage, MessageProgressIndicator;
 import 'package:tts_mod_vault/src/app/startup/select_directories_widget.dart'
     show SelectDirectoriesWidget;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        directoriesProvider,
-        loadingMessageProvider,
-        modsProvider,
-        settingsProvider,
-        storageProvider,
-        backupCacheProvider;
-import 'package:tts_mod_vault/src/app/updates/release_check.dart' show checkForUpdatesOnGitHub;
-import 'package:tts_mod_vault/src/app/updates/update_dialog.dart' show showDownloadLatestVersionDialog;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show backupCacheProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show loadingMessageProvider, modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
+import 'package:tts_mod_vault/src/app/updates/release_check.dart'
+    show checkForUpdatesOnGitHub;
+import 'package:tts_mod_vault/src/app/updates/update_dialog.dart'
+    show showDownloadLatestVersionDialog;
 import 'package:window_manager/window_manager.dart' show WindowManager;
 
 class SplashPage extends HookConsumerWidget {

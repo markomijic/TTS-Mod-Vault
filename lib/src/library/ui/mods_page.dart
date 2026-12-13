@@ -17,7 +17,7 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
         CustomTooltip;
 import 'package:tts_mod_vault/src/library/ui/filter_button.dart'
     show FilterButton;
-import 'package:tts_mod_vault/src/state/provider.dart'
+import 'package:tts_mod_vault/src/library/library_providers.dart'
     show
         loadingMessageProvider,
         modsProvider,

@@ -4,8 +4,10 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupStatusEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show backupProvider, selectedModProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show backupProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show selectedModProvider;
 
 class BackupProgressBar extends HookConsumerWidget {
   const BackupProgressBar({super.key});

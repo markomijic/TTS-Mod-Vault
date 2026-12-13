@@ -9,8 +9,12 @@ import 'package:tts_mod_vault/src/assets/cleanup/cleanup_state.dart'
     show CleanUpState, CleanUpStatusEnum;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show directoriesProvider, modsProvider, storageProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetUrlKey, assetStemKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 

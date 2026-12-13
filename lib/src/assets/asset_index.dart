@@ -11,7 +11,8 @@ import 'package:tts_mod_vault/src/assets/asset_index_state.dart'
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/provider.dart' show directoriesProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
 
 class ExistingAssetsNotifier extends StateNotifier<ExistingAssetsListsState> {
   final Ref ref;

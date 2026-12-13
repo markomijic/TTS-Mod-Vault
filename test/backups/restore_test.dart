@@ -10,7 +10,16 @@ import 'package:tts_mod_vault/src/backups/backup_state.dart';
 import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart';
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
-import 'package:tts_mod_vault/src/state/provider.dart';
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show existingAssetListsProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show importBackupProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show storageProvider;
 
 const older = '{"SaveName":"Earlier","EpochTime":1700000000}';
 const newer = '{"SaveName":"Later","EpochTime":1800000000}';

@@ -4,7 +4,8 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/gestures.dart'
     show kPrimaryButton, kSecondaryButton, PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
-import 'package:tts_mod_vault/src/shared/widgets/grid_cover.dart' show GridCover;
+import 'package:tts_mod_vault/src/shared/widgets/grid_cover.dart'
+    show GridCover;
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -15,13 +16,14 @@ import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
 import 'package:tts_mod_vault/src/library/mod.dart'
     show AudioAssetVisibility, Mod, ModTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        actionInProgressProvider,
-        modsProvider,
-        multiModsProvider,
-        settingsProvider;
-import 'package:tts_mod_vault/src/library/ui/menus/mod_context_menu.dart' show showModContextMenu;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider, multiModsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show settingsProvider;
+import 'package:tts_mod_vault/src/library/ui/menus/mod_context_menu.dart'
+    show showModContextMenu;
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
 
 class ModsGridCard extends HookConsumerWidget {

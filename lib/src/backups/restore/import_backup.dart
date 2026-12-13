@@ -6,14 +6,16 @@ import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
 
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        directoriesProvider,
-        existingAssetListsProvider,
-        modsProvider,
-        logProvider;
+import 'package:tts_mod_vault/src/assets/asset_providers.dart'
+    show existingAssetListsProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
 import 'package:tts_mod_vault/src/backups/restore/backup_restore.dart';
-import 'package:tts_mod_vault/src/backups/restore/import_backup_state.dart' show ImportBackupState;
+import 'package:tts_mod_vault/src/backups/restore/import_backup_state.dart'
+    show ImportBackupState;
 
 export 'package:tts_mod_vault/src/backups/restore/backup_restore.dart' show JsonConflictChoice, JsonImportConflict;
 

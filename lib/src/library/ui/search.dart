@@ -5,8 +5,10 @@ import 'package:flutter_hooks/flutter_hooks.dart'
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:hooks_riverpod/legacy.dart' show StateProvider;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show actionInProgressProvider, selectedModTypeProvider;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show selectedModTypeProvider;
 
 class Search extends HookConsumerWidget {
   final StateProvider<String> searchQueryProvider;

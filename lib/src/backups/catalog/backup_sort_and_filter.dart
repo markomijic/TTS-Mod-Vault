@@ -2,7 +2,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
-import 'package:tts_mod_vault/src/state/provider.dart' show settingsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show settingsProvider;
 import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter_state.dart';
 
 class BackupSortAndFilterNotifier

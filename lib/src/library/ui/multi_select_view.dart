@@ -9,13 +9,14 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum;
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
-import 'package:tts_mod_vault/src/state/provider.dart'
-    show
-        actionInProgressProvider,
-        bulkActionsProvider,
-        selectedModsListProvider,
-        selectedModTypeProvider;
-import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog, showConfirmDialogWithCheckbox;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show selectedModsListProvider, selectedModTypeProvider;
+import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
+    show showConfirmDialog, showConfirmDialogWithCheckbox;
 
 class MultiSelectView extends HookConsumerWidget {
   const MultiSelectView({super.key});

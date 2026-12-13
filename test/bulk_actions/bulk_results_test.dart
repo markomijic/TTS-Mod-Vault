@@ -6,7 +6,8 @@ import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_results.dart';
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_url_check_results_dialog.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart';
-import 'package:tts_mod_vault/src/state/provider.dart';
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
 
 void main() {
   test('empty bulk requests need no Flutter context and leave actions idle',

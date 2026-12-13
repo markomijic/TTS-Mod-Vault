@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/state/provider.dart' show downloadProvider;
+import 'package:tts_mod_vault/src/downloads/download_providers.dart'
+    show downloadProvider;
 
 class UrlCheckProgressBar extends ConsumerWidget {
   const UrlCheckProgressBar({super.key});

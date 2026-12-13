@@ -39,6 +39,9 @@ class BackupProgressBar extends HookConsumerWidget {
         case BackupStatusEnum.backingUp:
           return "Backing up ${selectedMod.saveName}";
 
+        case BackupStatusEnum.verifying:
+          return "Verifying backup for ${selectedMod.saveName}";
+
         case BackupStatusEnum.idle:
           return "";
       }

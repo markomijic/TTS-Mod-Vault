@@ -20,7 +20,7 @@ TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://
 ### Backup, Download & Update
 
 - **Download** – Download all assets to the local cache used by Tabletop Simulator
-- **Backup** – Create backups in the .ttsmod file format
+- **Backup** – Create .ttsmod files and verify their contents before replacing an existing backup
 - **Backups tab** – Browse and manage all your backup files
 - **Import Backups** – Import .ttsmod files created by TTS Mod Vault or TTS Mod Backup
 - **JSON Import** – Import mod JSON files directly

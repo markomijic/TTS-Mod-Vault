@@ -29,6 +29,7 @@ enum BackupStatusEnum {
   idle,
   awaitingBackupFolder,
   backingUp,
+  verifying,
 }
 
 class BackupState {
@@ -60,10 +61,11 @@ class BackupState {
 }
 
 class BackupProgressMessage {
+  final BackupStatusEnum status;
   final int current;
   final int total;
 
-  BackupProgressMessage(this.current, this.total);
+  BackupProgressMessage(this.status, this.current, this.total);
 }
 
 // Data to send to isolate

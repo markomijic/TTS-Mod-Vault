@@ -56,9 +56,9 @@
   the bundle and fix plugin configuration at the source.
 - **Storage and archives.** The `hive_ce_flutter` 2.3.4 → 2.6.2 upgrade
   retained the existing box types. Exercise [Hive upgrades](testing.md) with
-  older data. For `archive` changes verify the [prepared STORE entry contract](adr/0003-streaming-backups.md)
-  and run the [writer regression checks](testing.md). The historical
-  [benchmarks](performance.md) used a different encoder version.
+  older data. For `archive` changes verify the [deferred STORE entry contract](adr/0005-verified-backups.md)
+  and run the [writer regression checks](testing.md). Check the encoder version
+  when comparing [historical benchmarks](performance.md).
 - **Networking.** Controlled Dio cancellation tests cover the
   [download workflow](../lib/src/downloads/download.dart). Also check
   `http` paths separately, including image fetches, [Workshop binary decoding](../lib/src/workshop/workshop_install.dart)

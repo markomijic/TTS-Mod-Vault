@@ -30,11 +30,11 @@ apply only to the recorded fixture and builds. They set no performance budget.
 
 For **backups**, time [source lookup](../lib/src/backups/creation/backup_lookup.dart)
 separately from [writing](../lib/src/backups/creation/backup_writer.dart).
-Lookup reuses valid paths and rescans affected directories. The writer overlaps
-checksum work with output and bounds batch size and worker count. Include
-isolate startup, progress traffic and final close in end-to-end measurements.
-Overlapping stage times cannot simply be summed. Verify both throughput and
-memory before tuning worker limits.
+Lookup reuses valid paths and rescans affected directories. Time verification
+from reopening the closed archive through the last checksum and close. Include
+isolate startup, progress traffic, both phases and publication in total time.
+Record destination storage and OS cache state. Immediate readback can use
+cached writes.
 
 For **downloads**, keep response sizes, latency and error schedules fixed.
 Record cancellation request to last settled operation separately. Distinguish
@@ -71,19 +71,29 @@ selects the combined download and URL-check state. Preserve replacement
 of selection sets so listeners see changes. The [cover test](../test/shared/grid_cover_test.dart)
 checks sizing and reuse, without measuring speed or memory savings.
 
-## Backup writer limits
+## Verified backup measurements, 13 December 2026
 
-The [STORE writer](adr/0003-streaming-backups.md) schedules up to 96 files
-or 256 MiB of input per batch. A larger file streams alone. This budget
-controls scheduling. Each checksum isolate reuses 512 KiB and the writer
-reuses 1 MiB for whole-file input streams, delegating other streams to
-`archive`. Total process memory also includes metadata, isolates and runtime.
+The [STORE writer](adr/0005-verified-backups.md) reads each source once and
+then rereads the staged ZIP with a reusable 1 MiB verification buffer.
+Metadata grows with entry count. Measure total process memory separately.
 
-Worker count is the smallest of file count, input bytes divided by 16 MiB
-rounded up, half the logical processors rounded up, and 12, with a minimum
-of one. Assign the largest files first to the lightest group. Start one
-isolate per nonempty group. Drain the last batch before closing and wait for
-outstanding workers on write failure.
+The Windows Release harness used Vault 407e9d3, Flutter 3.50.3 and archive
+4.7.1 with the extracted Lands of Evershade fixture below. Source and output
+shared a volume. Each comparison alternated five pairs of fresh processes,
+excluding one warm-up per build, pausing five seconds between launches and
+leaving the OS cache warm. Background activity was uncontrolled. Timing ran
+from lookup through rename and stat, excluding setup, UI and catalog updates.
+
+| Comparison | Median seconds (range) | Median peak RSS |
+| --- | ---: | ---: |
+| Single pass alone | 3.248 (3.210–3.371) | 98.4 MiB |
+| Single pass with verification | 4.672 (4.504–4.965) | 98.5 MiB |
+
+Verification itself took 1.252 s median. The first timed pair had identical
+archive SHA-256 hashes. Restore reproduced all 680 files. A separate trial
+with parallel buffers reduced the unverified median from 3.107 to 2.454 s
+but raised median peak RSS from 97.6 to 258.0 MiB. These experiments predate
+integration. Recheck on cold, external and network storage.
 
 ## Historical backup measurements, 12 December 2026
 
@@ -133,11 +143,6 @@ archives matched reference entry order, paths, sizes, methods and CRCs.
 The first timed pair had identical archive SHA-256 hashes. The candidate
 also passed per-entry SHA-256 comparison and Dart readback. No live restore
 was performed.
-
-**Open questions.** Remeasure the integrated Release build including catalog
-publication. Two reads may contend on cold or shared storage. Compare fixed
-eight workers with adaptive scheduling on other CPUs and recheck buffer reuse
-against the locked encoder before attributing gains to either choice.
 
 ## Result template
 

@@ -83,10 +83,13 @@ then runs lookup and writing in separate isolates.
 2. The [writer](../lib/src/backups/creation/backup_writer.dart) builds
    slash-separated names relative to the saves parent for sources inside
    saves, otherwise the mods parent. It rejects paths outside the selected
-   parent. See [streaming ZIP creation](adr/0003-streaming-backups.md).
-   Progress counts files. The last update precedes ZIP finalization.
-3. Write `backup.partial` in a unique directory beside the target. Close the
-   ZIP central directory and handle before renaming over the previous backup.
+   parent. See [streaming ZIP creation](adr/0005-verified-backups.md).
+   Stream each source once, checking its size and modification time before
+   and after reading. Compute CRC-32 from the bytes written.
+3. Close the staged ZIP in its unique directory beside the target. Reset
+   file progress for verification. Reopen it and check the directory, ordered
+   names, sizes, STORE method and each payload's CRC against the ZIP record.
+   Rename over the target only after every check passes.
    Staging cleanup is best effort. A failure before rename leaves the old
    backup in place. A later failure does not roll back the rename.
 4. Check for a nonempty regular file, update the catalog with the asset count

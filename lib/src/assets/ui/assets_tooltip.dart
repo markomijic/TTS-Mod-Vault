@@ -46,7 +46,7 @@ class HelpTooltip extends StatelessWidget {
 • Left/right-click a URL to see options
 • Double-click a PDF thumbnail to open the file 
 • Download button: Attempt to download all missing asset files
-• Backup button: Create a backup out of downloaded asset files
+• Backup button: Create and verify a backup of the entry and its available assets
 • Menu button: additional options''',
             style: TextStyle(height: 2),
           ),

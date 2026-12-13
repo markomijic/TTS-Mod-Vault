@@ -68,16 +68,18 @@ verify native dialogs or library loading in a packaged release.
 
 ## Backup creation regression checklist
 
-The [restore round trips](../test/backups/restore_test.dart) exercise small
-archives. Use disposable fixtures for these additional checks when changing
+The [writer tests](../test/backups/backup_writer_test.dart) cover separate
+write and verification progress, deferred STORE, empty and multi-chunk files,
+payload corruption, truncation, changed names, staging cleanup and retry.
+Use disposable fixtures for these additional checks when changing
 the [creation pipeline](architecture.md).
 
 - Compare valid indexed paths with stale, newly downloaded and missing files.
   Include Steam aliases, prefix collisions, duplicate extensions, links and
   partial downloads. Distinguish a valid cached hit from an ambiguous rescan.
   Check warnings, deduplication and the asset-only count, including zero assets.
-- Exercise 1, 96, 97 and 193 small files, the 256 MiB boundary and a single
-  oversized file. Verify order, progress and the final batch. Reopen the ZIP
+- Exercise many small files, a large file and ZIP64 archives. Confirm both
+  single and bulk backups show verification before success. Reopen the ZIP
   independently and compare names, STORE method, sizes, CRCs and payload hashes
   against the sources. Restore both new and legacy Deflate fixtures. Check
   asset bundle directory casing on a case-sensitive filesystem.
@@ -86,6 +88,10 @@ the [creation pipeline](architecture.md).
   require the old target to remain byte-identical with no catalog update or
   asset deletion. Check staging cleanup and a successful retry. Separately
   probe same-size edits with preserved timestamps and failures after rename.
+- Simulate a source read error partway through a large PDF. Windows error 23
+  (CRC) occurred during a source read in a real backup, before ZIP verification.
+  Confirm the old backup survives, cleanup skips the source assets and a retry
+  succeeds with a readable replacement. Use a disposable fixture.
 
 ## Write one regression at a time
 

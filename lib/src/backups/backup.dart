@@ -78,6 +78,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
       progress.listen((message) {
         if (message is BackupProgressMessage) {
           state = state.copyWith(
+            status: message.status,
             currentCount: message.current,
             totalCount: message.total,
           );
@@ -112,7 +113,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
         fileSize: stat.size,
       ));
 
-      var message = 'Backup has been created at ${target.path}';
+      var message = 'Backup created and verified at ${target.path}';
       if (sources.missing > 0 || sources.ambiguous > 0) {
         final warning = 'Skipped assets: ${sources.missing} missing, '
             '${sources.ambiguous} ambiguous.';

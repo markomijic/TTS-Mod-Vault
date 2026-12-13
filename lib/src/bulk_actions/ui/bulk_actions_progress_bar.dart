@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show HookConsumerWidget, WidgetRef;
+    show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show backupProvider;
+import 'package:tts_mod_vault/src/backups/backup_state.dart'
+    show BackupStatusEnum;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkActionsStatusEnum;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
@@ -24,6 +28,9 @@ class BulkActionsProgressBar extends HookConsumerWidget {
       return SizedBox.shrink();
     }
 
+    final verifying = ref.watch(backupProvider.select(
+        (backup) => backup.status == BackupStatusEnum.verifying));
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8, left: 4, right: 4),
       child: Column(
@@ -36,7 +43,10 @@ class BulkActionsProgressBar extends HookConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  bulkActionsState.statusMessage,
+                  verifying && !bulkActionsState.cancelledBulkAction
+                      ? 'Verifying backup (${bulkActionsState.currentModNumber}/'
+                          '${bulkActionsState.totalModNumber})'
+                      : bulkActionsState.statusMessage,
                   maxLines: 4,
                   style: TextStyle(fontSize: 20),
                   overflow: TextOverflow.ellipsis,

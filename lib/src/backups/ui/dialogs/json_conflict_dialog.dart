@@ -1,7 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
+import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
 

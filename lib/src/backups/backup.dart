@@ -5,9 +5,9 @@ import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/backup/backup_lookup.dart'
+import 'package:tts_mod_vault/src/backups/creation/backup_lookup.dart'
     show BackupSources, resolveBackupSources;
-import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
+import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show
         BackupIsolateData,
         BackupOutcome,
@@ -15,9 +15,9 @@ import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
         BackupState,
         BackupStatusEnum,
         FilepathsIsolateData;
-import 'package:tts_mod_vault/src/state/backup/backup_writer.dart'
+import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart'
     show writeBackup;
-import 'package:tts_mod_vault/src/state/backup/models/existing_backup_model.dart'
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkActionsStatusEnum;
@@ -31,7 +31,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         existingBackupsProvider,
         logProvider,
         settingsProvider;
-import 'backup_filename.dart'
+import 'package:tts_mod_vault/src/backups/backup_filename.dart'
     show getBackupFilenameByMod;
 
 class BackupNotifier extends StateNotifier<BackupState> {

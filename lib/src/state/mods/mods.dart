@@ -13,9 +13,9 @@ import 'package:tts_mod_vault/src/state/asset/models/asset_lists_model.dart'
     show AssetLists;
 import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart'
     show Asset;
-import 'package:tts_mod_vault/src/state/backup/backup_status_enum.dart'
+import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
-import 'package:tts_mod_vault/src/state/backup/models/existing_backup_model.dart'
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;
@@ -47,7 +47,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         refreshingSharedAssetsProvider,
         storageProvider,
         multiModsProvider;
-import '../backup/backup_filename.dart' show getBackupFilename, getBackupFilenameByMod;
+import 'package:tts_mod_vault/src/backups/backup_filename.dart' show getBackupFilename, getBackupFilenameByMod;
 
 class ModsStateNotifier extends AsyncNotifier<ModsState> {
   @override

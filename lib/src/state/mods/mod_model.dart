@@ -4,8 +4,8 @@ import 'package:crypto/crypto.dart' show sha256;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/asset/models/asset_lists_model.dart';
 import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart';
-import 'package:tts_mod_vault/src/state/backup/backup_status_enum.dart';
-import 'package:tts_mod_vault/src/state/backup/models/existing_backup_model.dart';
+import 'package:tts_mod_vault/src/backups/backup_status.dart';
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart';
 
 enum ModTypeEnum {

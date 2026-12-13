@@ -1,4 +1,4 @@
-import 'package:tts_mod_vault/src/utils/zip_central_directory_reader.dart'
+import 'package:tts_mod_vault/src/backups/archive/zip_central_directory_reader.dart'
     show ZipCentralDirectoryReader;
 
 /// Counts asset files in specific zip subdirectories without reading file data.

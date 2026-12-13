@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
+import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show FilepathsIsolateData;
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
     show AssetTypeEnum;
-import '../asset/asset_name.dart' show assetUrlKey, assetStemKey;
+import 'package:tts_mod_vault/src/state/asset/asset_name.dart' show assetUrlKey, assetStemKey;
 
 typedef BackupSources = ({
   Set<String> assets,

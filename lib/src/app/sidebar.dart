@@ -20,7 +20,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         modsProvider,
         selectedPageProvider,
         settingsProvider;
-import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
+import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice;
 import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart' show showJsonConflictDialog;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart' show showConfirmDialog, showConfirmDialogWithCheckbox;

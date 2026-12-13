@@ -6,11 +6,11 @@ import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as path;
-import 'package:tts_mod_vault/src/state/backup/backup_cache.dart'
+import 'package:tts_mod_vault/src/backups/catalog/backup_cache.dart'
     show BackupCache;
-import 'package:tts_mod_vault/src/state/backup/existing_backups_state.dart'
+import 'package:tts_mod_vault/src/backups/catalog/existing_backups_state.dart'
     show ExistingBackupsState;
-import 'package:tts_mod_vault/src/state/backup/models/existing_backup_model.dart'
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
 import 'package:tts_mod_vault/src/state/provider.dart'
@@ -21,7 +21,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         loadingMessageProvider,
         settingsProvider,
         modsProvider;
-import 'package:tts_mod_vault/src/utils/zip_asset_counter.dart'
+import 'package:tts_mod_vault/src/backups/archive/zip_asset_counter.dart'
     show ZipAssetCounter;
 
 class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {

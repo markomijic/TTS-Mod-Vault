@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' show WidgetRef;
 import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
     show ClickablePopupMenuItem;
-import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
+import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice;
-import 'package:tts_mod_vault/src/state/backup/models/existing_backup_model.dart'
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/provider.dart'

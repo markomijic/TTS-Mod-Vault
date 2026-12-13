@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
-import 'package:tts_mod_vault/src/backups/backups_page.dart' show BackupsPage;
+import 'package:tts_mod_vault/src/backups/ui/backups_page.dart' show BackupsPage;
 import 'package:tts_mod_vault/src/mods/components/components.dart' show Sidebar;
 import 'package:tts_mod_vault/src/library/ui/mods_page.dart' show ModsPage;
 import 'package:tts_mod_vault/src/state/provider.dart'

@@ -4,11 +4,11 @@ import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
+import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupOutcome, BackupStatusEnum;
-import 'package:tts_mod_vault/src/state/backup/backup_status_enum.dart'
+import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
-import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
+import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show

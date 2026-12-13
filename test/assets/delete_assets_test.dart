@@ -1,4 +1,4 @@
-import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
+import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupOutcome;
 import 'dart:io';
 
@@ -8,7 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/asset/models/asset_lists_model.dart';
 import 'package:tts_mod_vault/src/state/asset/asset_name.dart';
 import 'package:tts_mod_vault/src/state/asset/models/asset_model.dart';
-import 'package:tts_mod_vault/src/state/backup/backup_status_enum.dart';
+import 'package:tts_mod_vault/src/backups/backup_status.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
 import 'package:tts_mod_vault/src/state/delete_assets/delete_assets_state.dart';
 import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart';

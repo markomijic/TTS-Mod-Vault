@@ -9,7 +9,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
-import 'package:tts_mod_vault/src/state/backup/models/existing_backup_model.dart'
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/backups/ui/backup_context_menu.dart' show showBackupContextMenu;
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;

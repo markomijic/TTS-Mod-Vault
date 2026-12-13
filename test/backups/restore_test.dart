@@ -6,9 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/backup/backup_state.dart';
-import 'package:tts_mod_vault/src/state/backup/backup_writer.dart';
-import 'package:tts_mod_vault/src/state/backup/import_backup.dart';
+import 'package:tts_mod_vault/src/backups/backup_state.dart';
+import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart';
+import 'package:tts_mod_vault/src/backups/restore/import_backup.dart';
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
 import 'package:tts_mod_vault/src/state/provider.dart';
 

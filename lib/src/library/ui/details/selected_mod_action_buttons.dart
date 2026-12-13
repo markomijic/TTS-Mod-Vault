@@ -25,7 +25,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         downloadProvider,
         modsProvider;
 
-import 'package:tts_mod_vault/src/state/backup/backup_state.dart'
+import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupStatusEnum;
 import 'package:tts_mod_vault/src/state/download/download.dart'
     show DownloadStatus;

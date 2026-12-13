@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:tts_mod_vault/src/settings/url_replacement_preset.dart'
     show UrlReplacementPreset;
-import 'package:tts_mod_vault/src/state/sort_and_filter/backup_sort_and_filter_state.dart'
+import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter_state.dart'
     show BackupSortOptionEnum;
 import 'package:tts_mod_vault/src/state/sort_and_filter/sort_and_filter_state.dart'
     show SortOptionEnum;

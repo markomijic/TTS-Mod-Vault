@@ -5,17 +5,17 @@ import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
 
-import '../mods/mod_model.dart' show ModTypeEnum;
-import '../provider.dart'
+import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show ModTypeEnum;
+import 'package:tts_mod_vault/src/state/provider.dart'
     show
         directoriesProvider,
         existingAssetListsProvider,
         modsProvider,
         logProvider;
-import 'backup_restore.dart';
-import 'import_backup_state.dart' show ImportBackupState;
+import 'package:tts_mod_vault/src/backups/restore/backup_restore.dart';
+import 'package:tts_mod_vault/src/backups/restore/import_backup_state.dart' show ImportBackupState;
 
-export 'backup_restore.dart' show JsonConflictChoice, JsonImportConflict;
+export 'package:tts_mod_vault/src/backups/restore/backup_restore.dart' show JsonConflictChoice, JsonImportConflict;
 
 class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
   final Ref ref;

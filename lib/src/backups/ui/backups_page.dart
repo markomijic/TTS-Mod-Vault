@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef, HookConsumerWidget;
-import 'package:tts_mod_vault/src/backups/components/backups_view.dart'
+import 'package:tts_mod_vault/src/backups/ui/backups_view.dart'
     show BackupsView;
 import 'package:tts_mod_vault/src/backups/components/components.dart'
     show BackupSortButton, BackupFilterButton;

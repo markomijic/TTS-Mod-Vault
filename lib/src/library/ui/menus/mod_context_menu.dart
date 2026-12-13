@@ -10,7 +10,7 @@ import 'package:tts_mod_vault/src/mods/components/download_validation_dialog.dar
     show showDownloadValidationResultsDialog;
 import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
     show ContextMenuActionEnum;
-import 'package:tts_mod_vault/src/state/backup/import_backup.dart'
+import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'

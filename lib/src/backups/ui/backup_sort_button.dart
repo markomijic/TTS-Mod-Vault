@@ -3,7 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show actionInProgressProvider, backupSortAndFilterProvider;
-import 'package:tts_mod_vault/src/state/sort_and_filter/backup_sort_and_filter_state.dart'
+import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter_state.dart'
     show BackupSortOptionEnum;
 
 class BackupSortButton extends HookConsumerWidget {

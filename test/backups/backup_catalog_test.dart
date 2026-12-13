@@ -9,7 +9,7 @@ import 'package:tts_mod_vault/src/state/backup/existing_backups.dart';
 import 'package:tts_mod_vault/src/state/backup/models/existing_backup_model.dart';
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
 import 'package:tts_mod_vault/src/state/provider.dart';
-import 'package:tts_mod_vault/src/state/settings/settings_state.dart';
+import 'package:tts_mod_vault/src/settings/settings_state.dart';
 
 void main() {
   late ProviderContainer container;

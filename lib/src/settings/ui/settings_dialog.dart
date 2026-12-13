@@ -10,20 +10,20 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip, showDomainReachabilityResultsDialog;
-import 'package:tts_mod_vault/src/settings/editable_list.dart'
+import 'package:tts_mod_vault/src/settings/ui/editable_list.dart'
     show EditableStringList;
-import 'package:tts_mod_vault/src/state/directories/directories.dart'
+import 'package:tts_mod_vault/src/settings/directories/directories.dart'
     show DirectoriesNotifier;
-import 'package:tts_mod_vault/src/state/directories/directories_state.dart'
+import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
         directoriesProvider,
         downloadProvider,
         settingsProvider;
-import 'package:tts_mod_vault/src/models/url_replacement_preset.dart'
+import 'package:tts_mod_vault/src/settings/url_replacement_preset.dart'
     show UrlReplacementPreset;
-import 'package:tts_mod_vault/src/state/settings/settings_state.dart'
+import 'package:tts_mod_vault/src/settings/settings_state.dart'
     show SettingsState;
 import 'package:tts_mod_vault/src/state/sort_and_filter/backup_sort_and_filter_state.dart'
     show BackupSortOptionEnum;

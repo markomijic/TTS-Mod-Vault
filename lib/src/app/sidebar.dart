@@ -7,7 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show DownloadModsDialog, ImportJsonDialog;
-import 'package:tts_mod_vault/src/settings/settings_dialog.dart'
+import 'package:tts_mod_vault/src/settings/ui/settings_dialog.dart'
     show SettingsDialog;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show

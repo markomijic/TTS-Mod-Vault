@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show debugPrint, setEquals;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
-import 'package:tts_mod_vault/src/state/directories/directories_state.dart'
+import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show ModTypeEnum;
 import 'package:tts_mod_vault/src/state/provider.dart'
@@ -11,7 +11,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
         selectedModTypeProvider,
         multiModsProvider,
         modsProvider;
-import 'package:tts_mod_vault/src/state/settings/settings_state.dart'
+import 'package:tts_mod_vault/src/settings/settings_state.dart'
     show SettingsState;
 
 class SettingsNotifier extends StateNotifier<SettingsState> {

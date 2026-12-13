@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hive_ce_flutter/hive_flutter.dart' show Box, Hive;
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/directories/directories_state.dart'
+import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
     show
@@ -13,7 +13,7 @@ import 'package:tts_mod_vault/src/state/mods/mod_model.dart'
         ModStorageUpdate,
         ModTypeEnum,
         libraryEntryKey;
-import 'package:tts_mod_vault/src/state/settings/settings_state.dart'
+import 'package:tts_mod_vault/src/settings/settings_state.dart'
     show SettingsState;
 
 class Storage {

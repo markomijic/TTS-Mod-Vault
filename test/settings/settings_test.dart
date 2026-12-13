@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/directories/directories_state.dart';
+import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart';
 import 'package:tts_mod_vault/src/state/provider.dart';
-import 'package:tts_mod_vault/src/state/settings/settings_state.dart';
+import 'package:tts_mod_vault/src/settings/settings_state.dart';
 
 void main() {
   late ProviderContainer container;

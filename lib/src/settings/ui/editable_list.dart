@@ -3,7 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show CustomTooltip;
-import 'package:tts_mod_vault/src/settings/settings_dialog.dart'
+import 'package:tts_mod_vault/src/settings/ui/settings_dialog.dart'
     show SectionHeader;
 
 class EditableStringList extends StatelessWidget {

@@ -7,7 +7,7 @@ import 'package:tts_mod_vault/src/state/enums/asset_type_enum.dart'
 import 'package:tts_mod_vault/src/state/provider.dart'
     show modsProvider, storageProvider;
 
-import 'directories_state.dart'
+import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState, DirectoriesStateExtensions;
 import 'package:path/path.dart' as path;
 

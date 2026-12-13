@@ -116,8 +116,10 @@ resolves targets before writes, supports Windows separators and custom save
 roots, handles conflicts and stages individual files beside their destinations.
 Cancellation during conflict resolution leaves files untouched. Primary JSON
 failure stops the import. Later asset failures can leave a partial restore.
-Restore reads the whole archive into memory and checks size and CRC before
-staging each file it writes. Measure restore memory separately from creation.
+One worker isolate keeps the ZIP open and streams entries to staging files.
+The decoder checks size and CRC during extraction, before each rename.
+Only conflict detection needs the complete local and archived JSON texts.
+Keep callbacks on the UI isolate and pass only entry metadata to the worker.
 Only successful writes belong in the index. Preserve the
 [ambiguity rule](adr/0002-backup-matches.md) when changing destination selection.
 

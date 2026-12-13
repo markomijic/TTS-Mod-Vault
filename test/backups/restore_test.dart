@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +114,103 @@ void main() {
     expect(container.read(importBackupProvider).failedPaths, [image.path]);
     expect(container.read(modsProvider.notifier).getAllMods(), hasLength(1));
   });
+
+  test(
+    'streams legacy Deflate, stored and empty assets in one import',
+    () async {
+      final payload = Uint8List(2 * 1024 * 1024 + 17)..last = 123;
+      final zip = Archive()
+        ..addFile(ArchiveFile.string('Saves/Game.json', older))
+        ..addFile(
+          ArchiveFile.bytes('Mods/Images/card.png', payload)
+            ..compression = CompressionType.deflate,
+        )
+        ..addFile(
+          ArchiveFile.bytes('Mods/Images/other.png', payload)
+            ..compression = CompressionType.none,
+        )
+        ..addFile(ArchiveFile.bytes('Mods/Images/empty.png', []));
+      await archive.writeAsBytes(ZipEncoder().encode(zip));
+      final written = await importer.importBackupFromPath(archive.path);
+      expect(written, {'card', 'other', 'empty'});
+      expect(await image.readAsBytes(), payload);
+      expect(
+        await File(p.join(image.parent.path, 'other.png')).readAsBytes(),
+        payload,
+      );
+      expect(await File(p.join(image.parent.path, 'empty.png')).length(), 0);
+      expect(container.read(importBackupProvider).currentCount, 4);
+    },
+  );
+
+  for (final primary in [true, false]) {
+    test(
+      'late CRC failure preserves the previous ${primary ? "JSON" : "asset"}',
+      () async {
+        final json = await File(p.join(saves.path, 'Game.json'))
+            .writeAsString(older);
+        await image.create(recursive: true);
+        await image.writeAsString('previous');
+        final data = Uint8List(256 * 1024 + 1);
+        final damaged = primary ? 'Saves/Game.json' : 'Mods/Images/card.png';
+        final zip = Archive()
+          ..addFile(
+            ArchiveFile.bytes(damaged, data)
+              ..compression = CompressionType.none,
+          )
+          ..addFile(
+            ArchiveFile.string(
+              primary ? 'Mods/Images/card.png' : 'Saves/Game.json',
+              primary ? 'replacement' : newer,
+            ),
+          )
+          ..addFile(ArchiveFile.string('Mods/Images/next.png', 'next'));
+        final bytes = Uint8List.fromList(ZipEncoder().encode(zip));
+        final header = ByteData.sublistView(bytes);
+        final start =
+            30 +
+            header.getUint16(26, Endian.little) +
+            header.getUint16(28, Endian.little);
+        bytes[start + data.length - 1] ^= 1;
+        await archive.writeAsBytes(bytes);
+        final written = await importer.importBackupFromPath(archive.path);
+        expect(await image.readAsString(), 'previous');
+        expect(await json.readAsString(), primary ? older : newer);
+        expect(written, primary ? <String>{} : {'next'});
+        expect(container.read(importBackupProvider).failedPaths, [
+          primary ? archive.path : image.path,
+        ]);
+        expect(
+          container.read(existingAssetListsProvider).images.containsKey('card'),
+          isFalse,
+        );
+        expect(
+          root
+              .listSync(recursive: true)
+              .where((e) => p.basename(e.path).startsWith('.vault-restore-')),
+          isEmpty,
+        );
+        await archive.delete();
+      },
+    );
+  }
+
+  test(
+    'a failed conflict prompt releases the worker without writing',
+    () async {
+      final json = await File(p.join(saves.path, 'Game.json'))
+          .writeAsString(newer);
+      await pack({'Saves/Game.json': older, 'Mods/Images/card.png': 'asset'});
+      await importer.importBackupFromPath(
+        archive.path,
+        onJsonConflict: (_) async => throw StateError('dialog failed'),
+      );
+      expect(container.read(importBackupProvider).failedPaths, [archive.path]);
+      expect(await json.readAsString(), newer);
+      expect(await image.exists(), isFalse);
+      await archive.delete();
+    },
+  );
 
   test('cancel stops every write, then use backup replaces the local save',
       () async {

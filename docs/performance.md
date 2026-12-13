@@ -25,6 +25,7 @@ apply only to the recorded fixture and builds. They set no performance budget.
 | Operation | Interval | Vary independently | Correctness checks |
 | --- | --- | --- | --- |
 | Backup | Accepted destination through closed archive, replacement and catalog update | Many small files, large files, stale index, existing target | Reopen, verify contents, restore, compare counts and warnings, preserve previous target on pre-rename failure |
+| Restore | Archive open through final staged replacement and input close | STORE, Deflate, large assets, existing JSON | Check progress, paths, SHA-256 hashes, conflicts and partial failures |
 | Download | Start through settled requests and published result | Fixed local responses, concurrency, retries, cancellation during a probe | Compare bytes, skipped and failed items, time to idle and subsequent steps |
 | Library refresh | `loadModsData` through published result, then time to first usable list separately | Cold and warm Vault caches, changed JSON, shared assets, nested folders, backup count cache | Compare entry identities, counts, statuses, skipped files, warnings and selection |
 
@@ -70,6 +71,25 @@ individual settings. The [busy flag](../lib/src/app/app_providers.dart)
 selects the combined download and URL-check state. Preserve replacement
 of selection sets so listeners see changes. The [cover test](../test/shared/grid_cover_test.dart)
 checks sizing and reuse, without measuring speed or memory savings.
+
+## Streaming restore measurements, 13 December 2026
+
+The Windows Flutter 3.50.3 Release harness compared the restore code from
+`407e9d3` and the [streaming implementation](../lib/src/backups/restore/backup_restore.dart)
+in one binary with `archive` 4.7.1. Each process restored the same 3.17 GB
+Lands of Evershade STORE archive into a fresh folder on the same volume.
+Five pairs alternated order after one excluded warm-up each, with five seconds
+between launches and no OS cache flush.
+
+| Restore | Median seconds (range) | Median peak process RSS |
+| --- | ---: | ---: |
+| Whole archive | 7.055 (6.657–7.358) | 3,917.8 MiB |
+| Streaming | 4.585 (4.343–4.959) | 100.9 MiB |
+
+All runs restored 680 files. Both first timed outputs matched every archive
+path and SHA-256 digest. Timing covered `restoreBackup`, including worker
+startup and progress, excluding app launch, UI and library indexing.
+An empty library avoided conflicts. Measure large JSON conflicts separately.
 
 ## Verified backup measurements, 13 December 2026
 

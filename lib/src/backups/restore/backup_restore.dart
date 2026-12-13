@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
-import 'package:archive/archive.dart' show ArchiveFile, ZipDecoder, getCrc32;
+import 'package:archive/archive_io.dart'
+    show Archive, ArchiveFile, InputFileStream, OutputFileStream, ZipDecoder;
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:path/path.dart' as p;
 
@@ -37,6 +39,12 @@ typedef RestoreResult = ({
   bool keptCurrent,
   Map<AssetTypeEnum, Map<String, String>> assets,
   List<String> failed,
+});
+
+typedef _Local = ({
+  ModTypeEnum modType,
+  String jsonFilePath,
+  int existingAssetCount,
 });
 
 typedef _Entry = ({
@@ -100,7 +108,7 @@ _Entry _locate(ArchiveFile file, DirectoriesState dirs) {
 }
 
 String _jsonDirectory(
-    _Entry json, List<Mod> library, String? target, DirectoriesState dirs) {
+    _Entry json, List<_Local> library, String? target, DirectoriesState dirs) {
   final name = p.basename(json.path).toLowerCase();
   final matches = library
       .where((entry) =>
@@ -128,16 +136,19 @@ String _jsonDirectory(
 
 /// Stage beside the destination so a failed write preserves the previous file.
 Future<void> _write(_Entry entry) async {
-  final bytes = entry.file.content;
-  if (bytes.length != entry.file.size || getCrc32(bytes) != entry.file.crc32) {
-    throw FormatException('Corrupt archive entry', entry.file.name);
-  }
   final output = File(entry.path);
   await output.parent.create(recursive: true);
   final temp = await output.parent.createTemp('.vault-restore-');
   final staged = File(p.join(temp.path, 'entry.partial'));
   try {
-    await staged.writeAsBytes(bytes);
+    // With verify enabled, writeContent checks decoded size and CRC while
+    // streaming into the staging file. Never publish a failed decode.
+    final sink = OutputFileStream(staged.path, bufferSize: 64 * 1024);
+    try {
+      entry.file.writeContent(sink);
+    } finally {
+      sink.closeSync();
+    }
     await staged.rename(output.path);
   } finally {
     try {
@@ -159,8 +170,90 @@ Future<RestoreResult?> restoreBackup(
   Future<JsonConflictChoice> Function(JsonImportConflict)? onJsonConflict,
   required void Function(int current, int total) onProgress,
 }) async {
-  final archive =
-      ZipDecoder().decodeBytes(await File(archivePath).readAsBytes());
+  // Keep the asset lists, UI callbacks and provider state out of the worker.
+  final locals = [
+    for (final mod in library)
+      (
+        modType: mod.modType,
+        jsonFilePath: mod.jsonFilePath,
+        existingAssetCount: mod.existingAssetCount,
+      ),
+  ];
+  final events = ReceivePort();
+  Object? promptError;
+  StackTrace? promptStack;
+  events.listen((event) async {
+    switch (event) {
+      case (int current, int total):
+        onProgress(current, total);
+      case (JsonImportConflict conflict, SendPort reply):
+        try {
+          reply.send(await onJsonConflict!(conflict));
+        } catch (error, stack) {
+          promptError = error;
+          promptStack = stack;
+          reply.send(JsonConflictChoice.cancel);
+        }
+    }
+  });
+  try {
+    final result = await _runRestore(
+      archivePath,
+      dirs,
+      locals,
+      targetJsonDir,
+      onJsonConflict != null,
+      events.sendPort,
+    );
+    if (promptError != null) {
+      Error.throwWithStackTrace(promptError!, promptStack!);
+    }
+    return result;
+  } finally {
+    events.close();
+  }
+}
+
+// File-backed ZIP decoding and decompression use synchronous I/O. Open the
+// input once in the worker and keep it alive through any conflict dialog.
+Future<RestoreResult?> _runRestore(
+  String path,
+  DirectoriesState dirs,
+  List<_Local> library,
+  String? target,
+  bool ask,
+  SendPort events,
+) => Isolate.run(() async {
+  final input = InputFileStream(path);
+  try {
+    final archive = ZipDecoder().decodeStream(input, verify: true);
+    return await _restore(archive, dirs, library, target, ask, events);
+  } finally {
+    input.closeSync();
+  }
+});
+
+Future<JsonConflictChoice> _ask(
+  SendPort events,
+  JsonImportConflict conflict,
+) async {
+  final reply = ReceivePort();
+  try {
+    events.send((conflict, reply.sendPort));
+    return await reply.first as JsonConflictChoice;
+  } finally {
+    reply.close();
+  }
+}
+
+Future<RestoreResult?> _restore(
+  Archive archive,
+  DirectoriesState dirs,
+  List<_Local> library,
+  String? targetJsonDir,
+  bool ask,
+  SendPort events,
+) async {
   final entries =
       archive.where((f) => f.isFile).map((f) => _locate(f, dirs)).toList();
   final primary = entries.where((e) => e.kind != null).singleOrNull;
@@ -195,7 +288,7 @@ Future<RestoreResult?> restoreBackup(
   final json = plan.first;
   final local = File(json.path);
   var kept = false;
-  if (await local.exists() && onJsonConflict != null) {
+  if (ask && await local.exists()) {
     final backupDate = extractDateTimeStampFromString(
         utf8.decode(json.file.content, allowMalformed: true));
     final localDate =
@@ -205,14 +298,17 @@ Future<RestoreResult?> restoreBackup(
     if (oldTime != null && currentTime != null && currentTime > oldTime) {
       final existing =
           library.firstWhereOrNull((m) => p.equals(m.jsonFilePath, json.path));
-      final choice = await onJsonConflict(JsonImportConflict(
-        jsonFileName: p.basename(json.path),
-        localDateTimeStamp: localDate,
-        backupDateTimeStamp: backupDate,
-        existingAssetCount: existing?.existingAssetCount ?? 0,
-        backupAssetCount: plan.where((e) => e.asset != null).length,
-        targetPath: json.path,
-      ));
+      final choice = await _ask(
+        events,
+        JsonImportConflict(
+          jsonFileName: p.basename(json.path),
+          localDateTimeStamp: localDate,
+          backupDateTimeStamp: backupDate,
+          existingAssetCount: existing?.existingAssetCount ?? 0,
+          backupAssetCount: plan.where((e) => e.asset != null).length,
+          targetPath: json.path,
+        ),
+      );
       if (choice == JsonConflictChoice.cancel) return null;
       kept = choice == JsonConflictChoice.keepCurrent;
     }
@@ -221,8 +317,11 @@ Future<RestoreResult?> restoreBackup(
   final assets = <AssetTypeEnum, Map<String, String>>{};
   final failed = <String>[];
   for (final (index, entry) in plan.indexed) {
-    onProgress(index + 1, plan.length);
-    if (index == 0 && kept) continue;
+    events.send((index + 1, plan.length));
+    if (index == 0 && kept) {
+      entry.file.clear();
+      continue;
+    }
     try {
       await _write(entry);
       final type = entry.asset;

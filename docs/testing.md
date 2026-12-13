@@ -66,11 +66,13 @@ verify native dialogs or library loading in a packaged release.
   dot-separated integers. `2.2.0-dev` fails that parse. The catch returns
   the same empty string as a successful check with no update.
 
-## Backup creation regression checklist
+## Backup and restore regression checklist
 
 The [writer tests](../test/backups/backup_writer_test.dart) cover separate
 write and verification progress, deferred STORE, empty and multi-chunk files,
 payload corruption, truncation, changed names, staging cleanup and retry.
+The [restore tests](../test/backups/restore_test.dart) cover mixed Deflate
+and STORE payloads, empty files, late CRC failures and conflict dialog errors.
 Use disposable fixtures for these additional checks when changing
 the [creation pipeline](architecture.md).
 
@@ -92,6 +94,10 @@ the [creation pipeline](architecture.md).
   (CRC) occurred during a source read in a real backup, before ZIP verification.
   Confirm the old backup survives, cleanup skips the source assets and a retry
   succeeds with a readable replacement. Use a disposable fixture.
+- For large restores, compare paths and hashes with the source archive and
+  record peak process memory. Check that a corrupt primary JSON stops all
+  writes, while an asset failure preserves its old file and lets later assets
+  restore. Confirm the archive can be moved after cancellation or failure.
 
 ## Write one regression at a time
 

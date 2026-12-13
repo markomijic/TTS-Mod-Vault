@@ -40,7 +40,7 @@ Future<Map<int, int>> _checksums(List<_Job> jobs) => Isolate.run(() {
 // The ZIP writer consumes these whole-file streams synchronously. Reuse
 // one buffer instead of allocating a new Uint8List on every chunk.
 class _BufferedOutput extends OutputFileStream {
-  _BufferedOutput(FileHandle handle) : super.withFileHandle(handle);
+  _BufferedOutput(super.handle) : super.withFileHandle();
   final _scratch = Uint8List(1024 * 1024);
 
   @override
@@ -72,7 +72,7 @@ class _StoredStream extends ArchiveFile {
     lastModTime = job.stat.modified.millisecondsSinceEpoch ~/ 1000;
   }
 
-  // Use archive 4.0.9's prepared-entry path with a precomputed CRC.
+  // Use the prepared-entry path with a precomputed CRC.
   @override
   bool get isCompressed => true;
 }

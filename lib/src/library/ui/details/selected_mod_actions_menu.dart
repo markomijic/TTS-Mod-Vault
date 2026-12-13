@@ -5,7 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
 import 'dart:ui' show ImageFilter;
 import 'package:tts_mod_vault/src/mods/components/components.dart'
     show showUpdateUrlsDialog;
-import 'package:tts_mod_vault/src/mods/components/url_check_results_dialog.dart'
+import 'package:tts_mod_vault/src/downloads/ui/url_check_results_dialog.dart'
     show showUrlCheckResults;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
 import 'package:tts_mod_vault/src/state/provider.dart'

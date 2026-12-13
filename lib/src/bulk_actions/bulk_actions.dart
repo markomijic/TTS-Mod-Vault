@@ -1,4 +1,4 @@
-import 'package:tts_mod_vault/src/state/download/download.dart'
+import 'package:tts_mod_vault/src/downloads/download.dart'
     show DownloadStatus;
 import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
@@ -22,7 +22,7 @@ import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart'
     show ModUrlCheckResult;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
-import 'package:tts_mod_vault/src/state/download/download_validation_result.dart'
+import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
     show DownloadValidationResult;
 import 'package:tts_mod_vault/src/state/mods/mods_isolates.dart'
     show

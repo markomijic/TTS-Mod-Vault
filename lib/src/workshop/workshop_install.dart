@@ -5,7 +5,7 @@ import 'package:bson/bson.dart' show BsonBinary, BsonCodec;
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
-import 'workshop_file.dart';
+import 'package:tts_mod_vault/src/workshop/workshop_file.dart';
 
 enum InstallStatus { installed, current, needsReindex, failed }
 

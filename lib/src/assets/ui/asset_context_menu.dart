@@ -8,7 +8,7 @@ import 'package:tts_mod_vault/src/library/ui/dialogs/replace_url_dialog.dart'
     show showReplaceUrlDialog;
 import 'package:tts_mod_vault/src/assets/ui/shared_asset_helpers.dart'
     show buildSharedAssetSummary, showSharedAssetDialog;
-import 'package:tts_mod_vault/src/mods/components/download_validation_dialog.dart'
+import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
     show showDownloadValidationResultsDialog;
 import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
     show ContextMenuActionEnum;

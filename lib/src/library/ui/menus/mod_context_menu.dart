@@ -6,7 +6,7 @@ import 'package:tts_mod_vault/src/library/ui/dialogs/rename_mod_dialog.dart'
     show RenameModDialog;
 import 'package:tts_mod_vault/src/library/ui/dialogs/save_as_mod_dialog.dart'
     show SaveAsModDialog;
-import 'package:tts_mod_vault/src/mods/components/download_validation_dialog.dart'
+import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
     show showDownloadValidationResultsDialog;
 import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
     show ContextMenuActionEnum;

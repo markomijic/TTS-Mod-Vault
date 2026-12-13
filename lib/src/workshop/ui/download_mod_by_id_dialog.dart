@@ -10,7 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show directoriesProvider, downloadProvider;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
-import 'package:tts_mod_vault/src/mods/components/download_results_dialog.dart'
+import 'package:tts_mod_vault/src/downloads/ui/download_results_dialog.dart'
     show showDownloadResultsDialog;
 
 class DownloadModsDialog extends HookConsumerWidget {

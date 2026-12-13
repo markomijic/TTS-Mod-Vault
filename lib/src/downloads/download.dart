@@ -9,7 +9,7 @@ import 'package:dio/dio.dart'
         DioExceptionType,
         Options,
         Response;
-import 'workshop_install.dart'
+import 'package:tts_mod_vault/src/workshop/workshop_install.dart'
     show InstallResult, InstallStatus, installWorkshopItem;
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Ref;
@@ -18,11 +18,11 @@ import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
     show DownloadModUpdatesResult, ModUpdateResult, ModUpdateStatus;
-import 'package:tts_mod_vault/src/state/download/download_by_id_result.dart'
+import 'package:tts_mod_vault/src/workshop/download_by_id_result.dart'
     show DownloadByIdResult, DownloadByIdSummary;
-import 'package:tts_mod_vault/src/state/download/download_state.dart'
+import 'package:tts_mod_vault/src/downloads/download_state.dart'
     show DownloadState;
-import 'package:tts_mod_vault/src/state/download/download_validation_result.dart'
+import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
     show DownloadValidationResult, DomainReachabilityResult;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;

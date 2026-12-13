@@ -14,7 +14,7 @@ import 'package:tts_mod_vault/src/mods/components/components.dart'
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
 import 'package:tts_mod_vault/src/state/mods/mod_model.dart' show Mod;
-import 'package:tts_mod_vault/src/state/download/download_validation_result.dart'
+import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
     show DownloadValidationResult;
 import 'package:tts_mod_vault/src/state/provider.dart'
     show
@@ -27,7 +27,7 @@ import 'package:tts_mod_vault/src/state/provider.dart'
 
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupStatusEnum;
-import 'package:tts_mod_vault/src/state/download/download.dart'
+import 'package:tts_mod_vault/src/downloads/download.dart'
     show DownloadStatus;
 
 class SelectedModActionButtons extends HookConsumerWidget {

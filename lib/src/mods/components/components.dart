@@ -1,9 +1,9 @@
 export 'package:tts_mod_vault/src/assets/ui/asset_context_menu.dart';
 export 'package:tts_mod_vault/src/assets/ui/assets_tooltip.dart';
 export 'package:tts_mod_vault/src/assets/ui/assets_url.dart';
-export 'download_progress_bar.dart';
-export 'download_validation_dialog.dart';
-export 'url_check_progress_bar.dart';
+export 'package:tts_mod_vault/src/downloads/ui/download_progress_bar.dart';
+export 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart';
+export 'package:tts_mod_vault/src/downloads/ui/url_check_progress_bar.dart';
 export 'package:tts_mod_vault/src/shared/widgets/error_message.dart';
 export 'package:tts_mod_vault/src/library/ui/grid/mods_grid_card.dart';
 export 'package:tts_mod_vault/src/library/ui/grid/mods_grid.dart';
@@ -25,7 +25,7 @@ export 'package:tts_mod_vault/src/bulk_actions/ui/bulk_actions_progress_bar.dart
 export 'package:tts_mod_vault/src/backups/ui/backup_progress_bar.dart';
 export 'package:tts_mod_vault/src/backups/ui/dialogs/rename_old_backups_dialog.dart';
 export 'package:tts_mod_vault/src/app/tools_menu.dart';
-export 'download_mod_by_id_dialog.dart';
+export 'package:tts_mod_vault/src/workshop/ui/download_mod_by_id_dialog.dart';
 export 'package:tts_mod_vault/src/library/ui/sort_button.dart';
 export 'package:tts_mod_vault/src/bulk_actions/ui/bulk_backup_dialog.dart';
 export 'package:tts_mod_vault/src/backups/ui/dialogs/single_mod_backup_dialog.dart';

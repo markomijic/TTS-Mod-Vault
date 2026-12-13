@@ -8,8 +8,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/state/download/workshop_install.dart';
-import 'package:tts_mod_vault/src/state/download/workshop_file.dart';
+import 'package:tts_mod_vault/src/workshop/workshop_install.dart';
+import 'package:tts_mod_vault/src/workshop/workshop_file.dart';
 import 'package:tts_mod_vault/src/state/provider.dart';
 
 void main() {

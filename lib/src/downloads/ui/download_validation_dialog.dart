@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tts_mod_vault/src/state/download/download_validation_result.dart'
+import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
     show DownloadValidationResult, DomainReachabilityResult;
 
 Future<void> showDownloadValidationResultsDialog(

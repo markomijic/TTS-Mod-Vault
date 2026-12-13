@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart';
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart';
-import 'package:tts_mod_vault/src/state/download/download_validation_result.dart';
+import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart';
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_update_results_dialog.dart';
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_url_check_results_dialog.dart';
-import 'package:tts_mod_vault/src/mods/components/download_validation_dialog.dart';
+import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart';
 
 // A bulk action can collapse the multi-selection and dispose its launch button.
 // Capture the surviving navigator before awaiting the result.

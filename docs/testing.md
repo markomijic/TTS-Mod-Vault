@@ -30,6 +30,27 @@ failure with its stack. Recheck the full suite after the fix.
 | Asset removal or Workshop replacement | [Deletion](../test/assets/delete_assets_test.dart), [Workshop](../test/workshop/workshop_test.dart) | Missing ownership, shared files, collisions and failed replacement |
 | Desktop UI and previews | [Pickers](../test/shared/desktop_picker_test.dart), [covers](../test/shared/grid_cover_test.dart), [PDF](../test/assets/pdf_thumbnail_test.dart) | Dismissal, decode sizing and corrupt input recovery |
 
+## Backup creation regression checklist
+
+The [restore round trips](../test/backups/restore_test.dart) exercise small
+archives. Use disposable fixtures for these additional checks when changing
+the [creation pipeline](architecture.md).
+
+- Compare valid indexed paths with stale, newly downloaded and missing files.
+  Include Steam aliases, prefix collisions, duplicate extensions, links and
+  partial downloads. Distinguish a valid cached hit from an ambiguous rescan.
+  Check warnings, deduplication and the asset-only count, including zero assets.
+- Exercise 1, 96, 97 and 193 small files, the 256 MiB boundary and a single
+  oversized file. Verify order, progress and the final batch. Reopen the ZIP
+  independently and compare names, STORE method, sizes, CRCs and payload hashes
+  against the sources. Restore both new and legacy Deflate fixtures. Check
+  asset bundle directory casing on a case-sensitive filesystem.
+- Start with a known backup. Remove or resize a scheduled source, change its
+  modification time or inject a write or close failure. Before replacement,
+  require the old target to remain byte-identical with no catalog update or
+  asset deletion. Check staging cleanup and a successful retry. Separately
+  probe same-size edits with preserved timestamps and failures after rename.
+
 ## Write one regression at a time
 
 1. Drive the interface its caller uses. Show a failure for the intended

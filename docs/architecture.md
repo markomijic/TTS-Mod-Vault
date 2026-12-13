@@ -61,13 +61,30 @@ removes the override. Check migrations against both old and current data.
 
 ### Create and match a backup
 
-[Backup creation](../lib/src/backups/backup.dart) resolves a destination and
-runs [source lookup](../lib/src/backups/creation/backup_lookup.dart) and the
-[writer](../lib/src/backups/creation/backup_writer.dart) off the UI isolate.
-Lookup validates indexed paths and scans affected folders for stale or missing
-paths. The writer batches checksums, streams files and sends progress. It closes
-the staged ZIP before renaming it over the target. Publish the catalog entry
-after success. Check warnings for missing or ambiguous assets even on success.
+[Backup creation](../lib/src/backups/backup.dart) resolves a destination,
+then runs lookup and writing in separate isolates.
+
+1. [Lookup](../lib/src/backups/creation/backup_lookup.dart) accepts an indexed
+   regular file in the configured type directory with an exact
+   [canonical stem](../lib/src/assets/asset_name.dart) match, including Steam aliases.
+   A valid hit bypasses sibling checks. On a stale or absent path, index that
+   directory once per type for this backup. Ignore links and `.tmp`, `.part`
+   and `.partial` files. A unique stem can recover a changed extension.
+   Skip and count missing or ambiguous references. Append the JSON and any
+   existing image after the deduplicated asset paths.
+2. The [writer](../lib/src/backups/creation/backup_writer.dart) builds
+   slash-separated names relative to the saves parent for sources inside
+   saves, otherwise the mods parent. It rejects paths outside the selected
+   parent. See [streaming ZIP creation](adr/0003-streaming-backups.md).
+   Progress counts files. The last update precedes ZIP finalization.
+3. Write `backup.partial` in a unique directory beside the target. Close the
+   ZIP central directory and handle before renaming over the previous backup.
+   Staging cleanup is best effort. A failure before rename leaves the old
+   backup in place. A later failure does not roll back the rename.
+4. Check for a nonempty regular file, update the catalog with the asset count
+   and report any skipped references. The [created outcome](../lib/src/backups/backup_state.dart)
+   carries only archived asset paths. Use those paths to restrict subsequent
+   cleanup. A cancelled or failed backup cannot authorize deletion.
 
 [Filename rules](../lib/src/backups/backup_filename.dart) distinguish Workshop
 items, saves and saved objects. For example, a nonnumeric Workshop stem `piece`
@@ -88,6 +105,8 @@ resolves targets before writes, supports Windows separators and custom save
 roots, handles conflicts and stages individual files beside their destinations.
 Cancellation during conflict resolution leaves files untouched. Primary JSON
 failure stops the import. Later asset failures can leave a partial restore.
+Restore reads the whole archive into memory and checks size and CRC before
+staging each file it writes. Measure restore memory separately from creation.
 Only successful writes belong in the index. Preserve the
 [ambiguity rule](adr/0002-backup-matches.md) when changing destination selection.
 

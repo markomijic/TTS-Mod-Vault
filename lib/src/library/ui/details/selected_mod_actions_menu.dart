@@ -3,7 +3,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'dart:ui' show ImageFilter;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
+import 'package:tts_mod_vault/src/library/ui/dialogs/update_urls_dialog.dart'
     show showUpdateUrlsDialog;
 import 'package:tts_mod_vault/src/downloads/ui/url_check_results_dialog.dart'
     show showUrlCheckResults;

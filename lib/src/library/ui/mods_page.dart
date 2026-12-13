@@ -3,18 +3,23 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncValueExtensions, ConsumerWidget, HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
-    show
-        ErrorMessage,
-        MessageProgressIndicator,
-        ModsSelector,
-        Search,
-        SelectedModView,
-        ModsView,
-        BulkActionsProgressBar,
-        SortButton,
-        BulkActionsMenu,
-        CustomTooltip;
+import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_actions_menu.dart'
+    show BulkActionsMenu;
+import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_actions_progress_bar.dart'
+    show BulkActionsProgressBar;
+import 'package:tts_mod_vault/src/library/ui/details/selected_mod_view.dart'
+    show SelectedModView;
+import 'package:tts_mod_vault/src/library/ui/mods_selector.dart'
+    show ModsSelector;
+import 'package:tts_mod_vault/src/library/ui/mods_view.dart' show ModsView;
+import 'package:tts_mod_vault/src/library/ui/search.dart' show Search;
+import 'package:tts_mod_vault/src/library/ui/sort_button.dart' show SortButton;
+import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
+    show CustomTooltip;
+import 'package:tts_mod_vault/src/shared/widgets/error_message.dart'
+    show ErrorMessage;
+import 'package:tts_mod_vault/src/shared/widgets/message_progress_indicator.dart'
+    show MessageProgressIndicator;
 import 'package:tts_mod_vault/src/library/ui/filter_button.dart'
     show FilterButton;
 import 'package:tts_mod_vault/src/library/library_providers.dart'

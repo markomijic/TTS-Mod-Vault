@@ -2,12 +2,18 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart' show PackageInfo;
-import 'package:tts_mod_vault/src/app/help/changelog.dart' show showChangelogDialog;
-import 'package:tts_mod_vault/src/app/help/links.dart' show kofiUrl, nexusModsDownloadPageUrl, steamDiscussionUrl;
-import 'package:tts_mod_vault/src/app/updates/release_check.dart' show checkForUpdatesOnGitHub;
-import 'package:tts_mod_vault/src/app/updates/update_dialog.dart' show showDownloadLatestVersionDialog;
-import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart' show openUrl;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart' show showSnackBar;
+import 'package:tts_mod_vault/src/app/help/changelog.dart'
+    show showChangelogDialog;
+import 'package:tts_mod_vault/src/app/help/links.dart'
+    show kofiUrl, nexusModsDownloadPageUrl, steamDiscussionUrl;
+import 'package:tts_mod_vault/src/app/updates/release_check.dart'
+    show checkForUpdatesOnGitHub;
+import 'package:tts_mod_vault/src/app/updates/update_dialog.dart'
+    show showDownloadLatestVersionDialog;
+import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
+    show openUrl;
+import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
+    show showSnackBar;
 
 Future<void> showHelpDialog(BuildContext context) async {
   final packageInfo = await PackageInfo.fromPlatform();

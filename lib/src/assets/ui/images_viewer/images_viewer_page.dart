@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
-    show ImagesViewerGridCard, CustomTooltip;
+import 'package:tts_mod_vault/src/assets/ui/images_viewer/images_viewer_grid_card.dart'
+    show ImagesViewerGridCard;
+import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
+    show CustomTooltip;
 import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'

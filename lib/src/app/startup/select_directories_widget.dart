@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncLoading, HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
+import 'package:tts_mod_vault/src/shared/widgets/message_progress_indicator.dart'
     show MessageProgressIndicator;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show loadingMessageProvider, modsProvider;

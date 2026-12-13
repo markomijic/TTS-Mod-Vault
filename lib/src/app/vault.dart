@@ -4,14 +4,16 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
 import 'package:tts_mod_vault/src/backups/ui/backups_page.dart'
     show BackupsPage;
-import 'package:tts_mod_vault/src/mods/components/components.dart' show Sidebar;
+import 'package:tts_mod_vault/src/app/sidebar.dart' show Sidebar;
 import 'package:tts_mod_vault/src/library/ui/mods_page.dart' show ModsPage;
 import 'package:tts_mod_vault/src/app/app_providers.dart'
     show selectedPageProvider, AppPage;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show importBackupProvider;
-import 'package:tts_mod_vault/src/mods/hooks/hooks.dart'
-    show useCleanupSnackbar, useBackupSnackbar;
+import 'package:tts_mod_vault/src/assets/ui/use_cleanup_snackbar.dart'
+    show useCleanupSnackbar;
+import 'package:tts_mod_vault/src/backups/ui/use_backup_snackbar.dart'
+    show useBackupSnackbar;
 
 class Vault extends HookConsumerWidget {
   const Vault({super.key});

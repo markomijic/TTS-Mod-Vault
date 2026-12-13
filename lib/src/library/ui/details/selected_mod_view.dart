@@ -8,15 +8,19 @@ import 'package:flutter_hooks/flutter_hooks.dart'
         useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
-    show
-        SelectedModActionButtons,
-        AssetsUrl,
-        HelpTooltip,
-        CustomTooltip,
-        MultiSelectView,
-        PdfThumbnail,
-        showDownloadValidationResultsDialog;
+import 'package:tts_mod_vault/src/assets/ui/assets_tooltip.dart'
+    show HelpTooltip;
+import 'package:tts_mod_vault/src/assets/ui/assets_url.dart' show AssetsUrl;
+import 'package:tts_mod_vault/src/assets/ui/pdf_thumbnail.dart'
+    show PdfThumbnail;
+import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
+    show showDownloadValidationResultsDialog;
+import 'package:tts_mod_vault/src/library/ui/details/selected_mod_action_buttons.dart'
+    show SelectedModActionButtons;
+import 'package:tts_mod_vault/src/library/ui/multi_select_view.dart'
+    show MultiSelectView;
+import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
+    show CustomTooltip;
 import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'

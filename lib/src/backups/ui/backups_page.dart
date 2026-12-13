@@ -4,9 +4,15 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef, HookConsumerWidget;
 import 'package:tts_mod_vault/src/backups/ui/backups_view.dart'
     show BackupsView;
-import 'package:tts_mod_vault/src/backups/components/components.dart'
-    show BackupSortButton, BackupFilterButton;
-import 'package:tts_mod_vault/src/mods/components/components.dart';
+import 'package:tts_mod_vault/src/backups/ui/backup_filter_button.dart'
+    show BackupFilterButton;
+import 'package:tts_mod_vault/src/backups/ui/backup_sort_button.dart'
+    show BackupSortButton;
+import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_actions_progress_bar.dart'
+    show BulkActionsProgressBar;
+import 'package:tts_mod_vault/src/library/ui/search.dart' show Search;
+import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
+    show CustomTooltip;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupsSearchQueryProvider, filteredBackupsProvider;
 

@@ -5,8 +5,10 @@ import 'package:flutter_hooks/flutter_hooks.dart' show useEffect, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncData, HookConsumerWidget, WidgetRef;
 import 'package:package_info_plus/package_info_plus.dart' show PackageInfo;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
-    show ErrorMessage, MessageProgressIndicator;
+import 'package:tts_mod_vault/src/shared/widgets/error_message.dart'
+    show ErrorMessage;
+import 'package:tts_mod_vault/src/shared/widgets/message_progress_indicator.dart'
+    show MessageProgressIndicator;
 import 'package:tts_mod_vault/src/app/startup/select_directories_widget.dart'
     show SelectDirectoriesWidget;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'

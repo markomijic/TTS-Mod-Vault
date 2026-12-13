@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'dart:ui' show ImageFilter;
-import 'package:tts_mod_vault/src/shared/platform/clipboard.dart' show copyToClipboard;
+import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
+    show copyToClipboard;
 
 void showDownloadResultsDialog(BuildContext context, String resultMessage) {
   showDialog(

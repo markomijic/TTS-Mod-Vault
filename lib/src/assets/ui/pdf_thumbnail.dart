@@ -14,7 +14,8 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
 import 'package:tts_mod_vault/src/assets/previews/pdf_thumbnail_renderer.dart'
     show renderPdfFirstPage;
 import 'package:tts_mod_vault/src/shared/platform/files.dart' show openFile;
-import 'package:tts_mod_vault/src/assets/asset_name.dart' show getFileNameFromURL;
+import 'package:tts_mod_vault/src/assets/asset_name.dart'
+    show getFileNameFromURL;
 
 /// Renders the first page of a downloaded PDF as a thumbnail.
 ///

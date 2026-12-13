@@ -2,15 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
-    show
-        confirmBackupAfterCancellation,
-        DownloadProgressBar,
-        UrlCheckProgressBar,
-        BackupProgressBar,
-        SelectedModActionsMenu,
-        SingleModBackupDialog,
-        showDownloadValidationResultsDialog;
+import 'package:tts_mod_vault/src/backups/ui/backup_progress_bar.dart'
+    show BackupProgressBar;
+import 'package:tts_mod_vault/src/backups/ui/dialogs/single_mod_backup_dialog.dart'
+    show SingleModBackupDialog;
+import 'package:tts_mod_vault/src/downloads/ui/download_progress_bar.dart'
+    show DownloadProgressBar;
+import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
+    show confirmBackupAfterCancellation, showDownloadValidationResultsDialog;
+import 'package:tts_mod_vault/src/downloads/ui/url_check_progress_bar.dart'
+    show UrlCheckProgressBar;
+import 'package:tts_mod_vault/src/library/ui/details/selected_mod_actions_menu.dart'
+    show SelectedModActionsMenu;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;

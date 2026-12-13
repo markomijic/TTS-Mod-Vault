@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
+import 'package:tts_mod_vault/src/library/ui/grid/mods_grid_card.dart'
     show ModsGridCard;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 

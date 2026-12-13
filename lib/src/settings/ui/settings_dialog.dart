@@ -8,8 +8,12 @@ import 'package:flutter_hooks/flutter_hooks.dart'
     show HookWidget, useFocusNode, useState, useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
-    show CustomTooltip, showDomainReachabilityResultsDialog;
+import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
+    show showDomainReachabilityResultsDialog;
+import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
+    show CustomTooltip;
+import 'package:tts_mod_vault/src/settings/ui/section_header.dart'
+    show SectionHeader;
 import 'package:tts_mod_vault/src/settings/ui/editable_list.dart'
     show EditableStringList;
 import 'package:tts_mod_vault/src/settings/directories/directories.dart'
@@ -321,22 +325,6 @@ class SettingsDialog extends HookConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class SectionHeader extends StatelessWidget {
-  final String title;
-  const SectionHeader({super.key, required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Text(
-        title,
-        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
       ),
     );
   }

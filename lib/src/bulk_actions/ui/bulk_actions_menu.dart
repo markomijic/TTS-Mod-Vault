@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
+import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
 
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
@@ -16,8 +16,12 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
         sortAndFilterProvider,
         modsProvider,
         filteredModsProvider;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
-    show BulkBackupDialog, BulkDeleteDialog, showUpdateUrlsDialog;
+import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_backup_dialog.dart'
+    show BulkBackupDialog;
+import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_delete_dialog.dart'
+    show BulkDeleteDialog;
+import 'package:tts_mod_vault/src/library/ui/dialogs/update_urls_dialog.dart'
+    show showUpdateUrlsDialog;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show showConfirmDialog, showConfirmDialogWithCheckbox;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'

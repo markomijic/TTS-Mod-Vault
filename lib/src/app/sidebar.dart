@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useRef, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/mods/components/components.dart'
-    show DownloadModsDialog, ImportJsonDialog;
+import 'package:tts_mod_vault/src/backups/ui/dialogs/import_json_dialog.dart'
+    show ImportJsonDialog;
+import 'package:tts_mod_vault/src/workshop/ui/download_mod_by_id_dialog.dart'
+    show DownloadModsDialog;
 import 'package:tts_mod_vault/src/settings/ui/settings_dialog.dart'
     show SettingsDialog;
 import 'package:tts_mod_vault/src/app/app_providers.dart'

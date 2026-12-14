@@ -24,3 +24,7 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
+
+# Keep the prerelease suffix but omit the build number from the title.
+string(REGEX REPLACE "[+].*$" "" APP_VERSION "${FLUTTER_VERSION}")
+target_compile_definitions(${BINARY_NAME} PRIVATE APP_VERSION="${APP_VERSION}")

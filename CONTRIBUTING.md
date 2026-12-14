@@ -50,10 +50,10 @@ On Windows keep the entire release bundle including DLLs and `data/` with
 `tts_mod_vault.exe`. The [runner configuration](windows/CMakeLists.txt)
 installs plugin libraries and Dart native assets separately. Use a fresh
 release directory for distribution. Incremental builds can retain obsolete
-DLLs such as `window_manager_plugin.dll` after a plugin migration.
+DLLs after a plugin migration.
 For x64 builds compare the bundle with `build/windows/x64/install_manifest.txt`.
-The 3.50 migration produced `cnativeapi.dll`, `hive_ce_zlib.dll`, `pdfium.dll`
-and `pdfrx_pdfium_gate.dll` alongside Flutter and plugin libraries.
+Check for `hive_ce_zlib.dll`, `pdfium.dll` and `pdfrx_pdfium_gate.dll`
+alongside Flutter and plugin libraries.
 For distribution follow the [AppImage](packaging/appimage/README.md) or
 [DMG](packaging/macos/README.md) guide on the appropriate host. Run the
 [desktop release checks](docs/testing.md#dependency-upgrade-checks) outside

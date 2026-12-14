@@ -48,9 +48,9 @@
   Use the [desktop adapter](../lib/src/shared/platform/desktop_picker.dart)
   instead of the old `FilePicker.platform` and `FilePickerResult` APIs.
   It keeps single-file cancellation distinct from an empty multi-selection.
-- **Windowing.** `window_manager` 0.7.2 requires Flutter 3.50 and Dart 3.14.
-  Its native API replaced the 0.5 singleton and screen retriever plugins.
-  Keep the [startup sequence](architecture.md) when changing backends.
+- **Windowing.** Keep the [native startup sequence](architecture.md) when
+  refreshing Flutter runner templates. Verify the title, resizing and
+  first frame in a release build on each desktop platform.
   Review tracked registrants and generated CMake lists after Flutter regenerates
   them. A removed registration can reflect a move to native assets. Verify
   the bundle and fix plugin configuration at the source.

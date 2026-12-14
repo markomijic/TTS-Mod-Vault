@@ -1,12 +1,9 @@
 import 'dart:io' show File, Platform;
 
-import 'package:flutter/services.dart' show appBuildName;
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart' show Hive, HiveX;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show ProviderScope;
 import 'package:pdfrx_engine/pdfrx_engine.dart' show Pdfrx, pdfrxInitialize;
-import 'package:window_manager/window_manager.dart'
-    show SizeToNative, WindowManager;
 import 'package:tts_mod_vault/src/app/app.dart' show App;
 
 void main() async {
@@ -15,28 +12,7 @@ void main() async {
   _configurePdfiumModulePath();
   await pdfrxInitialize();
 
-  // On Windows the runner shows the hidden host on the first frame.
-  // Retry once it is visible if there is no active window at startup.
-  if (!_configureWindow()) {
-    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) {
-      _configureWindow();
-    });
-  }
   runApp(ProviderScope(child: App()));
-}
-
-bool _configureWindow() {
-  final window = WindowManager.instance.getCurrent();
-  if (window == null) return false;
-  window
-    ..minimumSize = const Size(854, 480).toNative()
-    ..title = appBuildName == null
-        ? 'TTS Mod Vault'
-        : 'TTS Mod Vault $appBuildName'
-    ..center()
-    ..show()
-    ..focus();
-  return true;
 }
 
 /// Points pdfrx at the pdfium dynamic library bundled with the app.

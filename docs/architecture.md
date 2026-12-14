@@ -7,19 +7,19 @@ the current implementation. Paths in the diagram are logical operations.
 ## Startup and library loading
 
 [main.dart](../lib/main.dart) initializes Flutter, Hive and [PDFium](adr/0004-pdfium-loading.md)
-before running the app inside a Riverpod `ProviderScope`. It asks
-`WindowManager.instance.getCurrent()` for the native window, sets a minimum
-size of 854 × 480 and adds `appBuildName` to the title when available.
-It then centers, shows and focuses the window. If the lookup returns null,
-it retries once after the first rasterized frame. Waiting for the window
-before calling `runApp` could stall startup because the [Windows runner](../windows/runner/flutter_window.cpp)
-shows its host in the first-frame callback.
+before running the app inside a Riverpod `ProviderScope`. The
+[Windows](../windows/runner/win32_window.cpp), [Linux](../linux/runner/my_application.cc)
+and [macOS](../macos/Runner/MainFlutterWindow.swift) runners set the versioned
+title and request a maximized or zoomed window. Each platform determines
+its own minimum window size. Windows creates the hidden host maximized
+so Flutter renders at the
+initial display size. The [first-frame callback](../windows/runner/flutter_window.cpp)
+shows it maximized. If the launcher overrides the first show request with
+a normal window, the runner maximizes it immediately. Hidden and minimized
+launches retain their requested state.
 
-The [splash page](../lib/src/app/startup/splash_page.dart) separately waits
-100 ms after the frame before maximizing an eligible, unmaximized window.
-This Windows release workaround currently runs on all hosts. Verify cold
-release launches before removing either timing safeguard. Splash initializes
-storage, backup counts, preferences and directories in that order. It checks paths
+After the first frame the [splash page](../lib/src/app/startup/splash_page.dart)
+initializes storage, backup counts, preferences and directories in that order. It checks paths
 and starts the library, navigating to the Vault on successful load.
 Reading `modsProvider` alone builds an empty state. The explicit
 [loadModsData](../lib/src/library/library.dart) command performs the scan.

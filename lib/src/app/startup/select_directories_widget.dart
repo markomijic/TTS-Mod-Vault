@@ -44,8 +44,8 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
       return MessageProgressIndicator(message: loadingMessage);
     }
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+    final form = Column(
+      mainAxisSize: MainAxisSize.min,
       spacing: 16,
       children: [
         Text(
@@ -65,9 +65,11 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                 separateSavesDir.value = value ?? false;
               },
             ),
-            Text(
-              'I have separate Mods and Saves folders',
-              style: TextStyle(fontSize: 18),
+            Flexible(
+              child: Text(
+                'I have separate Mods and Saves folders',
+                style: TextStyle(fontSize: 18),
+              ),
             ),
           ],
         ),
@@ -81,9 +83,10 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
             'Saves folder path: ${directories.savesDir}',
             style: TextStyle(fontSize: 18),
           ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
           spacing: 8,
+          runSpacing: 8,
           children: [
             if (!separateSavesDir.value)
               ElevatedButton(
@@ -203,6 +206,11 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
           ),
         ),
       ],
+    );
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: form,
     );
   }
 }

@@ -49,7 +49,20 @@ verify native dialogs or library loading in a packaged release.
   async error and stack before diagnosing an empty list. Exercise cancellation
   during a transfer and disposal while saving the default backup folder.
 - **Desktop integration.** Cold-launch the packaged app outside the IDE.
-  Restore from maximized, resize to the minimum and check focus. The
+  On Windows verify the release opens maximized and paints the directory
+  picker or library without touching the window. Repeat from the release
+  directory with `Start-Process .\tts_mod_vault.exe -WindowStyle Normal`
+  to check the launcher override. Restore and verify the
+  window is centered in the primary monitor's work area, excluding the
+  taskbar. On each desktop platform, resize the restored window below
+  854 × 480. In the directory picker, switch between shared and separate
+  folders and scroll to reach every button. The [directory picker tests](../test/app/select_directories_widget_test.dart)
+  check button reachability at 280 × 180. The splash page test selects a
+  missing Saves folder through a fake picker, checks that Load becomes
+  enabled, and verifies both long paths render through their final characters.
+  It checks centering after resizing back to 1280 × 900, then shrinks the
+  window and scrolls to Load to verify navigation. Maximize or zoom again
+  and check focus and rendering. The
   [picker tests](../test/shared/desktop_picker_test.dart) fake folder selection.
   In native dialogs check initial folder, parent locking on Windows and Linux,
   cancellation, JSON and optional PNG selection, and multiple `.ttsmod` files.

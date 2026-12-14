@@ -1,5 +1,6 @@
 #include "win32_window.h"
 
+#include <algorithm>
 #include <dwmapi.h>
 #include <flutter_windows.h>
 
@@ -120,24 +121,34 @@ Win32Window::~Win32Window() {
   Destroy();
 }
 
-bool Win32Window::Create(const std::wstring& title,
-                         const Point& origin,
-                         const Size& size) {
+bool Win32Window::Create(const std::wstring& title, const Size& size) {
   Destroy();
 
   const wchar_t* window_class =
       WindowClassRegistrar::GetInstance()->GetWindowClass();
 
-  const POINT target_point = {static_cast<LONG>(origin.x),
-                              static_cast<LONG>(origin.y)};
-  HMONITOR monitor = MonitorFromPoint(target_point, MONITOR_DEFAULTTONEAREST);
-  UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
-  double scale_factor = dpi / 96.0;
+  const HMONITOR monitor = MonitorFromPoint(POINT{}, MONITOR_DEFAULTTOPRIMARY);
+  const double scale = FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
+  int width = Scale(size.width, scale);
+  int height = Scale(size.height, scale);
+  int x = CW_USEDEFAULT;
+  int y = CW_USEDEFAULT;
+  MONITORINFO info = {};
+  info.cbSize = sizeof(info);
+  if (GetMonitorInfo(monitor, &info)) {
+    const RECT& work = info.rcWork;
+    const int available_width = work.right - work.left;
+    const int available_height = work.bottom - work.top;
+    width = std::min(width, available_width);
+    height = std::min(height, available_height);
+    x = work.left + (available_width - width) / 2;
+    y = work.top + (available_height - height) / 2;
+  }
 
+  // Size the hidden host before Flutter creates its first render surface.
   HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      Scale(size.width, scale_factor), Scale(size.height, scale_factor),
+      window_class, title.c_str(), WS_OVERLAPPEDWINDOW | WS_MAXIMIZE,
+      x, y, width, height,
       nullptr, nullptr, GetModuleHandle(nullptr), this);
 
   if (!window) {
@@ -149,8 +160,14 @@ bool Win32Window::Create(const std::wstring& title,
   return OnCreate();
 }
 
-bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+void Win32Window::Show() {
+  ShowWindow(window_handle_, SW_SHOWMAXIMIZED);
+  // A launcher's STARTUPINFO can override the first ShowWindow call.
+  // Correct a normal launch while respecting minimized or hidden starts.
+  if (IsWindowVisible(window_handle_) && !IsIconic(window_handle_) &&
+      !IsZoomed(window_handle_)) {
+    ShowWindow(window_handle_, SW_SHOWMAXIMIZED);
+  }
 }
 
 // static

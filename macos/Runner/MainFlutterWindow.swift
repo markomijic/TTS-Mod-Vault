@@ -11,5 +11,14 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()
+
+    title = "TTS Mod Vault"
+    if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+      title += " \(version)"
+    }
+    center()
+    if !isZoomed {
+      zoom(nil)
+    }
   }
 }

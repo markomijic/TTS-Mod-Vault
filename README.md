@@ -20,7 +20,7 @@ TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://
 ### Backup, Download & Update
 
 - **Download** – Download all assets to the local cache used by Tabletop Simulator
-- **Backup** – Create .ttsmod files and verify their contents before replacing an existing backup
+- **Backup** – Verify each new .ttsmod archive before replacing an existing backup. Check warnings for missing or ambiguous assets that were skipped.
 - **Backups tab** – Browse and manage all your backup files
 - **Import Backups** – Import .ttsmod files created by TTS Mod Vault or TTS Mod Backup
 - **JSON Import** – Import mod JSON files directly
@@ -32,6 +32,8 @@ TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://
 
 - Download, backup, update mods, delete assets, update URLs
 - **Multi-select** – Select multiple mods for bulk actions
+
+If you enable asset deletion after a bulk backup, the deletion policy also applies to entries skipped because a backup already exists. The Vault does not recheck those older archives before deleting files. Leave deletion off to keep local assets.
 
 ### URL Management
 
@@ -75,11 +77,11 @@ Download the latest `.zip` from [GitHub Releases](https://github.com/markomijic/
 
 ### Linux
 
-Download the latest `.zip` from [GitHub Releases](https://github.com/markomijic/TTS-Mod-Vault/releases), extract it, and run the executable.
+Download the Linux package from [GitHub Releases](https://github.com/markomijic/TTS-Mod-Vault/releases). Extract the ZIP if provided. For an AppImage, mark it executable and run it. For a folder containing the executable, keep `data/` and `lib/` alongside it.
 
 ### macOS (Apple Silicon)
 
-Download the latest `.dmg` from [GitHub Releases](https://github.com/markomijic/TTS-Mod-Vault/releases), open it, and drag the application to your Applications folder.
+Download the macOS ZIP from [GitHub Releases](https://github.com/markomijic/TTS-Mod-Vault/releases), extract it, open the enclosed `.dmg`, and drag TTS Mod Vault to your Applications folder.
 
 #### "Apple could not verify… free of malware" / the app won't open
 

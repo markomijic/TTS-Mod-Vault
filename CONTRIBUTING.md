@@ -55,10 +55,9 @@ For x64 builds compare the bundle with `build/windows/x64/install_manifest.txt`.
 The 3.50 migration produced `cnativeapi.dll`, `hive_ce_zlib.dll`, `pdfium.dll`
 and `pdfrx_pdfium_gate.dll` alongside Flutter and plugin libraries.
 For distribution follow the [AppImage](packaging/appimage/README.md) or
-[DMG](packaging/macos/README.md) guide on the appropriate host. Smoke-test
-the packaged app outside the IDE. Confirm window controls, the version in
-the title, file pickers and PDF previews. Native libraries can behave differently
-after packaging, particularly PDFium on macOS.
+[DMG](packaging/macos/README.md) guide on the appropriate host. Run the
+[desktop release checks](docs/testing.md#dependency-upgrade-checks) outside
+the IDE, including [PDFium loading on macOS](docs/adr/0004-pdfium-loading.md).
 
 ## Make a change
 

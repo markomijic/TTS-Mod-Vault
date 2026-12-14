@@ -24,7 +24,7 @@ failure with its stack. Recheck the full suite after the fix.
 | --- | --- | --- |
 | Scan, filtering or identity | [Library identity](../test/library/library_identity_test.dart) | Equal stems, changed length with unchanged time, partial load and retry |
 | Preferences or migration | [Audio storage](../test/storage/storage_audio_test.dart), [audio behavior](../test/library/mod_audio_test.dart), [settings](../test/settings/settings_test.dart) | Restart, exclusion, reset to global, failed writes, selection and immediate refresh |
-| Archive creation or import | [Restore](../test/backups/restore_test.dart) | Round trip all entry kinds, newer local JSON, custom roots, conflicts, failed writes |
+| Archive creation or import | [Writer](../test/backups/backup_writer_test.dart), [restore](../test/backups/restore_test.dart) | Verify before replacement, round trip all entry kinds, conflicts, failed writes |
 | Catalog or matching | [Backup catalog](../test/backups/backup_catalog_test.dart) | Forced names, ties, rescans, rename collisions, fallback and ambiguous destinations |
 | Download or multi-entry operation | [Cancellation](../test/downloads/download_cancellation_test.dart), [bulk results](../test/bulk_actions/bulk_results_test.dart) | First probe, busy state, partial results and skipped later steps |
 | Asset removal or Workshop replacement | [Deletion](../test/assets/delete_assets_test.dart), [Workshop](../test/workshop/workshop_test.dart) | Missing ownership, shared files, collisions and failed replacement |
@@ -64,7 +64,10 @@ verify native dialogs or library loading in a packaged release.
   Check stable, prerelease and malformed tags with controlled responses.
   The [comparison](../lib/src/app/updates/release_check.dart) currently parses
   dot-separated integers. `2.2.0-dev` fails that parse. The catch returns
-  the same empty string as a successful check with no update.
+  the same empty string as a successful check with no update. Both the
+  [Help menu](../lib/src/app/help_menu.dart) and [Help dialog](../lib/src/app/help/help_dialog.dart)
+  then display “No new updates found”. Record the actual platform version
+  string and inspect the log before interpreting that message.
 
 ## Backup and restore regression checklist
 
@@ -90,6 +93,10 @@ the [creation pipeline](architecture.md).
   require the old target to remain byte-identical with no catalog update or
   asset deletion. Check staging cleanup and a successful retry. Separately
   probe same-size edits with preserved timestamps and failures after rename.
+- Exercise [post-backup deletion](../test/assets/delete_assets_test.dart) with
+  created, failed, cancelled and deliberately skipped outcomes. Include an
+  empty archived path set and an asset omitted from a successful archive.
+  Check both shared ownership and the user's selected deletion policy.
 - Simulate a source read error partway through a large PDF. Windows error 23
   (CRC) occurred during a source read in a real backup, before ZIP verification.
   Confirm the old backup survives, cleanup skips the source assets and a retry
@@ -128,5 +135,5 @@ a save, a saved object and a backup folder.
   status and backup view before and after reload.
 - Save and reset ignored folders and Saved Objects visibility. Check selection
   immediately. Clear Vault cache, restart and verify the audio override.
-- For native or plugin changes run the [packaged app checks](../CONTRIBUTING.md)
+- For native or plugin changes run the [desktop checks](#dependency-upgrade-checks)
   on each affected OS. Report separately what was automated, manual or untested.

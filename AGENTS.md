@@ -20,7 +20,11 @@ user work, shared assets and irreplaceable archives.
 | Where does this code belong? | [Feature map](docs/file-organization.md) |
 | What does this term mean? | [Glossary](GLOSSARY.md) |
 | Who owns state and when does it change? | [Architecture](docs/architecture.md) |
-| How do I set up, upgrade or build? | [Contributor guide](CONTRIBUTING.md) |
+| What do users see and install? | [README](README.md) |
+| How do I set up or build? | [Contributor guide](CONTRIBUTING.md) |
+| What must survive an SDK or plugin upgrade? | [Dependency upgrades](docs/dependency-upgrades.md) and [macOS PDFium decision](docs/adr/0004-pdfium-loading.md) |
+| How do I package a release? | [Linux AppImage](packaging/appimage/README.md) and [macOS DMG](packaging/macos/README.md) |
+| Why do backups use STORE and readback? | [Format decision and previous writer](docs/adr/0003-streaming-backups.md) and [current verification contract](docs/adr/0005-verified-backups.md) |
 | How do I verify a change safely? | [Testing](docs/testing.md) |
 | How do I compare performance? | [Measurement guide](docs/performance.md) |
 | Where is a symbol used? | [Graphify workflow](docs/graphify.md) and [code map](graphify-out/GRAPH_REPORT.md) |
@@ -31,7 +35,9 @@ user work, shared assets and irreplaceable archives.
   tests or benchmarks at a real TTS installation or live Hive stores.
 - Treat archive paths as untrusted. Preserve destination validation, conflict
   handling, staged writes and compatibility with older Windows archives.
-  Preserve the previous backup until its replacement closes successfully.
+  Keep the previous backup until the staged ZIP is closed and verified.
+  Distinguish skipped bulk backups from cancellation and failure before
+  changing [cleanup behavior](docs/architecture.md#create-and-match-a-backup).
 - Check every affected entry when assets are shared. Keep references separate
   from local availability. A failed or partial scan cannot prove orphanhood.
 - Preserve [entry identity and audio choices](docs/adr/0001-entry-preferences.md)

@@ -57,7 +57,9 @@
 - **Storage and archives.** The `hive_ce_flutter` 2.3.4 → 2.6.2 upgrade
   retained the existing box types. Exercise [Hive upgrades](testing.md) with
   older data. For `archive` changes verify the [deferred STORE entry contract](adr/0005-verified-backups.md)
-  and run the [writer regression checks](testing.md). Check the encoder version
+  and [writer and restore checks](testing.md#backup-and-restore-regression-checklist).
+  Check late CRC errors in streamed STORE and legacy Deflate payloads before
+  accepting a decoder upgrade. Check the encoder version
   when comparing [historical benchmarks](performance.md).
 - **Networking.** Controlled Dio cancellation tests cover the
   [download workflow](../lib/src/downloads/download.dart). Also check

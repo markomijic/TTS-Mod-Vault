@@ -12,8 +12,7 @@ before running the app inside a Riverpod `ProviderScope`. It asks
 size of 854 × 480 and adds `appBuildName` to the title when available.
 It then centers, shows and focuses the window. If the lookup returns null,
 it retries once after the first rasterized frame. Waiting for the window
-before calling `runApp` could
-stall startup because the [Windows runner](../windows/runner/flutter_window.cpp)
+before calling `runApp` could stall startup because the [Windows runner](../windows/runner/flutter_window.cpp)
 shows its host in the first-frame callback.
 
 The [splash page](../lib/src/app/startup/splash_page.dart) separately waits
@@ -83,7 +82,9 @@ then runs lookup and writing in separate isolates.
 2. The [writer](../lib/src/backups/creation/backup_writer.dart) builds
    slash-separated names relative to the saves parent for sources inside
    saves, otherwise the mods parent. It rejects paths outside the selected
-   parent. See [streaming ZIP creation](adr/0005-verified-backups.md).
+   parent. [ZIP STORE](adr/0003-streaming-backups.md) still applies.
+   [Deferred checksums and readback](adr/0005-verified-backups.md) replaced
+   the original parallel checksum pass.
    Stream each source once, checking its size and modification time before
    and after reading. Compute CRC-32 from the bytes written.
 3. Close the staged ZIP in its unique directory beside the target. Reset
@@ -94,8 +95,16 @@ then runs lookup and writing in separate isolates.
    backup in place. A later failure does not roll back the rename.
 4. Check for a nonempty regular file, update the catalog with the asset count
    and report any skipped references. The [created outcome](../lib/src/backups/backup_state.dart)
-   carries only archived asset paths. Use those paths to restrict subsequent
-   cleanup. A cancelled or failed backup cannot authorize deletion.
+   carries only archived asset paths. A JSON-only backup can succeed with
+   no assets. Verification checks only the files included in the archive.
+   Missing or ambiguous references still warrant a warning.
+
+[Post-backup cleanup](../lib/src/assets/deletion/delete_assets.dart) depends on
+the outcome. A created backup restricts deletion to archived paths. A failed
+or cancelled backup permits none. A [bulk action](../lib/src/bulk_actions/bulk_actions.dart)
+that deliberately skips an existing backup can still apply the chosen deletion
+policy without that path restriction. It does not reverify the existing archive.
+Preserve this distinction in [deletion tests](../test/assets/delete_assets_test.dart).
 
 [Filename rules](../lib/src/backups/backup_filename.dart) distinguish Workshop
 items, saves and saved objects. For example, a nonnumeric Workshop stem `piece`
@@ -118,8 +127,12 @@ Cancellation during conflict resolution leaves files untouched. Primary JSON
 failure stops the import. Later asset failures can leave a partial restore.
 One worker isolate keeps the ZIP open and streams entries to staging files.
 The decoder checks size and CRC during extraction, before each rename.
-Only conflict detection needs the complete local and archived JSON texts.
-Keep callbacks on the UI isolate and pass only entry metadata to the worker.
+When conflict handling is enabled and a local JSON exists, the worker reads
+both JSON texts. It asks for a decision only if both timestamps parse and
+the local one is newer. Keeping that JSON still allows asset restoration.
+The UI isolate handles callbacks. The worker receives paths, directories,
+compact library records and a reply channel. Progress counts entries as
+they begin, including skipped and failed entries. Inspect the result for failures.
 Only successful writes belong in the index. Preserve the
 [ambiguity rule](adr/0002-backup-matches.md) when changing destination selection.
 
@@ -153,12 +166,12 @@ Riverpod 3 uses `AsyncNotifierProvider` for [library state](../lib/src/library/l
 and `NotifierProvider` for [asset deletion](../lib/src/assets/asset_providers.dart).
 The migration retained 12 `StateNotifierProvider` and eight `StateProvider`
 declarations via `hooks_riverpod/legacy.dart` to preserve existing lifecycles.
-Convert these feature by feature with tests for initialization, disposal and
+If migrating a provider, test initialization, disposal and
 pending work. For example, the default backup folder command checks
 `ref.mounted` after saving and awaits the reload.
 
-Riverpod rejects a notifier reading its own provider. The original
-`setFolders` did that to call its own methods, turning a successful scan
+During the Riverpod 3 migration, `setFolders` read its own notifier through
+its provider. This self-dependency turned a successful scan
 into an error caught by `loadModsData`. The [filter notifier](../lib/src/library/filtering/sort_and_filter.dart)
 now collects all three folder sets locally and publishes them together.
 

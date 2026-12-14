@@ -1,4 +1,4 @@
-# Stream stored ZIP entries with precomputed checksums
+# Keep ZIP STORE for new backups
 
 [Verified streaming](0005-verified-backups.md) supersedes the two-pass
 checksum strategy below. The STORE decision still applies.

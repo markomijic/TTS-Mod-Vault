@@ -97,8 +97,11 @@ The [STORE writer](adr/0005-verified-backups.md) reads each source once and
 then rereads the staged ZIP with a reusable 1 MiB verification buffer.
 Metadata grows with entry count. Measure total process memory separately.
 
-The Windows Release harness used Vault 407e9d3, Flutter 3.50.3 and archive
-4.7.1 with the extracted Lands of Evershade fixture below. Source and output
+The Windows Release harness used `407e9d3` as its base with experimental
+writers, Flutter 3.50.3 and `archive` 4.7.1. Checking out that base alone
+gives the previous two-pass writer. The verified writer landed in `a2259e9`
+and streaming restore in `2b9ea3c`. The trials used the extracted Lands of
+Evershade fixture described below. Source and output
 shared a volume. Each comparison alternated five pairs of fresh processes,
 excluding one warm-up per build, pausing five seconds between launches and
 leaving the OS cache warm. Background activity was uncontrolled. Timing ran
@@ -114,6 +117,13 @@ archive SHA-256 hashes. Restore reproduced all 680 files. A separate trial
 with parallel buffers reduced the unverified median from 3.107 to 2.454 s
 but raised median peak RSS from 97.6 to 258.0 MiB. These experiments predate
 integration. Recheck on cold, external and network storage.
+
+An earlier, separate comparison measured 1.563 s median for the previous
+two-pass writer and 3.095 s for deferred STORE without verification. The
+slower path addressed a reproduced checksum mismatch after a source edit
+that preserved size and modification time. See the [integrity decision](adr/0005-verified-backups.md).
+The two trials have different controls. Use the paired rows above to isolate
+the cost of verification.
 
 ## Historical backup measurements, 12 December 2026
 

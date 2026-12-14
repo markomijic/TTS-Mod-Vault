@@ -1,11 +1,11 @@
 # Graph Report - TTS-Mod-Vault  (2026-12-14)
 
 ## Corpus Check
-- 193 files · ~70,495 words
+- 193 files · ~70,549 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2071 nodes · 3659 edges · 116 communities (102 shown, 14 thin omitted)
+- 2071 nodes · 3660 edges · 116 communities (102 shown, 14 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 14 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 

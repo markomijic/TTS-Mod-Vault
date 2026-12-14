@@ -38,7 +38,7 @@ void main() {
   late int metadataStatus;
   late int fileStatus;
   late bool timeout;
-  late bool withPreview;
+  List<int>? previewBytes;
 
   ResponseBody steam(RequestOptions req, List<int> body) {
     if (req.method == 'POST') {
@@ -65,11 +65,9 @@ void main() {
     }
     requests.add(req.uri.path);
     if (req.uri.path == '/preview') {
-      if (!withPreview) return ResponseBody.fromString('', 404);
-      return ResponseBody.fromBytes(
-        img.encodePng(img.Image(width: 4, height: 3)),
-        200,
-      );
+      final bytes = previewBytes;
+      if (bytes == null) return ResponseBody.fromString('', 404);
+      return ResponseBody.fromBytes(bytes, 200);
     }
     if (timeout) {
       throw DioException.receiveTimeout(
@@ -92,7 +90,7 @@ void main() {
     metadataStatus = 200;
     fileStatus = 200;
     timeout = false;
-    withPreview = false;
+    previewBytes = null;
     root = await Directory.systemTemp.createTemp('vault-workshop-');
     workshop = await Directory(p.join(root.path, 'Mods', 'Workshop'))
         .create(recursive: true);
@@ -213,7 +211,7 @@ void main() {
   test(
     'Workshop encodes the Steam form and downloads BSON and PNG bytes',
     () async {
-      withPreview = true;
+      previewBytes = img.encodePng(img.Image(width: 4, height: 3));
       final download = container.read(downloadProvider.notifier);
       expect(download.dio, same(dio));
       final result = await download.downloadModsByIds(
@@ -237,6 +235,48 @@ void main() {
       final png = await File(p.join(workshop.path, '3.png')).readAsBytes();
       final preview = img.decodePng(png)!;
       expect([preview.width, preview.height], [256, 256]);
+    },
+  );
+
+  test(
+    'preview keeps the center crop and leaves existing temp files alone',
+    () async {
+      final otherFile = File(p.join(workshop.path, '3_temp.png'));
+      await otherFile.writeAsString('unrelated');
+      final source = img.Image(width: 512, height: 256, numChannels: 4);
+      for (final pixel in source) {
+        pixel.setRgba(pixel.x ~/ 2, pixel.y, 90, 128);
+      }
+      previewBytes = img.encodePng(source);
+      await container
+          .read(downloadProvider.notifier)
+          .downloadModsByIds(modIds: ['3'], targetDirectory: workshop.path);
+
+      final file = File(p.join(workshop.path, '3.png'));
+      final preview = img.decodePng(await file.readAsBytes())!;
+      expect(preview.getPixel(0, 0).toList(), [64, 0, 90, 128]);
+      expect(preview.getPixel(254, 254).toList(), [191, 254, 90, 128]);
+      expect(await otherFile.readAsString(), 'unrelated');
+    },
+  );
+
+  test(
+    'corrupt preview preserves the existing PNG and still indexes the mod',
+    () async {
+      final file = File(p.join(workshop.path, '3.png'));
+      final previous = img.encodePng(img.Image(width: 2, height: 2));
+      await file.writeAsBytes(previous);
+      previewBytes = [1, 2, 3];
+      final result = await container
+          .read(downloadProvider.notifier)
+          .downloadModsByIds(modIds: ['3'], targetDirectory: workshop.path);
+      expect(result, contains('successfully'));
+      expect(requests, ['/3', '/preview']);
+      expect(await file.readAsBytes(), previous);
+      expect(
+        container.read(modsProvider.notifier).getAllMods().single.saveName,
+        'New 3',
+      );
     },
   );
 

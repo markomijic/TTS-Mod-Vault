@@ -152,6 +152,9 @@ use the returned entry and ask before backing up after cancellation, including
 any pending cleanup in the decision. [Bulk actions](../lib/src/bulk_actions/bulk_actions.dart)
 stop on cancellation. Keep in-flight probes and transfers accounted for until
 they finish. Workshop installation has its own [file replacement logic](../lib/src/workshop/workshop_install.dart).
+Workshop previews are optional. The downloader decodes the preview once,
+center-crops and resizes it in memory, then writes only the final 256 × 256
+PNG. A missing or undecodable preview still allows the mod to be indexed.
 
 For deletion, check [asset ownership](../lib/src/assets/deletion/asset_deletion.dart)
 and the [calling notifier](../lib/src/assets/deletion/delete_assets.dart).

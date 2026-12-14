@@ -1121,47 +1121,19 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         return;
       }
 
-      // Decode the image
       final originalImage = img.decodeImage(bytes);
       if (originalImage == null) {
         debugPrint('Failed to decode image');
         return;
       }
 
-      // First save the original at maximum quality
-      final tempPath = '$targetDirectory/${modId}_temp.png';
-      final tempFile = File(tempPath);
-      await tempFile.writeAsBytes(img.encodePng(originalImage, level: 0));
-
-      // Read back the uncompressed image
-      final uncompressedBytes = await tempFile.readAsBytes();
-      final uncompressedImage = img.decodeImage(uncompressedBytes);
-      if (uncompressedImage == null) {
-        debugPrint('Failed to decode uncompressed image');
-        return;
-      }
-
-      // Now resize from the uncompressed version
       final resizedImage = img.copyResizeCropSquare(
-        uncompressedImage,
+        originalImage,
         size: 256,
         interpolation: img.Interpolation.cubic,
       );
-
-      // Save the final resized image with minimal compression
-      final finalPath = '$targetDirectory/$modId.png';
-      final finalFile = File(finalPath);
-
-      await finalFile.writeAsBytes(
-        img.encodePng(
-          resizedImage,
-          level: 0, // Keep using no compression for best quality
-        ),
-      );
-
-      // Clean up temp file
-      await tempFile.delete();
-
+      final finalPath = p.join(targetDirectory, '$modId.png');
+      await File(finalPath).writeAsBytes(img.encodePng(resizedImage, level: 0));
       debugPrint('Image saved to: $finalPath');
     } catch (e) {
       debugPrint('Error processing image: $e');

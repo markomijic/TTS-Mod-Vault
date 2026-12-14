@@ -131,7 +131,10 @@ the [creation pipeline](architecture.md).
    cache when required. Follow the settings fixture linked above.
 3. Register teardown immediately. Release blocked requests, dispose providers,
    close Hive and remove only the fixture you created. Use controlled Dio
-   requests and completers for cancellation ordering. Avoid live services
+   requests and completers for cancellation ordering. For GitHub and Steam,
+   attach the [fixture adapter](../test/support/fixture_adapter.dart) to
+   the container's Dio client to exercise request encoding, status handling
+   and binary decoding without contacting a server. Avoid live services
    and sleeps that depend on machine speed.
 4. Check the returned outcome, persisted files and caller-visible state.
    For a failed operation, check preserved data, released busy flags and retry.

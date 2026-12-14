@@ -138,6 +138,13 @@ Only successful writes belong in the index. Preserve the
 
 ### Download, cancel and clean up
 
+The [Dio provider](../lib/src/shared/dio_provider.dart) shares one client
+across release checks, Workshop installation and asset downloads. Riverpod
+closes the client when the provider is disposed. The connection timeout is
+15 seconds. Release checks and Steam metadata use a 15-second receive
+timeout. BSON and preview transfers use 60 seconds. Asset cancellation
+and retries stay local to the download operation.
+
 [Downloads](../lib/src/downloads/download.dart) return a status and may return
 an updated entry and validation information. Check busy and cancelled outcomes
 before continuing. For [single actions](../lib/src/library/ui/details/selected_mod_action_buttons.dart),

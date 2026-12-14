@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/app/help/changelog.dart'
@@ -32,7 +33,9 @@ class HelpMenu extends ConsumerWidget {
           child:
               Text('Check for updates', style: TextStyle(color: Colors.black)),
           onPressed: () async {
-            final releaseTag = await checkForUpdatesOnGitHub();
+            final releaseTag = await checkForUpdatesOnGitHub(
+              dio: ref.read(dioProvider),
+            );
 
             if (!context.mounted) return;
             if (releaseTag.isNotEmpty) {

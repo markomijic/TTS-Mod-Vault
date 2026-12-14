@@ -16,7 +16,7 @@ feature can stay flat.
 | `settings/` | Preferences and directory configuration |
 | `logging/` | Log entries, filtering and display |
 | `storage/` | Local persistence and migrations |
-| `shared/` | Reused widgets, dialogs, formatting and desktop integration |
+| `shared/` | Reused widgets, dialogs, formatting, desktop integration and the shared Dio client |
 | `localization/` | Translation sources and generated localizations |
 
 ## Imports and ownership

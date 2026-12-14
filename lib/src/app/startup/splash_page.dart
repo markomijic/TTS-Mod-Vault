@@ -1,6 +1,7 @@
 import 'dart:io' show Directory;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
 import 'package:flutter_hooks/flutter_hooks.dart' show useEffect, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncData, HookConsumerWidget, WidgetRef;
@@ -54,7 +55,9 @@ class SplashPage extends HookConsumerWidget {
 
         // Check for updates on start
         if (ref.read(settingsProvider).checkForUpdatesOnStart) {
-          final releaseTag = await checkForUpdatesOnGitHub();
+          final releaseTag = await checkForUpdatesOnGitHub(
+            dio: ref.read(dioProvider),
+          );
 
           if (releaseTag.isNotEmpty && context.mounted) {
             await showDownloadLatestVersionDialog(context, releaseTag);

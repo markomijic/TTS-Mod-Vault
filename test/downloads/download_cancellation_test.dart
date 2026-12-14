@@ -38,7 +38,6 @@ void main() {
     final methods = <String>[];
     addTearDown(() async {
       if (!release.isCompleted) release.complete();
-      download.dio.close(force: true);
       container.dispose();
       await root.delete(recursive: true);
     });
@@ -90,7 +89,6 @@ void main() {
     final container = ProviderContainer();
     final download = container.read(downloadProvider.notifier);
     addTearDown(() async {
-      download.dio.close(force: true);
       container.dispose();
       await Hive.close();
       await root.delete(recursive: true);

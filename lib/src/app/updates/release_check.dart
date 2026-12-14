@@ -2,7 +2,7 @@ import 'dart:convert' show json;
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart' show appBuildName;
-import 'package:http/http.dart' as http;
+import 'package:dio/dio.dart' show Dio, Options;
 import 'package:pub_semver/pub_semver.dart' show Version;
 
 const currentVersion = appBuildName ?? 'unknown';
@@ -28,18 +28,18 @@ Version _releaseVersion(String text) {
 
 /// Returns the original GitHub tag so the download link matches it exactly.
 Future<String> checkForUpdatesOnGitHub({
+  required Dio dio,
   String installed = currentVersion,
 }) async {
   try {
     final current = _releaseVersion(installed);
-    final response = await http.get(
-      Uri.parse(
-        'https://api.github.com/repos/markomijic/TTS-Mod-Vault/releases/latest',
-      ),
+    final response = await dio.get<String>(
+      'https://api.github.com/repos/markomijic/TTS-Mod-Vault/releases/latest',
+      options: Options(receiveTimeout: const Duration(seconds: 15)),
     );
     if (response.statusCode != 200) return '';
 
-    final tag = json.decode(response.body)['tag_name'];
+    final tag = json.decode(response.data ?? '')['tag_name'];
     if (tag is String && _releaseVersion(versionFromTag(tag)) > current) {
       return tag;
     }

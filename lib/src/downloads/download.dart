@@ -1,20 +1,20 @@
 import 'dart:io' show File;
+import 'dart:typed_data' show Uint8List;
 
 import 'package:dio/dio.dart'
     show
-        BaseOptions,
         CancelToken,
         Dio,
         DioException,
         DioExceptionType,
         Options,
-        Response;
+        Response,
+        ResponseType;
 import 'package:tts_mod_vault/src/workshop/workshop_install.dart'
     show InstallResult, InstallStatus, installWorkshopItem;
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
-import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
     show DownloadModUpdatesResult, ModUpdateResult, ModUpdateStatus;
@@ -66,9 +66,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
   final Map<String, ({bool isReachable, DateTime checkedAt})>
       _domainReachabilityCache = {};
 
-  DownloadNotifier(this.ref)
-      : dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 15))),
-        super(const DownloadState());
+  DownloadNotifier(this.ref, this.dio) : super(const DownloadState());
 
   CancelToken? _activeDownload;
 
@@ -1084,6 +1082,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
     int? localEpoch,
   }) =>
       installWorkshopItem(
+        dio: dio,
         id: modId,
         directory: targetDirectory,
         localEpoch: localEpoch,
@@ -1103,24 +1102,27 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
 
   // MARK: DL Image
   Future<void> _downloadAndResizeImage({
-    required dynamic imageUrl,
+    required String imageUrl,
     required String modId,
     required String targetDirectory,
   }) async {
-    if (imageUrl is! String) {
-      return;
-    }
-
     try {
-      // Download the image
-      final response = await http.get(Uri.parse(imageUrl));
-      if (response.statusCode != 200) {
+      final response = await dio.get<Uint8List>(
+        imageUrl,
+        options: Options(
+          responseType: ResponseType.bytes,
+          receiveTimeout: const Duration(seconds: 60),
+          validateStatus: (_) => true,
+        ),
+      );
+      final bytes = response.data;
+      if (response.statusCode != 200 || bytes == null) {
         debugPrint('Failed to download image');
         return;
       }
 
       // Decode the image
-      final originalImage = img.decodeImage(response.bodyBytes);
+      final originalImage = img.decodeImage(bytes);
       if (originalImage == null) {
         debugPrint('Failed to decode image');
         return;

@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data' show Uint8List;
 
 import 'package:bson/bson.dart' show BsonBinary, BsonCodec;
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:http/http.dart' as http;
+import 'package:dio/dio.dart' show Dio, Headers, Options, ResponseType;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/workshop/workshop_file.dart';
 
@@ -22,6 +23,7 @@ final _detailsUrl = Uri.parse(
 
 /// A null local epoch means an explicit download or forced update.
 Future<InstallResult> installWorkshopItem({
+  required Dio dio,
   required String id,
   required String directory,
   int? localEpoch,
@@ -35,12 +37,19 @@ Future<InstallResult> installWorkshopItem({
       throw const FormatException('Invalid Workshop ID');
     }
     progress(0.25);
-    final response = await http
-        .post(_detailsUrl, body: {'itemcount': '1', 'publishedfileids[0]': id});
+    final response = await dio.postUri<String>(
+      _detailsUrl,
+      data: {'itemcount': '1', 'publishedfileids[0]': id},
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        receiveTimeout: const Duration(seconds: 15),
+        validateStatus: (_) => true,
+      ),
+    );
     if (response.statusCode != 200) {
       throw HttpException('Workshop returned HTTP ${response.statusCode}');
     }
-    final data = jsonDecode(response.body);
+    final data = jsonDecode(response.data ?? '');
     if (data
         case {'response': {'publishedfiledetails': [final Map details, ...]}}) {
       if (details['consumer_app_id'] != 286160 ||
@@ -62,7 +71,7 @@ Future<InstallResult> installWorkshopItem({
         throw const FormatException('Workshop file unavailable');
       }
       final content =
-          await _convert(fileUrl, epoch, details['title'] as String?);
+          await _convert(dio, fileUrl, epoch, details['title'] as String?);
       await replaceWorkshopJson(target, content);
       progress(0.75);
       if (details['preview_url'] case final String preview) {
@@ -89,13 +98,21 @@ Future<InstallResult> installWorkshopItem({
       error: 'JSON saved. Refresh the library to finish indexing.');
 }
 
-Future<String> _convert(String fileUrl, int timeUpdated, String? title) async {
-  final response = await http.get(Uri.parse(fileUrl));
-  if (response.statusCode != 200) {
+Future<String> _convert(
+    Dio dio, String fileUrl, int timeUpdated, String? title) async {
+  final response = await dio.get<Uint8List>(
+    fileUrl,
+    options: Options(
+      responseType: ResponseType.bytes,
+      receiveTimeout: const Duration(seconds: 60),
+      validateStatus: (_) => true,
+    ),
+  );
+  final bytes = response.data;
+  if (response.statusCode != 200 || bytes == null) {
     throw HttpException('Failed to download BSON from $fileUrl');
   }
-  final decodedData =
-      BsonCodec.deserialize(BsonBinary.from(response.bodyBytes));
+  final decodedData = BsonCodec.deserialize(BsonBinary.from(bytes));
   decodedData.removeWhere((key, value) => value is BsonBinary);
   if (decodedData.isEmpty) throw const FormatException('Empty Workshop data');
   if (title != null && title.isNotEmpty) decodedData['SaveName'] = title;

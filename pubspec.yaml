@@ -13,8 +13,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
 
   material_ui: ^1.13.0
   path: ^1.9.1
@@ -22,16 +20,14 @@ dependencies:
   flutter_hooks: ^0.21.4
   http: ^1.7.0
   dio: ^5.11.1
-  collection: ^1.19.1
   mime: ^2.1.0
   file_picker: ^13.6.1
   archive: ^4.7.1
   crypto: ^3.0.8
-  package_info_plus: ^10.2.2
+  pub_semver: ^2.2.1
   url_launcher: ^6.3.3
   intl: ^0.20.3
   hive_ce_flutter: ^2.6.2
-  open_filex: ^5.0.0
   image: ^4.13.1
   bson: ^5.0.8
   fixnum: ^1.1.1

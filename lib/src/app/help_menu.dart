@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
-import 'package:package_info_plus/package_info_plus.dart' show PackageInfo;
 import 'package:tts_mod_vault/src/app/help/changelog.dart'
     show showChangelogDialog;
 import 'package:tts_mod_vault/src/app/help/links.dart' show steamDiscussionUrl;
@@ -33,20 +32,13 @@ class HelpMenu extends ConsumerWidget {
           child:
               Text('Check for updates', style: TextStyle(color: Colors.black)),
           onPressed: () async {
-            final newTagVersion = await checkForUpdatesOnGitHub();
+            final releaseTag = await checkForUpdatesOnGitHub();
 
-            if (newTagVersion.isNotEmpty) {
-              final packageInfo = await PackageInfo.fromPlatform();
-              final currentVersion = packageInfo.version;
-
-              if (!context.mounted) return;
-
-              await showDownloadLatestVersionDialog(
-                  context, currentVersion, newTagVersion);
+            if (!context.mounted) return;
+            if (releaseTag.isNotEmpty) {
+              await showDownloadLatestVersionDialog(context, releaseTag);
             } else {
-              if (context.mounted) {
-                showSnackBar(context, 'No new updates found');
-              }
+              showSnackBar(context, 'No new updates found');
             }
           },
         ),

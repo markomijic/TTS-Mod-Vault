@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useEffect, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncData, HookConsumerWidget, WidgetRef;
-import 'package:package_info_plus/package_info_plus.dart' show PackageInfo;
 import 'package:tts_mod_vault/src/shared/widgets/error_message.dart'
     show ErrorMessage;
 import 'package:tts_mod_vault/src/shared/widgets/message_progress_indicator.dart'
@@ -55,16 +54,10 @@ class SplashPage extends HookConsumerWidget {
 
         // Check for updates on start
         if (ref.read(settingsProvider).checkForUpdatesOnStart) {
-          final newTagVersion = await checkForUpdatesOnGitHub();
+          final releaseTag = await checkForUpdatesOnGitHub();
 
-          if (newTagVersion.isNotEmpty) {
-            final packageInfo = await PackageInfo.fromPlatform();
-            final currentVersion = packageInfo.version;
-
-            if (context.mounted) {
-              await showDownloadLatestVersionDialog(
-                  context, currentVersion, newTagVersion);
-            }
+          if (releaseTag.isNotEmpty && context.mounted) {
+            await showDownloadLatestVersionDialog(context, releaseTag);
           }
         }
 

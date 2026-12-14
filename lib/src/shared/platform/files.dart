@@ -1,7 +1,7 @@
 import 'dart:io' show Directory, Platform, Process;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_filex/open_filex.dart' show OpenFilex;
+import 'package:url_launcher/url_launcher.dart' show LaunchMode, launchUrl;
 import 'package:path/path.dart' as p;
 
 String getFileNameFromPath(String path) {
@@ -29,7 +29,10 @@ Future<void> openFile(String filePath) async {
   final normalizedPath = p.normalize(filePath);
 
   try {
-    await OpenFilex.open(normalizedPath);
+    final uri = Uri.file(p.absolute(normalizedPath));
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      debugPrint('Could not open file: $normalizedPath');
+    }
   } catch (e) {
     debugPrint('openFile error: $e');
   }

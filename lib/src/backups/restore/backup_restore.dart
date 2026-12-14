@@ -4,7 +4,6 @@ import 'dart:isolate';
 
 import 'package:archive/archive_io.dart'
     show Archive, ArchiveFile, InputFileStream, OutputFileStream, ZipDecoder;
-import 'package:collection/collection.dart' show IterableExtension;
 import 'package:path/path.dart' as p;
 
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
@@ -86,7 +85,8 @@ _Entry _locate(ArchiveFile file, DirectoriesState dirs) {
   if (savedObject) relative[0] = 'Saved Objects';
   final asset = inMods && relative.length == 2
       ? AssetTypeEnum.values
-          .firstWhereOrNull((t) => t.label.toLowerCase() == folder)
+          .where((t) => t.label.toLowerCase() == folder)
+          .firstOrNull
       : null;
   if (asset != null) relative[0] = asset.label;
   final isJson =
@@ -297,7 +297,7 @@ Future<RestoreResult?> _restore(
     final currentTime = int.tryParse(localDate ?? '');
     if (oldTime != null && currentTime != null && currentTime > oldTime) {
       final existing =
-          library.firstWhereOrNull((m) => p.equals(m.jsonFilePath, json.path));
+          library.where((m) => p.equals(m.jsonFilePath, json.path)).firstOrNull;
       final choice = await _ask(
         events,
         JsonImportConflict(

@@ -40,11 +40,8 @@
   and `ProviderListenableSelect` for `select`. The app compiled with a
   self-dependency that failed at runtime. Run the folder reload and cancellation
   tests before accepting a migration.
-- **Windows plugin constraints.** Upgrade `file_picker` and `package_info_plus`
-  together across the `win32` 5 → 6 boundary. Picker 10.3.10 and package info
-  9.0.1 required 5.x. The upgraded picker delegates Windows calls to
-  `windows_file_picker` (2.2.0 requires `^6.3.0`), while package info 10.2.2
-  requires `^6.0.1`. Either old partner blocks the new pair.
+- **Windows file selection.** Check the `win32` constraint of
+  `windows_file_picker` when upgrading `file_picker`.
   Use the [desktop adapter](../lib/src/shared/platform/desktop_picker.dart)
   instead of the old `FilePicker.platform` and `FilePickerResult` APIs.
   It keeps single-file cancellation distinct from an empty multi-selection.

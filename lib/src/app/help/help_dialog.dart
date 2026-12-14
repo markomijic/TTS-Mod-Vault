@@ -1,13 +1,12 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:package_info_plus/package_info_plus.dart' show PackageInfo;
 import 'package:tts_mod_vault/src/app/help/changelog.dart'
     show showChangelogDialog;
 import 'package:tts_mod_vault/src/app/help/links.dart'
     show kofiUrl, nexusModsDownloadPageUrl, steamDiscussionUrl;
 import 'package:tts_mod_vault/src/app/updates/release_check.dart'
-    show checkForUpdatesOnGitHub;
+    show checkForUpdatesOnGitHub, currentVersion;
 import 'package:tts_mod_vault/src/app/updates/update_dialog.dart'
     show showDownloadLatestVersionDialog;
 import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
@@ -16,18 +15,14 @@ import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
 
 Future<void> showHelpDialog(BuildContext context) async {
-  final packageInfo = await PackageInfo.fromPlatform();
-
-  if (!context.mounted) return;
-
-  showDialog(
+  await showDialog<void>(
     context: context,
     builder: (BuildContext context) {
       return BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
         child: AlertDialog(
           title: Text(
-            'TTS Mod Vault v${packageInfo.version}',
+            'TTS Mod Vault v$currentVersion',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           content: SizedBox(
@@ -52,16 +47,12 @@ Future<void> showHelpDialog(BuildContext context) async {
                   icon: Icons.update,
                   title: 'Check for updates',
                   onTap: () async {
-                    final newTagVersion = await checkForUpdatesOnGitHub();
+                    final releaseTag = await checkForUpdatesOnGitHub();
 
-                    if (newTagVersion.isNotEmpty) {
+                    if (releaseTag.isNotEmpty) {
                       if (!context.mounted) return;
 
-                      await showDownloadLatestVersionDialog(
-                        context,
-                        packageInfo.version,
-                        newTagVersion,
-                      );
+                      await showDownloadLatestVersionDialog(context, releaseTag);
                     } else {
                       if (context.mounted) {
                         showSnackBar(context, 'No new updates found');

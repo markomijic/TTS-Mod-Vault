@@ -1,7 +1,6 @@
 import 'dart:io' show Directory, File;
 import 'dart:isolate' show Isolate;
 
-import 'package:collection/collection.dart' show IterableExtension;
 import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -814,9 +813,9 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     String jsonFilePath,
     AudioAssetVisibility visibility,
   ) async {
-    Mod? currentEntry() => getAllMods().firstWhereOrNull(
-      (entry) => entry.jsonFilePath == jsonFilePath,
-    );
+    Mod? currentEntry() => getAllMods()
+        .where((entry) => entry.jsonFilePath == jsonFilePath)
+        .firstOrNull;
 
     final entry = currentEntry();
     if (entry == null || entry.audioVisibility == visibility) return;

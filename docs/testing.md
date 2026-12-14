@@ -69,18 +69,19 @@ verify native dialogs or library loading in a packaged release.
   The [picker adapter](../lib/src/shared/platform/desktop_picker.dart) converts
   file URIs with `toFilePath()`, rejects other schemes and returns an empty
   list on multi-select cancellation. Try spaces, Unicode, `%` and `#`.
-  Check [opening a local file with open_filex](../lib/src/shared/platform/files.dart) and
+  Check [opening a local file via a file URI](../lib/src/shared/platform/files.dart) and
   [launching an external URL with url_launcher](../lib/src/shared/platform/url_launcher.dart)
-  separately. Preview a corrupt PDF followed by a valid one.
-- **Release versions.** Compare the window title with the version read by
-  `package_info_plus` in [Help](../lib/src/app/help/help_dialog.dart).
-  Check stable, prerelease and malformed tags with controlled responses.
-  The [comparison](../lib/src/app/updates/release_check.dart) currently parses
-  dot-separated integers. `2.2.0-dev` fails that parse. The catch returns
-  the same empty string as a successful check with no update. Both the
-  [Help menu](../lib/src/app/help_menu.dart) and [Help dialog](../lib/src/app/help/help_dialog.dart)
-  then display “No new updates found”. Record the actual platform version
-  string and inspect the log before interpreting that message.
+  separately. The [file URI test](../test/shared/open_file_test.dart) checks
+  escaping. Verify the default application opens the intended file on each
+  desktop. Preview a corrupt PDF followed by a valid one.
+- **Release versions.** Compare the window title with Flutter's `appBuildName`
+  in [Help](../lib/src/app/help/help_dialog.dart). The [release tests](../test/app/release_check_test.dart)
+  use controlled GitHub responses. Check that `2.2.0-dev` offers `v2.2.0`,
+  numeric prerelease identifiers sort numerically, and build metadata alone
+  never triggers an update. Reject leading zeros in numeric version and
+  prerelease components but allow them in build metadata such as `+001`.
+  The download link must preserve the original tag.
+  Malformed versions and failed requests still produce no update prompt.
 
 ## Backup and restore regression checklist
 

@@ -1,66 +1,50 @@
 import 'dart:convert' show json;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/services.dart' show appBuildName;
 import 'package:http/http.dart' as http;
-import 'package:package_info_plus/package_info_plus.dart' show PackageInfo;
+import 'package:pub_semver/pub_semver.dart' show Version;
 
-String getGitHubReleaseUrl(String newTagVersion) {
-  return "https://github.com/markomijic/TTS-Mod-Vault/releases/tag/v$newTagVersion";
+const currentVersion = appBuildName ?? 'unknown';
+
+String versionFromTag(String tag) =>
+    tag.startsWith('v') || tag.startsWith('V') ? tag.substring(1) : tag;
+
+String getGitHubReleaseUrl(String tag) =>
+    'https://github.com/markomijic/TTS-Mod-Vault/releases/tag/$tag';
+
+Version _releaseVersion(String text) {
+  final parsed = Version.parse(text);
+  // Validate the full tag first. Build metadata permits leading zeros and
+  // does not affect release precedence, unlike pub's build ordering.
+  final version = parsed.build.isEmpty
+      ? parsed
+      : Version.parse(text.split('+').first);
+  if (version.canonicalizedVersion != version.toString()) {
+    throw FormatException('Leading zero in numeric version component', text);
+  }
+  return version;
 }
 
-Future<String> checkForUpdatesOnGitHub() async {
+/// Returns the original GitHub tag so the download link matches it exactly.
+Future<String> checkForUpdatesOnGitHub({
+  String installed = currentVersion,
+}) async {
   try {
+    final current = _releaseVersion(installed);
     final response = await http.get(
       Uri.parse(
         'https://api.github.com/repos/markomijic/TTS-Mod-Vault/releases/latest',
       ),
     );
+    if (response.statusCode != 200) return '';
 
-    // For private repository
-    /* final response = await http.get(
-      Uri.parse(
-          'https://api.github.com/repos/markomijic/TTS-Mod-Vault/releases/latest'),
-      headers: {
-        'Authorization': 'Bearer TOKEN_HERE',
-        'Accept': 'application/vnd.github+json',
-      },
-    ); */
-
-    debugPrint("checkForUpdatesOnGitHub - code: ${response.statusCode}");
-
-    if (response.statusCode == 200) {
-      final release = json.decode(response.body);
-      final latestVersion = release['tag_name'].replaceAll('v', '');
-
-      final packageInfo = await PackageInfo.fromPlatform();
-      final currentVersion = packageInfo.version;
-
-      if (_checkIfLatestVersionIsNewer(currentVersion, latestVersion)) {
-        return latestVersion;
-      }
+    final tag = json.decode(response.body)['tag_name'];
+    if (tag is String && _releaseVersion(versionFromTag(tag)) > current) {
+      return tag;
     }
   } catch (e) {
-    debugPrint("checkForUpdatesOnGitHub - error: $e");
+    debugPrint('checkForUpdatesOnGitHub - error: $e');
   }
-
-  return "";
-}
-
-bool _checkIfLatestVersionIsNewer(String current, String latest) {
-  debugPrint(
-    "_checkIfLatestVersionIsNewer - current: $current, latest: $latest",
-  );
-
-  List<int> currentParts = current.split('.').map(int.parse).toList();
-  List<int> latestParts = latest.split('.').map(int.parse).toList();
-
-  debugPrint(
-    "_checkIfLatestVersionIsNewer - currentParts: $currentParts, latestParts: $latestParts",
-  );
-
-  for (int i = 0; i < 3; i++) {
-    if (latestParts[i] > currentParts[i]) return true;
-    if (latestParts[i] < currentParts[i]) return false;
-  }
-  return false;
+  return '';
 }

@@ -44,6 +44,11 @@ flowchart TD
 
 The [loader](../lib/src/library/loading/library_loader.dart) discovers paths,
 reads headers, binds legacy audio choices and reuses fresh URL records.
+Adaptive batching uses the byte size from the same file stat as the cache
+revision. It does not check the path again. A cached entry changed after that
+snapshot can remain visible until the next refresh. On a cache miss the
+worker still reads the definition and reports missing or truncated files.
+Empty definitions make the scan incomplete so cache pruning stays disabled.
 [Worker code](../lib/src/library/loading/library_isolates.dart) handles file
 processing. Inspect timestamps **and** file lengths when debugging stale URLs.
 A missing configured root is a load error. A partial scan can produce warnings

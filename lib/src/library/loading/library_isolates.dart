@@ -1,5 +1,5 @@
 import 'dart:convert' show LineSplitter, jsonEncode, utf8;
-import 'dart:io' show Directory, File, FileSystemException;
+import 'dart:io' show Directory, File, FileSystemEntityType, FileSystemException;
 
 import 'package:tts_mod_vault/src/workshop/workshop_file.dart'
     show recoverWorkshopJson;
@@ -538,8 +538,10 @@ Future<InitialMod?> _processSingleFileOptimized(
     final imageFilePath =
         await _getImageFilePathIsolate(jsonPath, jsonFileName);
     final jsonFileStat = await File(jsonPath).stat();
+    if (jsonFileStat.type != FileSystemEntityType.file) return null;
 
     return InitialMod(
+      sizeBytes: jsonFileStat.size,
       revision:
           '${jsonFileStat.modified.microsecondsSinceEpoch}:${jsonFileStat.size}:${dateTimeStamp ?? ''}',
       modType: modType,
@@ -740,44 +742,18 @@ Future<({List<String> paths, List<String> warnings})> getJsonFilesInDirectory({
       warnings:warnings);
 }
 
-/// Creates adaptive batches based on file sizes and complexity
-Future<List<List<InitialMod>>> createAdaptiveBatchesInIsolate(
-    List<InitialMod> mods) async {
+/// Use the same size snapshot as the cache revision, without reopening paths.
+List<List<InitialMod>> createAdaptiveBatchesInIsolate(List<InitialMod> mods) {
   const int targetBatchSizeBytes = 50 * 1024 * 1024; // 50MB per batch
   const int maxModsPerBatch = 100;
   const int minModsPerBatch = 5;
-  const int parallelStatChunkSize = 100; // Process 100 file stats at a time
-
-  // Get all file sizes in parallel chunks
-  final List<(InitialMod, int)> modsWithSizes = [];
-
-  for (int i = 0; i < mods.length; i += parallelStatChunkSize) {
-    final chunk = mods.skip(i).take(parallelStatChunkSize).toList();
-
-    // Process this chunk in parallel
-    final chunkResults = await Future.wait(
-      chunk.map((mod) async {
-        try {
-          final file = File(mod.jsonFilePath);
-          return (mod, await file.length());
-        } catch (e) {
-          debugPrint(
-              'createAdaptiveBatchesInIsolate - error getting file size for ${mod.jsonFilePath}: $e');
-          return (mod, 0);
-        }
-      }),
-    );
-
-    modsWithSizes.addAll(chunkResults);
-  }
-
-  // Now create batches using the sizes we collected
   List<List<InitialMod>> batches = [];
   List<InitialMod> currentBatch = [];
   int currentBatchSize = 0;
 
-  for (final (mod, fileSizeInBytes) in modsWithSizes) {
-    if (fileSizeInBytes == 0) continue; // Skip files we couldn't read
+  for (final mod in mods) {
+    final fileSizeInBytes = mod.sizeBytes;
+    if (fileSizeInBytes == 0) continue;
 
     final shouldCreateNewBatch = currentBatch.isNotEmpty &&
         (currentBatch.length >= maxModsPerBatch ||

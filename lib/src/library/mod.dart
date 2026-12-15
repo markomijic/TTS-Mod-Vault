@@ -153,6 +153,7 @@ typedef ModStorageUpdate = ({
 
 class InitialMod {
   final String revision;
+  final int sizeBytes;
 
   ModStorageUpdate cacheUpdate(Map<String, String> urls) =>
       (entryKey: entryKey, revision: revision, urls: urls);
@@ -171,6 +172,7 @@ class InitialMod {
 
   InitialMod({
     required this.revision,
+    required this.sizeBytes,
     required this.modType,
     required this.jsonFilePath,
     required this.jsonFileName,

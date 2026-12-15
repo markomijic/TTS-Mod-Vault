@@ -3,6 +3,54 @@
 Use this protocol to compare a baseline and a candidate. Historical measurements
 apply only to the recorded fixture and builds. They set no performance budget.
 
+## File-size reuse, 15 December 2026
+
+The header worker now passes the byte count from the revision stat to the
+batching isolate. This removes one length request per header. It leaves the
+50 MiB target, minimum of five before splitting by size, 100-entry cap and
+worker distribution unchanged. A missing stat fails header collection.
+Empty entries skipped in a mixed batch now prevent pruning.
+
+Windows 11 Pro, Ryzen 7 5700X3D, 16 logical processors, 32 GiB RAM, SSD,
+Flutter 3.50.3 Release, Dart 3.14.3. Compared 4edfb8f with the candidate
+using the same local dependency edits and [isolated loader](../benchmark/README.md).
+Ran [before](../benchmark/size-before.jsonl), [after](../benchmark/size-after.jsonl),
+[after again](../benchmark/size-after-repeat.jsonl) and
+[before again](../benchmark/size-before-repeat.jsonl) sequentially. Repeats
+launch the same binaries in fresh working directories with new fixtures.
+Run `python benchmark/summary.py benchmark/size-after.jsonl 16` for one run.
+
+Each cell pools two launches of five trials. Times are medians in ms with
+min–max for loader totals. Prep spans the adaptive batching marker through
+worker dispatch preparation, including isolate transfer and map construction.
+Cold means empty initialized Hive boxes. Warm uses the same files and boxes.
+One is a full refresh after changing one title. No OS cache flush. Each
+launch adds newly written files at each size, which inflates the first
+cold trial. The harness excludes UI, Hive opening and asset enumeration.
+
+| Entries and cache | Prep before | Total before | Prep after | Total after | Total change |
+|---|---:|---:|---:|---:|---:|
+| 100 cold | 1.65 | 50.62 (48.1–154.0) | 0.22 | 47.65 (41.0–148.0) | -5.9% |
+| 100 warm | 1.67 | 15.33 (15.0–18.5) | 0.23 | 13.90 (12.2–16.0) | -9.3% |
+| 100 one | 1.57 | 19.88 (17.6–22.4) | 0.26 | 17.05 (15.7–19.6) | -14.2% |
+| 1000 cold | 13.79 | 148.38 (129.0–1200.1) | 0.58 | 141.13 (118.6–1036.9) | -4.9% |
+| 1000 warm | 13.60 | 104.62 (97.5–115.5) | 0.93 | 91.41 (83.4–104.4) | -12.6% |
+| 1000 one | 12.72 | 103.09 (95.1–113.4) | 0.96 | 92.79 (81.0–106.6) | -10.0% |
+| 5000 cold | 62.36 | 692.84 (633.1–4636.9) | 2.30 | 594.38 (584.9–4480.4) | -14.2% |
+| 5000 warm | 64.54 | 512.73 (468.3–551.1) | 4.13 | 423.77 (407.8–501.8) | -17.4% |
+| 5000 one | 64.57 | 511.21 (472.2–560.4) | 4.29 | 422.92 (408.8–465.1) | -17.3% |
+| 10000 cold | 125.05 | 1440.78 (1323.8–6513.5) | 4.41 | 1216.97 (1189.8–5991.7) | -15.5% |
+| 10000 warm | 131.32 | 1074.86 (951.3–1123.4) | 11.17 | 854.11 (824.6–981.7) | -20.5% |
+| 10000 one | 132.57 | 1099.02 (960.2–1149.2) | 12.01 | 851.12 (830.3–1023.7) | -22.6% |
+
+At 10,000 warm entries, prep fell by 120 ms (91.5%). Total time fell
+by 20.5% in the pooled sample. Header and worker timings varied between
+processes, so the entire 221 ms difference cannot be attributed to batching.
+The first 1,000-entry warm comparison even went from 99 to 102 ms overall.
+Process peak RSS was 252–253 MiB before and 256–259 MiB after. These
+lifetime peaks include fixture allocation and do not isolate header costs.
+Counts, references and cache update counts matched in all 240 samples.
+
 ## Refresh and download changes, 15 December 2026
 
 Windows 11, Ryzen 7 5700X3D, SSD, Flutter 3.50.3 debug tests on a9e4ffc

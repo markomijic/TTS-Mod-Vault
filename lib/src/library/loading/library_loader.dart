@@ -84,6 +84,9 @@ Future<ModsState> loadLibrary({
   await storage.bindLegacyAudioPreferences(directories);
   final headers = initialMods.map((entry) => entry.jsonFilePath).toSet();
   final skipped = <String, String>{
+    // Mixed batches omit empty definitions. Never prune on that partial scan.
+    for (final entry in initialMods)
+      if (entry.sizeBytes == 0) entry.jsonFilePath: 'Empty entry definition',
     for (final paths in jsonPaths)
       for (final path in paths)
         if (!headers.contains(path)) path: 'Could not read entry metadata',

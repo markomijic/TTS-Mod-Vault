@@ -150,6 +150,25 @@ void main() {
     expect(container.read(modsProvider).requireValue.skippedPaths, isEmpty);
   });
 
+  test('an empty definition among valid entries cannot trigger cache pruning',
+      () async {
+    await fixture('Saves', 'Valid');
+    final file = await fixture('Saves', 'Other', 'Other');
+    final library = container.read(modsProvider.notifier);
+    final storage = container.read(storageProvider);
+    await library.loadModsData();
+    final key = byPath(file).entryKey;
+    final cached = storage.getModUrls(key);
+    expect(cached, isNotNull);
+
+    await file.writeAsString('');
+    final snapshot = (await library.loadModsData()).requireValue;
+    expect(snapshot.scanIncomplete, isTrue);
+    expect(snapshot.skippedPaths, contains(file.path));
+    expect(snapshot.saves.single.saveName, 'Valid');
+    expect(storage.getModUrls(key), cached);
+  });
+
   test('a missing configured root is a load failure, not an empty library',
       () async {
     final valid = await fixture('Saves', 'Valid');

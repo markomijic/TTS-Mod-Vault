@@ -46,6 +46,16 @@ import 'package:path/path.dart' as p;
 
 enum DownloadStatus { completed, cancelled, busy }
 
+/// The HTML probe also covers the MIME signatures used for asset extensions.
+Future<Uint8List> readDownloadHeader(File file) async {
+  final input = await file.open();
+  try {
+    return await input.read(100);
+  } finally {
+    await input.close();
+  }
+}
+
 class DownloadOutcome {
   final DownloadStatus status;
   final Set<String> filenames;
@@ -312,8 +322,8 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           }
 
           final tempFile = File(tempPath);
-          final bytes = await tempFile.readAsBytes();
-          final firstContent = String.fromCharCodes(bytes.take(100).toList());
+          final bytes = await readDownloadHeader(tempFile);
+          final firstContent = String.fromCharCodes(bytes);
           bool isErrorPage = false;
 
           // Check for HTML error pages

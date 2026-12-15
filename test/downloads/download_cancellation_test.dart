@@ -26,6 +26,64 @@ import 'package:tts_mod_vault/src/storage/storage_providers.dart'
     show storageProvider;
 
 void main() {
+  test('download header is bounded and releases the temporary file', () async {
+    final root = await Directory.systemTemp.createTemp('vault-prefix-');
+    addTearDown(() => root.delete(recursive: true));
+    final file = File(p.join(root.path, 'asset_temp'));
+    final payload = List.generate(4096, (i) => i % 256);
+    await file.writeAsBytes(payload);
+    expect(await readDownloadHeader(file), orderedEquals(payload.take(100)));
+    await file.rename(p.join(root.path, 'asset.png'));
+  });
+
+  test('download checks only the first 100 bytes and preserves MIME and payload',
+      () async {
+    final root = await Directory.systemTemp.createTemp('vault-header-');
+    final images = await Directory(p.join(root.path, 'Mods', 'Images'))
+        .create(recursive: true);
+    final container = ProviderContainer();
+    addTearDown(() async {
+      container.dispose();
+      await root.delete(recursive: true);
+    });
+    await container
+        .read(directoriesProvider.notifier)
+        .isModsDirectoryValid(root.path);
+    final download = container.read(downloadProvider.notifier);
+    final payloads = <String, List<int>>{
+      'short': '<!DOCTYPE'.codeUnits,
+      'inside': ('x' * 94 + '<html>').codeUnits,
+      'crossing': ('x' * 95 + '<html>').codeUnits,
+      'empty': [],
+      'jpeg': [255, 216, 255, ...List.filled(4096, 42)],
+    };
+    download.dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) {
+        final bytes = payloads[options.uri.pathSegments.last]!;
+        handler.resolve(Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: ResponseBody.fromBytes(bytes, 200)));
+      },
+    ));
+    for (final entry in payloads.entries) {
+      final result = await download.downloadFiles(
+          modAssetListUrls: ['https://example.invalid/${entry.key}'],
+          type: AssetTypeEnum.image);
+      final files = await images.list().toList();
+      if (entry.key == 'short' || entry.key == 'inside') {
+        expect(result.filenames, isEmpty);
+        expect(files, isEmpty);
+      } else {
+        expect(result.filenames, hasLength(1));
+        final file = files.single as File;
+        expect(file.path, endsWith(entry.key == 'jpeg' ? '.jpg' : '.png'));
+        expect(await file.readAsBytes(), entry.value);
+        await file.delete();
+      }
+    }
+  });
+
   test('cancel reaches the first scheme probe and stays busy until drained',
       () async {
     final container = ProviderContainer();

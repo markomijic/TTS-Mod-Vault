@@ -69,7 +69,6 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     bool clearCache = false,
     bool persistDirectories = false,
   }) async {
-    final startTime = DateTime.now();
     void progress(String message) {
       ref.read(loadingMessageProvider.notifier).state = message;
     }
@@ -114,14 +113,6 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       // Set filters state
       ref.read(sortAndFilterProvider.notifier).resetState();
       ref.read(sortAndFilterProvider.notifier).setFolders(allProcessedMods);
-
-      // Artificial delay to ensure at least 500ms of visual refresh indicator
-      final stateEndTime = DateTime.now();
-      final elapsed = stateEndTime.difference(startTime);
-      if (elapsed < Duration(milliseconds: 500)) {
-        final remainingTime = Duration(milliseconds: 500) - elapsed;
-        await Future.delayed(remainingTime);
-      }
 
       state = AsyncValue.data(snapshot);
       final multiMods = ref.read(multiModsProvider);

@@ -86,6 +86,22 @@ void main() {
       .getAllMods()
       .singleWhere((mod) => p.equals(mod.jsonFilePath, file.path));
 
+  test('publishes the snapshot in the same turn as its folders', () async {
+    await fixture(p.join('Saves', 'Campaign'), 'Save');
+    late Future<bool> published;
+    container.listen(sortAndFilterProvider, (_, filters) {
+      if (filters.savesFolders.contains('Campaign')) {
+        // Observe the next microtask without imposing a filesystem time limit.
+        published = Future.microtask(
+            () => container.read(modsProvider).value?.saves.length == 1);
+      }
+    });
+    final refresh = container.read(modsProvider.notifier).loadModsData();
+    expect(container.read(modsProvider).isLoading, isTrue);
+    await refresh;
+    expect(await published, isTrue);
+  });
+
   test('a reload replaces folder filters for each library type', () async {
     final save = await fixture(p.join('Saves', 'Campaign'), 'Save');
     await fixture(p.join('Mods', 'Workshop'), 'Mod');

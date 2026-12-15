@@ -1,7 +1,7 @@
-# Graph Report - TTS-Mod-Vault  (2026-12-14)
+# Graph Report - TTS-Mod-Vault  (2026-12-15)
 
 ## Corpus Check
-- 193 files · ~70,549 words
+- 193 files · ~70,569 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

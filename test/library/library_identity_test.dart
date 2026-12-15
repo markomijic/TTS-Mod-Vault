@@ -234,6 +234,62 @@ void main() {
     expect(container.read(actionInProgressProvider), isFalse);
   });
 
+  test('warm URL hits still refresh titles and preview paths', () async {
+    final file = await fixture('Saves', 'Before');
+    final time = DateTime.utc(2024);
+    await file.setLastModified(time);
+    final library = container.read(modsProvider.notifier);
+    await library.loadModsData();
+    expect(byPath(file).imageFilePath, isNull);
+
+    final text = await file.readAsString();
+    await file.writeAsString(text.replaceFirst('Before', 'Edited'));
+    await file.setLastModified(time);
+    final preview = await File(p.setExtension(file.path, '.png')).create();
+    // A cache hit must not require another URL write.
+    final storage = container.read(storageProvider) as _Storage;
+    storage.failWrites = true;
+    await library.loadModsData();
+    expect(byPath(file).saveName, 'Edited');
+    expect(p.equals(byPath(file).imageFilePath!, preview.path), isTrue);
+    await preview.delete();
+    await library.loadModsData();
+    expect(byPath(file).imageFilePath, isNull);
+  });
+
+  for (final offset in [100, 1020, 2048]) {
+    test('same-size edit invalidates cached URLs at epoch offset $offset',
+        () async {
+      final file = await fixture('Saves', 'Before');
+      final time = DateTime.utc(2024);
+      Future<void> write(String name, int epoch) async {
+        final prefix = '{"SaveName":"$name","EpochTime":';
+        await file.writeAsString(
+            '${prefix.padRight(offset)}$epoch,"FaceURL":"https://example.org/$name.png"}');
+        await file.setLastModified(time);
+      }
+
+      await write('Before', 1700000000);
+      final library = container.read(modsProvider.notifier);
+      await library.loadModsData();
+      final original = await file.stat();
+      expect(byPath(file).assetLists.images.single.url,
+          'https://example.org/Before.png');
+      await write('Edited', 1700000001);
+      final edited = await file.stat();
+      expect(edited.size, original.size);
+      expect(edited.modified, original.modified);
+      await library.loadModsData();
+      expect(byPath(file).saveName, 'Edited');
+      expect(byPath(file).dateTimeStamp, '1700000001');
+      expect(byPath(file).assetLists.images.single.url,
+          'https://example.org/Edited.png');
+      await restart();
+      expect(byPath(file).assetLists.images.single.url,
+          'https://example.org/Edited.png');
+    });
+  }
+
   test('changed length invalidates URLs even if dates are preserved', () async {
     final file = await fixture('Saves', 'Before');
     await restart();

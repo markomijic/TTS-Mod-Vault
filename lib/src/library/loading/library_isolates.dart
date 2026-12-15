@@ -1,5 +1,6 @@
 import 'dart:convert' show LineSplitter, jsonEncode, utf8;
-import 'dart:io' show Directory, File, FileSystemEntityType, FileSystemException;
+import 'dart:io'
+    show Directory, File, FileSystemEntityType, FileSystemException, RandomAccessFile;
 
 import 'package:tts_mod_vault/src/workshop/workshop_file.dart'
     show recoverWorkshopJson;
@@ -33,6 +34,7 @@ final urlRegex = RegExp(
 );
 final nicknameRegex = RegExp(r'"Nickname"\s*:\s*"([^"]*)"');
 final saveNameRegex = RegExp(r'"SaveName"\s*:\s*"([^"]*)"');
+final _epochRegex = RegExp(r'"EpochTime"\s*:\s*(\d+)');
 
 class IsolateWorkData {
   final List<List<InitialMod>> batches;
@@ -566,39 +568,61 @@ Future<Map<String, String?>> _extractInitialModMetadataFromFile(
   String jsonFileName,
   ModTypeEnum modType,
 ) async {
-  final file = File(jsonPath);
-
-  String? saveName;
-  String? dateTimeStamp;
   const chunkSize = 10;
-
-  await for (final chunk in _readFileInChunks(file, chunkSize)) {
-    if (modType == ModTypeEnum.savedObject) {
-      saveName = jsonFileName;
-    } else {
-      // Try to extract data from current chunk
-      saveName ??= _extractSaveNameFromString(chunk, modType);
+  // Keep file opens concurrent even when first access to a new file is slow.
+  final input = await File(jsonPath).open();
+  try {
+    final prefix = await input.read(1024);
+    final fixedName = modType == ModTypeEnum.savedObject ? jsonFileName : null;
+    try {
+      final chunk = const LineSplitter()
+          .convert(utf8.decode(prefix))
+          .take(chunkSize)
+          .join('\n');
+      final epoch = _epochRegex.firstMatch(chunk);
+      // Digits at the boundary may continue. Date alone cannot be accepted
+      // early because EpochTime takes precedence within the same ten lines.
+      if (epoch != null && epoch.end < chunk.length) {
+        final name = fixedName ?? _extractSaveNameFromString(chunk, modType);
+        if (name != null) {
+          return {'saveName': name, 'dateTimeStamp': epoch.group(1)};
+        }
+      }
+    } on FormatException {
+      // A UTF-8 character may straddle the prefix. Decode incrementally below.
     }
-    dateTimeStamp ??= extractDateTimeStampFromString(chunk);
 
-    // If we found both, we can stop
-    if (saveName != null && dateTimeStamp != null) {
-      break;
+    String? saveName = fixedName;
+    String? dateTimeStamp;
+    await for (final chunk in _readFileInChunks(input, prefix, chunkSize)) {
+      saveName ??= _extractSaveNameFromString(chunk, modType);
+      dateTimeStamp ??= extractDateTimeStampFromString(chunk);
+      if (saveName != null && dateTimeStamp != null) break;
+    }
+    return {
+      'saveName': saveName ?? jsonFileName,
+      'dateTimeStamp': dateTimeStamp,
+    };
+  } finally {
+    await input.close();
+  }
+}
+
+Stream<String> _readFileInChunks(
+    RandomAccessFile input, List<int> prefix, int linesPerChunk) async* {
+  Stream<List<int>> bytes() async* {
+    yield prefix;
+    while (true) {
+      final block = await input.read(64 * 1024);
+      if (block.isEmpty) return;
+      yield block;
     }
   }
 
-  return {
-    'saveName': saveName ?? jsonFileName,
-    'dateTimeStamp': dateTimeStamp,
-  };
-}
-
-Stream<String> _readFileInChunks(File file, int linesPerChunk) async* {
   final lines = <String>[];
   int lineCount = 0;
 
-  await for (final line in file
-      .openRead()
+  await for (final line in bytes()
       .transform(utf8.decoder)
       .transform(const LineSplitter())) {
     lines.add(line);
@@ -638,8 +662,7 @@ String? _extractSaveNameFromString(String jsonString, ModTypeEnum modType) {
 String? extractDateTimeStampFromString(String jsonString) {
   try {
     // First, check for "EpochTime": value pattern (numeric, already in Unix timestamp format)
-    final epochRegex = RegExp(r'"EpochTime"\s*:\s*(\d+)');
-    final epochMatch = epochRegex.firstMatch(jsonString);
+    final epochMatch = _epochRegex.firstMatch(jsonString);
     if (epochMatch != null) {
       final epochValue = epochMatch.group(1);
       if (epochValue != null && epochValue.isNotEmpty) {

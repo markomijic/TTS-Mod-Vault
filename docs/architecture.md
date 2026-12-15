@@ -44,6 +44,13 @@ flowchart TD
 
 The [loader](../lib/src/library/loading/library_loader.dart) discovers paths,
 reads headers, binds legacy audio choices and reuses fresh URL records.
+On every refresh the header isolate reads up to 1 KiB first. A complete
+title (filename for Saved Objects) and terminated numeric EpochTime in
+the first ten lines let it stop there. Otherwise it feeds the prefix and
+the remainder of the same handle through the ten-line parser, preserving
+Date fallback and split UTF-8 characters. The URL revision still combines
+modification time, byte count and embedded timestamp. An edit preserving all three can still reuse
+cached URLs. Preview discovery and title extraction run even on a hit.
 Adaptive batching uses the byte size from the same file stat as the cache
 revision. It does not check the path again. A cached entry changed after that
 snapshot can remain visible until the next refresh. On a cache miss the

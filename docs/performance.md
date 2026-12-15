@@ -3,6 +3,55 @@
 Use this protocol to compare a baseline and a candidate. Historical measurements
 apply only to the recorded fixture and builds. They set no performance budget.
 
+## Metadata reads, 15 December 2026
+
+The loader still opens each definition to verify the embedded timestamp.
+Stat-only caching would miss same-length edits with restored modification
+times. The common path now reads up to 1 KiB, without waiting for a full
+line in compact JSON. Late fields, missing dates, legacy Date values and
+split characters can still require streaming to EOF. The prefix is fed
+back into the decoder in memory. URL extraction on misses is unchanged.
+
+Windows 11 Pro, Ryzen 7 5700X3D, 16 logical processors, 32 GiB RAM, SSD,
+Flutter 3.50.3 Release and Dart 3.14.3. Used a45e9da and the same existing
+dependency edits for both [isolated loader builds](../benchmark/README.md).
+The [baseline](../benchmark/metadata-before.jsonl) was followed by a
+[synchronous experiment](../benchmark/metadata-sync.jsonl), then the
+[asynchronous candidate](../benchmark/metadata-after.jsonl), a
+[candidate repeat](../benchmark/metadata-after-repeat.jsonl) and a
+[baseline repeat](../benchmark/metadata-before-repeat.jsonl). Repeats
+used the same binaries in new working directories. All ran separately.
+The synchronous experiment took 11.59 s on its first 10k pass versus
+6.07 s initially, so we kept concurrent asynchronous file operations.
+
+Excluding the experiment, each column below pools two launches of five
+trials per scenario. Header time includes preview probes, stat, worker
+communication and cache lookup. Times are median ms (total min to max).
+Cold uses newly initialized Hive boxes, warm repeats unchanged, and one
+changes a single title before a full refresh. Newly written files inflate
+the first cold trial at each size. The OS cache was not flushed.
+
+| Entries and cache | Headers before | Total before | Headers after | Total after | Total change |
+|---|---:|---:|---:|---:|---:|
+| 100 cold | 7.3 | 48.9 (46.0 to 144.0) | 6.4 | 46.6 (43.9 to 158.3) | -4.7% |
+| 100 warm | 7.1 | 14.2 (11.8 to 16.8) | 7.4 | 14.5 (13.4 to 16.2) | +2.5% |
+| 100 one | 9.3 | 18.2 (15.8 to 20.4) | 8.6 | 17.4 (15.0 to 18.5) | -4.3% |
+| 1000 cold | 66.2 | 135.4 (130.0 to 1046.9) | 64.4 | 132.4 (127.8 to 984.0) | -2.2% |
+| 1000 warm | 75.5 | 95.4 (88.9 to 101.0) | 69.8 | 89.4 (86.9 to 93.5) | -6.3% |
+| 1000 one | 73.1 | 94.7 (89.7 to 103.5) | 68.3 | 89.8 (88.1 to 92.9) | -5.2% |
+| 5000 cold | 378.9 | 668.3 (647.0 to 4469.2) | 379.0 | 671.7 (623.9 to 4156.6) | +0.5% |
+| 5000 warm | 399.7 | 491.8 (471.2 to 513.8) | 367.9 | 461.1 (436.7 to 521.1) | -6.2% |
+| 5000 one | 403.8 | 493.8 (477.9 to 505.8) | 381.1 | 475.5 (442.8 to 498.7) | -3.7% |
+| 10000 cold | 782.4 | 1375.1 (1307.7 to 6068.6) | 731.8 | 1319.6 (1247.6 to 6317.4) | -4.0% |
+| 10000 warm | 813.9 | 998.0 (963.7 to 1051.6) | 736.0 | 916.6 (882.3 to 989.8) | -8.2% |
+| 10000 one | 826.2 | 1011.5 (989.6 to 1068.4) | 763.0 | 951.4 (903.8 to 1003.0) | -5.9% |
+
+At 10,000 warm entries, Windows process reads fell from 52.51 to 9.68 MiB
+and from 20,200 to 10,000 operations. These are logical reads, including
+EOF reads. Physical disk savings are unknown. All synthetic definitions
+have early numeric timestamps and short titles. Libraries with long
+headers may see much smaller gains or extra fallback overhead.
+
 ## File-size reuse, 15 December 2026
 
 The header worker now passes the byte count from the revision stat to the

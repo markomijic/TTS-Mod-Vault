@@ -23,6 +23,8 @@ initializes storage, backup counts, preferences and directories in that order. I
 and starts the library, navigating to the Vault on successful load.
 Reading `modsProvider` alone builds an empty state. The explicit
 [loadModsData](../lib/src/library/library.dart) command performs the scan.
+Successful scans publish the snapshot as soon as the folder filters are ready.
+There is no minimum loading indicator duration.
 
 ```mermaid
 flowchart TD
@@ -144,6 +146,10 @@ closes the client when the provider is disposed. The connection timeout is
 15 seconds. Release checks and Steam metadata use a 15-second receive
 timeout. BSON and preview transfers use 60 seconds. Asset cancellation
 and retries stay local to the download operation.
+
+Asset downloads read up to 100 bytes of the completed temporary file for
+HTML rejection and MIME detection. The handle closes before cleanup or
+rename. Keep the HTML window at 100 bytes if MIME signatures ever need more.
 
 [Downloads](../lib/src/downloads/download.dart) return a status and may return
 an updated entry and validation information. Check busy and cancelled outcomes

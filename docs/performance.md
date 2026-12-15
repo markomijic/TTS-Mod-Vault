@@ -3,6 +3,44 @@
 Use this protocol to compare a baseline and a candidate. Historical measurements
 apply only to the recorded fixture and builds. They set no performance budget.
 
+## Refresh and download changes, 15 December 2026
+
+Windows 11, Ryzen 7 5700X3D, SSD, Flutter 3.50.3 debug tests on a9e4ffc
+with the existing local dependency edits. Each comparison ran sequentially
+before and after its own production edit. Refresh ran first. Download runs
+both included the refresh change and never invoked a library refresh.
+Values are median milliseconds (min–max), excluding trial zero for setup.
+
+| Timed operation | Before | After | Interpretation |
+|---|---:|---:|---|
+| Warm provider refresh, 100 entries | 500.77 (499.98–502.68) | 35.88 (25.62–44.40) | 92.8% shorter |
+| Warm provider refresh, 10,000 entries | 1137.79 (1095.68–1180.40) | 1131.26 (1101.74–1171.38) | Overlapping ranges, no demonstrated gain |
+| Intercepted 16 MiB image download | 22.20 (21.47–24.68) | 13.82 (12.56–14.45) | 37.7% shorter locally |
+
+Run each separately from the project root with the same SDK and package resolution.
+
+```sh
+flutter test --no-pub -r expanded benchmark/provider_test.dart
+flutter test --no-pub -r expanded benchmark/download_test.dart
+```
+
+The [provider benchmark](../benchmark/provider_test.dart) times five warm
+loadModsData calls per size with half the images available. Removing the
+500 ms floor affects publication latency only. The [download benchmark](../benchmark/download_test.dart)
+times ten downloadFiles calls including temporary writes and rename.
+Dio returns an in-memory JPEG-signature payload without network access.
+Windows process reads dropped from 16,777,216 to 100 bytes every trial.
+Writes stayed at 16,777,216 bytes. These are logical transfers. No physical
+disk, memory, live server, frame timing or Release speedup is inferred.
+
+After extracting the header reader for regression testing, a repeat of the
+download benchmark measured 13.15 ms (12.57–18.25) and 100 bytes read in
+every trial. These samples are labeled `review`.
+
+[Raw samples](../benchmark/optimization.txt) include setup. QUERY records
+size, trial, elapsed microseconds and separate filter timings. TRANSFER
+records trial, elapsed microseconds and the [process counters](../benchmark/README.md).
+
 ## Make the comparison repeatable
 
 - Record commit IDs, local changes, OS, CPU, RAM, storage type, SDK versions,

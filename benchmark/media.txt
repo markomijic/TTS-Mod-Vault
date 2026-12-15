@@ -1,0 +1,5 @@
+MEDIA 0 {pdf10: 64559, full: 15863, prefix: 334, write: 173296, restore: 325925}
+MEDIA 1 {pdf10: 19467, prefix: 426, full: 7165, write: 84592, restore: 276697}
+MEDIA 2 {pdf10: 17628, full: 9018, prefix: 1137, write: 85647, restore: 935875}
+MEDIA 3 {pdf10: 14906, prefix: 296, full: 7007, write: 80096, restore: 332039}
+MEDIA 4 {pdf10: 15376, full: 12504, prefix: 349, write: 81098, restore: 271429}

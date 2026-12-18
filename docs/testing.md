@@ -82,6 +82,9 @@ verify native dialogs or library loading in a packaged release.
   prerelease components but allow them in build metadata such as `+001`.
   The download link must preserve the original tag.
   Malformed versions and failed requests still produce no update prompt.
+  The [startup widget tests](../test/app/select_directories_widget_test.dart)
+  hold the lookup open through navigation and folder selection. Check that
+  Help can retry a failed lookup and a pending check produces only one prompt.
 
 ## Backup and restore regression checklist
 

@@ -1,7 +1,8 @@
 import 'dart:io' show Directory;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
+import 'package:tts_mod_vault/src/app/updates/startup_update.dart'
+    show updateChecksProvider;
 import 'package:flutter_hooks/flutter_hooks.dart' show useEffect, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncData, HookConsumerWidget, WidgetRef;
@@ -19,10 +20,6 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
     show storageProvider;
-import 'package:tts_mod_vault/src/app/updates/release_check.dart'
-    show checkForUpdatesOnGitHub;
-import 'package:tts_mod_vault/src/app/updates/update_dialog.dart'
-    show showDownloadLatestVersionDialog;
 
 class SplashPage extends HookConsumerWidget {
   const SplashPage({super.key});
@@ -47,21 +44,17 @@ class SplashPage extends HookConsumerWidget {
 
     useEffect(() {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        // Initialize storage, TTS Data Directory and Settings
+        if (!context.mounted) return;
         await ref.read(storageProvider).initializeStorage();
+        if (!context.mounted) return;
         await ref.read(backupCacheProvider).initialize();
+        if (!context.mounted) return;
         await ref.read(settingsProvider.notifier).initializeSettings();
+        if (!context.mounted) return;
         directoriesNotifier.initializeDirectories();
 
-        // Check for updates on start
         if (ref.read(settingsProvider).checkForUpdatesOnStart) {
-          final releaseTag = await checkForUpdatesOnGitHub(
-            dio: ref.read(dioProvider),
-          );
-
-          if (releaseTag.isNotEmpty && context.mounted) {
-            await showDownloadLatestVersionDialog(context, releaseTag);
-          }
+          ref.read(updateChecksProvider.notifier).start();
         }
 
         final modsDir = ref.read(directoriesProvider).modsDir;
@@ -69,6 +62,7 @@ class SplashPage extends HookConsumerWidget {
 
         final modsDirExists = await Directory(modsDir).exists();
         final savesDirExists = await Directory(savesDir).exists();
+        if (!context.mounted) return;
 
         if (modsDirExists && savesDirExists) {
           await startLibrary();

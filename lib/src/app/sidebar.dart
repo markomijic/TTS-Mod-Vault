@@ -2,7 +2,8 @@ import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
+import 'package:tts_mod_vault/src/app/updates/startup_update.dart'
+    show updateChecksProvider;
 import 'package:flutter_hooks/flutter_hooks.dart' show useRef, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
@@ -215,7 +216,8 @@ class Sidebar extends HookConsumerWidget {
                   label: 'Help',
                   isExpanded: isHovered.value,
                   isDisabled: actionInProgress,
-                  onPressed: () => showHelpDialog(context, ref.read(dioProvider)),
+                  onPressed: () => showHelpDialog(
+                      context, ref.read(updateChecksProvider.notifier).manual),
                 ),
                 _SidebarItem(
                   icon: Icons.settings,

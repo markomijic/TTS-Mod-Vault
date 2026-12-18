@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/app/help/changelog.dart'
     show showChangelogDialog;
 import 'package:tts_mod_vault/src/app/help/links.dart' show steamDiscussionUrl;
-import 'package:tts_mod_vault/src/app/updates/release_check.dart'
-    show checkForUpdatesOnGitHub;
+import 'package:tts_mod_vault/src/app/updates/startup_update.dart'
+    show updateChecksProvider;
 import 'package:tts_mod_vault/src/app/updates/update_dialog.dart'
     show showDownloadLatestVersionDialog;
 import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
@@ -33,11 +32,10 @@ class HelpMenu extends ConsumerWidget {
           child:
               Text('Check for updates', style: TextStyle(color: Colors.black)),
           onPressed: () async {
-            final releaseTag = await checkForUpdatesOnGitHub(
-              dio: ref.read(dioProvider),
-            );
+            final releaseTag =
+                await ref.read(updateChecksProvider.notifier).manual();
 
-            if (!context.mounted) return;
+            if (!context.mounted || releaseTag == null) return;
             if (releaseTag.isNotEmpty) {
               await showDownloadLatestVersionDialog(context, releaseTag);
             } else {

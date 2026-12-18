@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/app/startup/splash_page.dart';
+import 'package:tts_mod_vault/src/app/help/help_dialog.dart';
+import 'package:tts_mod_vault/src/app/updates/startup_update.dart';
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider;
 import 'package:tts_mod_vault/src/backups/catalog/backup_cache.dart';
@@ -19,13 +22,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/app/startup/select_directories_widget.dart';
 
 class _Storage extends Fake implements Storage {
-  _Storage(this.mods);
+  _Storage(this.mods, {this.updates = false});
   final String mods;
+  final bool updates;
 
   @override
   Future<void> initializeStorage() async {}
   @override
-  Map<String, dynamic> getSettings() => {'checkForUpdatesOnStart': false};
+  Map<String, dynamic> getSettings() => {'checkForUpdatesOnStart': updates};
   @override
   String getModsDir() => mods;
   @override
@@ -75,6 +79,150 @@ class _Library extends ModsStateNotifier {
 }
 
 void main() {
+  Future<void> launch(
+    WidgetTester tester,
+    Future<String> Function() lookup, {
+    bool enabled = true,
+    bool configured = true,
+  }) async {
+    final library = _Library();
+    await IOOverrides.runZoned(() async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageProvider.overrideWithValue(
+              _Storage('Mods', updates: enabled),
+            ),
+            backupCacheProvider.overrideWithValue(_Cache()),
+            modsProvider.overrideWith(() => library),
+            updateChecksProvider.overrideWith((_) => UpdateChecks(lookup)),
+          ],
+          child: MaterialApp(
+            home: const SplashPage(),
+            routes: {
+              '/vault': (_) => const StartupUpdatePrompt(child: Text('Vault')),
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 2),
+      );
+    }, createDirectory: (_) => _Directory(configured));
+    expect(library.loads, configured ? 1 : 0);
+    expect(find.text(configured ? 'Vault' : 'Load'), findsOneWidget);
+  }
+
+  final prompt = find.textContaining('Latest version: 99.0.0');
+  testWidgets(
+    'a slow update check never blocks loading or covers another dialog',
+    (tester) async {
+      final response = Completer<String>();
+      var calls = 0;
+      await launch(tester, () {
+        calls++;
+        return response.future;
+      });
+      final context = tester.element(find.text('Vault'));
+      showDialog<void>(
+        context: context,
+        builder: (_) => const AlertDialog(title: Text('Busy')),
+      );
+      await tester.pumpAndSettle();
+      response.complete('v99.0.0');
+      await tester.pumpAndSettle();
+      expect(prompt, findsNothing);
+      Navigator.pop(context);
+      await tester.pumpAndSettle();
+      expect(prompt, findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(prompt, findsNothing);
+      expect(calls, 1);
+    },
+  );
+
+  testWidgets('a fast release result waits for the Vault', (tester) async {
+    await launch(tester, () async => 'v99.0.0');
+    expect(prompt, findsOneWidget);
+  });
+
+  testWidgets('disabled startup checks make no request', (tester) async {
+    await launch(tester, () => fail('unexpected lookup'), enabled: false);
+    expect(prompt, findsNothing);
+  });
+
+  testWidgets('a pending lookup cannot delay folder selection', (tester) async {
+    final response = Completer<String>();
+    await launch(tester, () => response.future, configured: false);
+    response.complete('v99.0.0');
+    await tester.pumpAndSettle();
+    expect(prompt, findsNothing);
+  });
+
+  testWidgets(
+    'a failed startup check while Help is open allows a fresh retry',
+    (tester) async {
+      final response = Completer<String>();
+      var calls = 0;
+      await launch(tester, () {
+        calls++;
+        return calls == 1 ? response.future : Future.value('v99.0.0');
+      });
+      final context = tester.element(find.text('Vault'));
+      final checks = ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(updateChecksProvider.notifier);
+      showHelpDialog(context, checks.manual);
+      await tester.pumpAndSettle();
+      // The release client maps timeouts and failed responses to an empty tag.
+      response.complete('');
+      await tester.pumpAndSettle();
+      expect(prompt, findsNothing);
+      await tester.tap(find.text('Check for updates'));
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      expect(prompt, findsOneWidget);
+    },
+  );
+
+  testWidgets('manual check claims the pending startup result', (tester) async {
+    final response = Completer<String>();
+    var calls = 0;
+    await launch(tester, () {
+      calls++;
+      return response.future;
+    });
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Vault')),
+      listen: false,
+    );
+    final manual = container.read(updateChecksProvider.notifier).manual();
+    expect(
+      await container.read(updateChecksProvider.notifier).manual(),
+      isNull,
+    );
+    response.complete('v99.0.0');
+    await tester.pumpAndSettle();
+    expect(await manual, 'v99.0.0');
+    expect(calls, 1);
+    expect(prompt, findsNothing);
+  });
+
+  testWidgets('late completion after disposal does not open a dialog', (
+    tester,
+  ) async {
+    final response = Completer<String>();
+    await launch(tester, () => response.future);
+    await tester.pumpWidget(const SizedBox());
+    response.complete('v99.0.0');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('folder choices stay reachable in a small window', (
     tester,
   ) async {

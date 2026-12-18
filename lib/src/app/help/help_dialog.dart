@@ -1,5 +1,4 @@
 import 'dart:ui' show ImageFilter;
-import 'package:dio/dio.dart' show Dio;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/app/help/changelog.dart'
@@ -7,7 +6,7 @@ import 'package:tts_mod_vault/src/app/help/changelog.dart'
 import 'package:tts_mod_vault/src/app/help/links.dart'
     show kofiUrl, nexusModsDownloadPageUrl, steamDiscussionUrl;
 import 'package:tts_mod_vault/src/app/updates/release_check.dart'
-    show checkForUpdatesOnGitHub, currentVersion;
+    show currentVersion;
 import 'package:tts_mod_vault/src/app/updates/update_dialog.dart'
     show showDownloadLatestVersionDialog;
 import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
@@ -15,7 +14,8 @@ import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
 
-Future<void> showHelpDialog(BuildContext context, Dio dio) async {
+Future<void> showHelpDialog(
+    BuildContext context, Future<String?> Function() checkForUpdates) async {
   await showDialog<void>(
     context: context,
     builder: (BuildContext context) {
@@ -48,7 +48,8 @@ Future<void> showHelpDialog(BuildContext context, Dio dio) async {
                   icon: Icons.update,
                   title: 'Check for updates',
                   onTap: () async {
-                    final releaseTag = await checkForUpdatesOnGitHub(dio: dio);
+                    final releaseTag = await checkForUpdates();
+                    if (releaseTag == null) return;
 
                     if (releaseTag.isNotEmpty) {
                       if (!context.mounted) return;

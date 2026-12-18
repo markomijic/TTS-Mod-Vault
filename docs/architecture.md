@@ -21,6 +21,11 @@ launches retain their requested state.
 After the first frame the [splash page](../lib/src/app/startup/splash_page.dart)
 initializes storage, backup counts, preferences and directories in that order. It checks paths
 and starts the library, navigating to the Vault on successful load.
+When enabled, the [startup update check](../lib/src/app/updates/startup_update.dart)
+runs alongside folder validation and loading. Only the Vault presents an
+available release, after it becomes the current route. A manual check takes
+over an outstanding request or queued prompt. Empty results are discarded
+so a failed check can be retried immediately.
 Reading `modsProvider` alone builds an empty state. The explicit
 [loadModsData](../lib/src/library/library.dart) command performs the scan.
 Successful scans publish the snapshot as soon as the folder filters are ready.

@@ -1,4 +1,5 @@
 # Run from the package root. Build only a fresh disposable copy.
+param([switch]$Search)
 $ErrorActionPreference='Stop'
 $root=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("vault-aot-"+[guid]::NewGuid()))
 Write-Output $root.FullName
@@ -7,6 +8,9 @@ New-Item -ItemType Directory "$root/.dart_tool","$root/windows","$root/windows/f
 Copy-Item .dart_tool/package*.json "$root/.dart_tool"
 Copy-Item windows/runner,windows/CMakeLists.txt "$root/windows" -Recurse
 Copy-Item windows/flutter/* -Exclude ephemeral "$root/windows/flutter"
+if ($Search) {
+Copy-Item benchmark/search.dart "$root/lib/main.dart" -Force
+} else {
 Copy-Item benchmark/counters.dart "$root/lib"
 $body=Get-Content benchmark/library_test.dart -Raw
 $body=$body.Replace("import 'package:flutter_test/flutter_test.dart';","import 'package:flutter/widgets.dart';")
@@ -16,6 +20,7 @@ $body=$body.Replace("out.writeAsStringSync(","emit(out,")
 $body=$body.Replace('}, timeout: const Timeout(Duration(minutes: 40)));','} catch(e,s){emit(out,e.toString()+s.toString());exit(1);}exit(0);')
 if(!$body.Contains("exit(0)") -or !$body.Contains("WidgetsFlutterBinding.ensureInitialized")){throw "Harness format changed"}
 Set-Content "$root/lib/main.dart" ($body+"void emit(File out,String line)=>out.writeAsStringSync(line+String.fromCharCode(10),mode:FileMode.append);")
+}
 Push-Location $root
 try {
 flutter build windows --release --no-pub

@@ -14,3 +14,24 @@ Use PowerShell 7. Substitute the host logical processor count for 16. Repeat the
 
 JSON arrays contain entry count, zero-based trial, mode, elapsed microseconds, before and after RSS bytes, cumulative max RSS bytes, nominal source bytes before title edit, extracted references, cumulative microsecond markers from loader diagnostics, pending cache updates, then Windows process deltas for CPU in 100 ns units, read and write operation counts, read and write transfer bytes. Windows counters use the resolved transitive ffi package. No dependencies were added. Keep diagnostic strings enabled. Missing markers invalidate the summary. Windows allocations and counters have no equivalent in this harness on other systems.
 Run `flutter test --no-pub -r expanded benchmark/provider_test.dart` separately. The QUERY rows in query.txt contain size, trial, refresh microseconds and four query times in microseconds. release.jsonl and repeat.jsonl are separate launches of the same benchmark executable in different empty working directories.
+
+## Search and filtering
+
+Run from the package root in PowerShell 7 with the same Windows prerequisites.
+The search switch substitutes [search.dart](search.dart) only in the temporary
+build. The runner seeds an in-memory library via a Riverpod override. It never
+loads a library from disk or initializes Hive.
+
+~~~powershell
+flutter test --no-pub -r expanded benchmark/search_test.dart
+./benchmark/windows.ps1 -Search > search.log
+Get-Content search.log | Where-Object { $_ -match '^\["(ascii|mixed|repeated)",' } | Set-Content search-run.jsonl -Encoding utf8NoBOM
+python benchmark/search_summary.py search-run.jsonl
+~~~
+
+Each JSON line records corpus, entry count, zero-based trial, scenario, result count
+and elapsed microseconds. The smoke test checks all 13 scenarios at 1,000
+entries. The release runner also checks identity membership and ordering
+after every measurement. The summary requires 20 distinct trials per case
+at each size and reports median and nearest-rank p95 milliseconds.
+See [search measurements](../docs/perf-search.md) for the workload and limits.

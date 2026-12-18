@@ -193,7 +193,9 @@ request heights of 64 and 256 logical pixels scaled by device pixel ratio.
 
 [PDF tiles](../lib/src/assets/ui/pdf_thumbnail.dart) delay initial work by
 300 ms to skip brief scrolls. The [renderer](../lib/src/assets/previews/pdf_thumbnail_renderer.dart)
-opens by path, serializes first-page renders at 36 DPI and encodes PNG.
+skips cancelled jobs before opening by path and serializes first-page renders.
+It scales each page to the physical tile height before PNG encoding, with
+ceilings of 36 DPI, 1536 pixels wide and 768 pixels high.
 Tiles target 192 logical pixels high and evict decoded images on disposal.
 Revisiting a tile can require another render. Measure repeated scrolling
 as well as the first pass.

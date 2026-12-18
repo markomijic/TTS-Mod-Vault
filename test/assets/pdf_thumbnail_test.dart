@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,7 +52,76 @@ class _Document extends Fake implements PdfDocument {
   Future<void> dispose() => disposed.future;
 }
 
+class _RecordingRenderer extends Fake implements PdfThumbnailRenderer {
+  final heights = <int>[];
+
+  @override
+  Future<Uint8List?> render(
+    String path, {
+    int targetHeight = 192,
+    bool Function()? isCancelled,
+  }) async {
+    heights.add(targetHeight);
+    return null;
+  }
+}
+
 void main() {
+  testWidgets('a density change requests a new physical thumbnail size', (
+    tester,
+  ) async {
+    final renderer = _RecordingRenderer();
+    final tile = PdfThumbnail(
+      renderer: renderer,
+      asset: Asset(
+        url: 'https://example.test/a.pdf',
+        fileExists: true,
+        filePath: 'a.pdf',
+        type: AssetTypeEnum.pdf,
+      ),
+    );
+    for (final density in [1.0, 1.25, 2.0]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(devicePixelRatio: density),
+              child: tile,
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(renderer.heights, [192, 240, 384]);
+  });
+
+  test('PDFium bounds large pages on both axes with a common scale', () async {
+    await pdfrxInitialize();
+    final dir = await Directory.systemTemp.createTemp('vault-pdf-size-');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/thumbnail.pdf');
+    for (final (points, target, expected) in [
+      ('4096 3072', 192, (256, 192)),
+      ('3072 4096', 384, (288, 384)),
+      ('3072 4096', 4096, (576, 768)),
+      ('4096 2048', 4096, (1536, 768)),
+      ('8192 512', 384, (1536, 96)),
+      ('512 8192', 192, (12, 192)),
+    ]) {
+      final pdf = _page.replaceFirst('144 72', points);
+      await file.writeAsString(
+        pdf.replaceFirst('202\n', '${pdf.indexOf('xref')}\n'),
+      );
+      final bytes = await pdfThumbnailRenderer.render(
+        file.path,
+        targetHeight: target,
+      );
+      final image = img.decodePng(bytes!)!;
+      expect((image.width, image.height), expected, reason: points);
+    }
+  });
+
   test(
     'abandoned burst skips opens and waits through failed disposal',
     () async {

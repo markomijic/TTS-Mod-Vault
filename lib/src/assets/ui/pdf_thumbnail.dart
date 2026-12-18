@@ -46,11 +46,17 @@ class PdfThumbnail extends HookConsumerWidget {
     // Delay kicking off the render so quickly scrolling past the PDF section
     // doesn't start work (or allocate buffers) for tiles the user never lingers
     // on. There is no cache, so each tile renders on demand when first shown.
+    final targetHeight =
+        (_thumbnailHeight * MediaQuery.devicePixelRatioOf(context)).ceil();
     final request = useMemoized(
       () => hasFile
-          ? _ThumbnailRequest(asset.filePath!, renderer ?? pdfThumbnailRenderer)
+          ? _ThumbnailRequest(
+              asset.filePath!,
+              renderer ?? pdfThumbnailRenderer,
+              targetHeight,
+            )
           : null,
-      [asset.filePath, hasFile, renderer],
+      [asset.filePath, hasFile, renderer, targetHeight],
     );
     useEffect(() => request?.cancel, [request]);
     final snapshot = useFuture(request?.result.future, preserveState: false);
@@ -59,15 +65,9 @@ class PdfThumbnail extends HookConsumerWidget {
     // from Flutter's image cache the moment this tile leaves the tree (e.g. its
     // section scrolls out), instead of waiting for the global LRU to evict it.
     final bytes = snapshot.data;
-    final cacheHeight =
-        (_thumbnailHeight * MediaQuery.of(context).devicePixelRatio).round();
     final imageProvider = useMemoized(
-      // ResizeImage decodes at tile size, so the retained bitmap is tile-sized,
-      // not render-sized.
-      () => bytes == null
-          ? null
-          : ResizeImage(MemoryImage(bytes), height: cacheHeight),
-      [bytes, cacheHeight],
+      () => bytes == null ? null : MemoryImage(bytes),
+      [bytes],
     );
     useEffect(() => () => imageProvider?.evict(), [imageProvider]);
 
@@ -169,9 +169,15 @@ class _PlaceholderTile extends StatelessWidget {
 }
 
 class _ThumbnailRequest {
-  _ThumbnailRequest(String path, PdfThumbnailRenderer renderer) {
+  _ThumbnailRequest(String path, PdfThumbnailRenderer renderer, int targetHeight) {
     _timer = Timer(const Duration(milliseconds: 300), () {
-      result.complete(renderer.render(path, isCancelled: () => _cancelled));
+      result.complete(
+        renderer.render(
+          path,
+          targetHeight: targetHeight,
+          isCancelled: () => _cancelled,
+        ),
+      );
     });
   }
 

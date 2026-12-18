@@ -1,4 +1,5 @@
-import 'dart:async' show Timer;
+import 'dart:async' show Completer, Timer;
+import 'dart:typed_data' show Uint8List;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
@@ -12,7 +13,7 @@ import 'package:tts_mod_vault/src/assets/asset.dart'
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/assets/previews/pdf_thumbnail_renderer.dart'
-    show renderPdfFirstPage;
+    show PdfThumbnailRenderer, pdfThumbnailRenderer;
 import 'package:tts_mod_vault/src/shared/platform/files.dart' show openFile;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show getFileNameFromURL;
@@ -24,7 +25,9 @@ import 'package:tts_mod_vault/src/assets/asset_name.dart'
 class PdfThumbnail extends HookConsumerWidget {
   final Asset asset;
 
-  const PdfThumbnail({super.key, required this.asset});
+  final PdfThumbnailRenderer? renderer;
+
+  const PdfThumbnail({super.key, required this.asset, this.renderer});
 
   static const double _thumbnailHeight = 192;
 
@@ -43,23 +46,14 @@ class PdfThumbnail extends HookConsumerWidget {
     // Delay kicking off the render so quickly scrolling past the PDF section
     // doesn't start work (or allocate buffers) for tiles the user never lingers
     // on. There is no cache, so each tile renders on demand when first shown.
-    final shouldLoad = useState(false);
-    useEffect(() {
-      if (!hasFile) return null;
-      final timer = Timer(
-        const Duration(milliseconds: 300),
-        () => shouldLoad.value = true,
-      );
-      return timer.cancel;
-    }, [asset.filePath, hasFile]);
-
-    final thumbnailFuture = useMemoized(
-      () => (hasFile && shouldLoad.value)
-          ? renderPdfFirstPage(asset.filePath!)
+    final request = useMemoized(
+      () => hasFile
+          ? _ThumbnailRequest(asset.filePath!, renderer ?? pdfThumbnailRenderer)
           : null,
-      [asset.filePath, hasFile, shouldLoad.value],
+      [asset.filePath, hasFile, renderer],
     );
-    final snapshot = useFuture(thumbnailFuture);
+    useEffect(() => request?.cancel, [request]);
+    final snapshot = useFuture(request?.result.future, preserveState: false);
 
     // Wrap the rendered bytes in a provider so we can drop the decoded bitmap
     // from Flutter's image cache the moment this tile leaves the tree (e.g. its
@@ -171,5 +165,23 @@ class _PlaceholderTile extends StatelessWidget {
         style: const TextStyle(color: Colors.red, fontSize: 14),
       ),
     );
+  }
+}
+
+class _ThumbnailRequest {
+  _ThumbnailRequest(String path, PdfThumbnailRenderer renderer) {
+    _timer = Timer(const Duration(milliseconds: 300), () {
+      result.complete(renderer.render(path, isCancelled: () => _cancelled));
+    });
+  }
+
+  final result = Completer<Uint8List?>();
+  late final Timer _timer;
+  bool _cancelled = false;
+
+  void cancel() {
+    _cancelled = true;
+    _timer.cancel();
+    if (!result.isCompleted) result.complete(null);
   }
 }

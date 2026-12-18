@@ -1,5 +1,3 @@
-import 'dart:async' show Completer;
-import 'dart:collection' show Queue;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:image/image.dart' as img;
@@ -11,7 +9,7 @@ import 'package:pdfrx_engine/pdfrx_engine.dart';
 /// The PDF is opened *by path* — pdfium reads it incrementally, so we never load
 /// the whole file into a Dart `Uint8List`. pdfium itself runs in pdfrx_engine's
 /// internal worker isolate, so the native rasterization happens off the main
-/// isolate; only the resulting pixels return here to be encoded. Each call opens,
+/// isolate; only the resulting pixels return here to be encoded. Each uncancelled call opens,
 /// rasters page 0, encodes, and disposes everything immediately — there is no
 /// cache, callers re-render when a thumbnail re-enters view.
 ///
@@ -25,56 +23,46 @@ import 'package:pdfrx_engine/pdfrx_engine.dart';
 /// it quarters that buffer. Lower it first if RAM is still too high.
 const double _renderDpi = 36;
 
-/// Only one render at a time -> one open document + one pixel buffer in RAM.
-const int _maxConcurrent = 1;
+final pdfThumbnailRenderer = PdfThumbnailRenderer(PdfDocument.openFile);
 
-int _active = 0;
-final Queue<Completer<void>> _waiters = Queue();
+class PdfThumbnailRenderer {
+  PdfThumbnailRenderer(this._open);
 
-Future<void> _acquire() async {
-  if (_active < _maxConcurrent) {
-    _active++;
-    return;
+  final Future<PdfDocument> Function(String) _open;
+  Future<void> _tail = Future.value();
+
+  /// Keep the slot through disposal. A failed operation must not block the next.
+  Future<Uint8List?> render(String path, {bool Function()? isCancelled}) {
+    final result = _tail
+        .then((_) => _render(path, isCancelled))
+        .catchError((Object _) => null);
+    _tail = result.then<void>((_) {});
+    return result;
   }
-  final completer = Completer<void>();
-  _waiters.add(completer);
-  await completer.future;
-  _active++;
-}
 
-void _release() {
-  _active--;
-  if (_waiters.isNotEmpty) {
-    _waiters.removeFirst().complete();
-  }
-}
-
-/// Returns PNG bytes for the first page, or null on any failure (missing/corrupt
-/// file) so the caller can fall back to a placeholder tile.
-Future<Uint8List?> renderPdfFirstPage(String path) async {
-  await _acquire();
-  PdfDocument? doc;
-  try {
-    doc = await PdfDocument.openFile(path);
-    if (doc.pages.isEmpty) return null;
-
-    final page = doc.pages.first;
-    const scale = _renderDpi / 72.0; // PDF points are at 72 dpi.
-    final image = await page.render(
-      fullWidth: page.width * scale,
-      fullHeight: page.height * scale,
-      backgroundColor: 0xFFFFFFFF, // opaque white; transparent PDFs not black.
-    );
-    if (image == null) return null;
+  Future<Uint8List?> _render(String path, bool Function()? isCancelled) async {
+    if (isCancelled?.call() == true) return null;
+    final doc = await _open(path);
     try {
-      return img.encodePng(image.createImageNF());
+      if (isCancelled?.call() == true || doc.pages.isEmpty) return null;
+
+      final page = doc.pages.first;
+      const scale = _renderDpi / 72.0; // PDF points are at 72 dpi.
+      final image = await page.render(
+        fullWidth: page.width * scale,
+        fullHeight: page.height * scale,
+        backgroundColor:
+            0xFFFFFFFF, // opaque white; transparent PDFs not black.
+      );
+      if (image == null) return null;
+      try {
+        if (isCancelled?.call() == true) return null;
+        return img.encodePng(image.createImageNF());
+      } finally {
+        image.dispose();
+      }
     } finally {
-      image.dispose();
+      await doc.dispose();
     }
-  } catch (_) {
-    return null;
-  } finally {
-    await doc?.dispose();
-    _release();
   }
 }

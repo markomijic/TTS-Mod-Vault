@@ -1,8 +1,16 @@
+import 'dart:async';
 import 'dart:io';
+
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/assets/asset.dart';
+import 'package:tts_mod_vault/src/assets/asset_type.dart';
+import 'package:tts_mod_vault/src/assets/ui/pdf_thumbnail.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:pdfrx_engine/pdfrx_engine.dart' show pdfrxInitialize;
+import 'package:pdfrx_engine/pdfrx_engine.dart'
+    show PdfDocument, PdfPage, pdfrxInitialize;
 import 'package:tts_mod_vault/src/assets/previews/pdf_thumbnail_renderer.dart';
 
 // One blank 144 x 72 point page. The xref offsets require LF line endings.
@@ -29,17 +37,113 @@ const _page =
     '202\n'
     '%%EOF\n';
 
+class _Document extends Fake implements PdfDocument {
+  final disposed = Completer<void>();
+  bool readPages = false;
+
+  @override
+  List<PdfPage> get pages {
+    readPages = true;
+    return [];
+  }
+
+  @override
+  Future<void> dispose() => disposed.future;
+}
+
 void main() {
+  test(
+    'abandoned burst skips opens and waits through failed disposal',
+    () async {
+      final active = _Document();
+      final started = Completer<void>();
+      final paths = <String>[];
+      final renderer = PdfThumbnailRenderer((path) async {
+        paths.add(path);
+        if (path == 'active') {
+          started.complete();
+          return active;
+        }
+        throw FileSystemException();
+      });
+      var cancelled = false;
+      final first = renderer.render('active', isCancelled: () => cancelled);
+      await started.future;
+      final queued = [
+        for (var i = 0; i < 49; i++)
+          renderer.render('old$i', isCancelled: () => cancelled),
+        renderer.render('visible'),
+      ];
+      cancelled = true;
+      await Future<void>.delayed(Duration.zero);
+      expect(paths, ['active']);
+      expect(active.readPages, isFalse);
+      active.disposed.completeError(StateError('dispose failed'));
+      expect(await first, isNull);
+      expect(await Future.wait(queued), everyElement(isNull));
+      expect(paths, ['active', 'visible']);
+    },
+  );
+
+  testWidgets(
+    'replacement restarts delay and disposed tiles skip queued opens',
+    (tester) async {
+      final paths = <String>[];
+      final blocker = Completer<PdfDocument>();
+      final renderer = PdfThumbnailRenderer((path) async {
+        paths.add(path);
+        if (path == 'active') return blocker.future;
+        throw FileSystemException();
+      });
+      final first = renderer.render('active');
+      Future<void> tile(String path) => tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: PdfThumbnail(
+              renderer: renderer,
+              asset: Asset(
+                url: 'https://example.test/$path.pdf',
+                fileExists: true,
+                filePath: path,
+                type: AssetTypeEnum.pdf,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tile('old');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tile('removed');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpWidget(const SizedBox());
+      await tile('current');
+      await tester.pump(const Duration(milliseconds: 299));
+      blocker.completeError(FileSystemException());
+      await tester.pump();
+      await first;
+      expect(paths, ['active']);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(paths, ['active', 'current']);
+      await tester.pump();
+      expect(find.byType(Text), findsOneWidget);
+      await tile('next');
+      expect(find.byType(Text), findsNothing);
+      await tester.pump(const Duration(milliseconds: 299));
+      expect(paths, ['active', 'current']);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(paths.last, 'next');
+    },
+  );
   test('PDFium renders a thumbnail after a corrupt file', () async {
     await pdfrxInitialize();
     final dir = await Directory.systemTemp.createTemp('vault-pdf-');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/thumbnail.pdf');
     await file.writeAsString('invalid PDF');
-    expect(await renderPdfFirstPage(file.path), isNull);
+    expect(await pdfThumbnailRenderer.render(file.path), isNull);
 
     await file.writeAsString(_page);
-    final bytes = await renderPdfFirstPage(file.path);
+    final bytes = await pdfThumbnailRenderer.render(file.path);
     expect(bytes, isNotNull);
     final image = img.decodePng(bytes!)!;
     expect((image.width, image.height), (72, 36));

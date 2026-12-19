@@ -12,8 +12,8 @@ import 'package:tts_mod_vault/src/library/library_providers.dart';
 import 'package:tts_mod_vault/src/library/library_state.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
 
-class _Library extends ModsStateNotifier {
-  _Library(this.mods);
+class SyntheticLibrary extends ModsStateNotifier {
+  SyntheticLibrary(this.mods);
   final List<Mod> mods;
   @override
   Future<ModsState> build() async => ModsState(mods: mods);
@@ -21,7 +21,7 @@ class _Library extends ModsStateNotifier {
 
 enum Corpus { mixed, ascii, repeated }
 
-Mod _mod(int i, Corpus corpus) {
+Mod syntheticMod(int i, Corpus corpus, {String? cover}) {
   const regions = [
     'Azure',
     'Amber',
@@ -55,7 +55,7 @@ Mod _mod(int i, Corpus corpus) {
     lastModifiedTimestamp: (i * 7919) % 100003,
     backup: null,
     dateTimeStamp: null,
-    imageFilePath: null,
+    imageFilePath: cover,
     assetLists: AssetLists(),
     assetCount: 10,
     existingAssetCount: 10 - i % 3,
@@ -69,9 +69,10 @@ Future<void> profile(
   void Function(String) emit, {
   Corpus corpus = Corpus.mixed,
 }) async {
-  final mods = List.generate(size, (i) => _mod(i, corpus))..shuffle(Random(42));
+  final mods = List.generate(size, (i) => syntheticMod(i, corpus))
+    ..shuffle(Random(42));
   final c = ProviderContainer(
-    overrides: [modsProvider.overrideWith(() => _Library(mods))],
+    overrides: [modsProvider.overrideWith(() => SyntheticLibrary(mods))],
   );
   try {
     await c.read(modsProvider.future);

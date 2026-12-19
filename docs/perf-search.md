@@ -21,12 +21,9 @@ search versus 4.92 ms with more varied ASCII titles. At that size the
 configured debounce accounts for much more of the typing delay than the
 measured computation. Changing it would also change how often searches run.
 
-The current comparator lowercases both titles on each comparison. Test
-computing a lowercase key once per entry and normalizing the query once
-per update. Preserve the existing comparator and input order for equal
-titles. Check rename, refresh, tab switches and retained memory before
-considering a reusable sorted list. The measurements isolate sort choice
-and title mix, not the exact cost of string conversion.
+This baseline lowercased both titles on every comparison. See the
+[normalization benchmark](search-normalization.md) for the subsequent
+query and title changes measured separately and together.
 
 ## Measurement boundary
 

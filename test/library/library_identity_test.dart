@@ -15,6 +15,8 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
     show bulkActionsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show
+        filteredModsProvider,
+        modsSearchQueryProvider,
         multiModsProvider,
         selectedModProvider,
         selectedModTypeProvider,
@@ -85,6 +87,63 @@ void main() {
       .read(modsProvider.notifier)
       .getAllMods()
       .singleWhere((mod) => p.equals(mod.jsonFilePath, file.path));
+
+  test('search and alphabetical order follow rename and refresh at the same path',
+      () async {
+    final folder = p.join('Mods', 'Workshop');
+    final file = await fixture(folder, 'Zulu', '1');
+    await fixture(folder, 'Bravo', '2');
+    final library = container.read(modsProvider.notifier);
+    await library.loadModsData();
+    final query = container.read(modsSearchQueryProvider.notifier);
+    List<String> titles() =>
+        container.read(filteredModsProvider).map((m) => m.saveName).toList();
+
+    expect(titles(), ['Bravo', 'Zulu']);
+    query.state = 'uL';
+    expect(titles(), ['Zulu']);
+    expect(await library.renameMod(byPath(file), 'Alpha'), isTrue);
+    expect(titles(), isEmpty);
+    query.state = 'LPH';
+    expect(titles(), ['Alpha']);
+    query.state = '';
+    expect(titles(), ['Alpha', 'Bravo']);
+
+    query.state = 'alpha';
+    await fixture(folder, 'Replaced', '1');
+    await library.loadModsData();
+    expect(titles(), isEmpty);
+    query.state = 'pLaC';
+    expect(titles(), ['Replaced']);
+    query.state = '';
+    expect(titles(), ['Bravo', 'Replaced']);
+  });
+
+  test('Unicode search preserves ties, original casing and tab isolation',
+      () async {
+    final folder = p.join('Mods', 'Workshop');
+    await fixture(folder, 'Étoile', '1');
+    await fixture(folder, 'éTOILE', '2');
+    await fixture(folder, 'Etoile', '3');
+    await fixture('Saves', 'Étoile save', '1');
+    await container.read(modsProvider.notifier).loadModsData();
+    final query = container.read(modsSearchQueryProvider.notifier);
+    final tab = container.read(selectedModTypeProvider.notifier);
+    Iterable<String> titles() =>
+        container.read(filteredModsProvider).map((m) => m.saveName);
+
+    query.state = 'éTo';
+    expect(titles(), unorderedEquals(['Étoile', 'éTOILE']));
+    expect(query.state, 'éTo');
+    tab.state = ModTypeEnum.save;
+    expect(titles(), ['Étoile save']);
+    tab.state = ModTypeEnum.mod;
+    expect(titles(), unorderedEquals(['Étoile', 'éTOILE']));
+    query.state = ' Éto';
+    expect(titles(), isEmpty);
+    query.state = '';
+    expect(titles().first, 'Etoile');
+  });
 
   test('publishes the snapshot in the same turn as its folders', () async {
     await fixture(p.join('Saves', 'Campaign'), 'Save');

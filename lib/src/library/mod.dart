@@ -34,6 +34,7 @@ class Mod {
   final String jsonFileName;
   final String parentFolderName;
   final String saveName;
+  late final String lowercaseSaveName = saveName.toLowerCase();
   final int createdAtTimestamp;
   final int lastModifiedTimestamp;
   final AssetLists assetLists;

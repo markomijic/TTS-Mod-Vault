@@ -74,7 +74,7 @@ final sortAndFilterProvider =
 final refreshingSharedAssetsProvider = StateProvider<bool>((ref) => false);
 
 final filteredModsProvider = Provider<List<Mod>>((ref) {
-  final searchQuery = ref.watch(modsSearchQueryProvider);
+  final searchQuery = ref.watch(modsSearchQueryProvider).toLowerCase();
   final sortAndFilter = ref.watch(sortAndFilterProvider);
   final selectedBackupStatuses = ref
       .watch(sortAndFilterProvider)
@@ -101,7 +101,7 @@ final filteredModsProvider = Provider<List<Mod>>((ref) {
   // Filter mods
   List<Mod> filteredMods = allMods.where((mod) {
     if (searchQuery.isNotEmpty) {
-      if (!mod.saveName.toLowerCase().contains(searchQuery.toLowerCase())) {
+      if (!mod.lowercaseSaveName.contains(searchQuery)) {
         return false; // Exclude if doesn't match search
       }
     }
@@ -157,7 +157,7 @@ final filteredModsProvider = Provider<List<Mod>>((ref) {
   switch (sortAndFilter.sortOption) {
     case SortOptionEnum.alphabeticalAsc:
       filteredMods.sort(
-        (a, b) => a.saveName.toLowerCase().compareTo(b.saveName.toLowerCase()),
+        (a, b) => a.lowercaseSaveName.compareTo(b.lowercaseSaveName),
       );
       break;
     case SortOptionEnum.dateCreatedDesc:

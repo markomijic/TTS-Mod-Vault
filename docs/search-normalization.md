@@ -14,7 +14,7 @@ mixed-character titles, median broad alphabetical search fell from 37.756 ms
 to 7.2125 ms with title caching alone and 6.739 ms with both changes.
 Clearing the query skips substring matching and still benefits from cached
 sort keys. At 50,000 mixed titles the combined broad search still takes
-39.162 ms. Reusing sorted references is worth investigating at that scale.
+39.162 ms. See the [subsequent order reuse measurements](search-order.md).
 
 The query-only speedup is less certain. For 10,000 ASCII entries the broad
 query went from 12.828 to 11.954 ms, but clearing the query also dropped

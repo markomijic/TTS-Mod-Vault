@@ -74,38 +74,92 @@ final sortAndFilterProvider =
 final refreshingSharedAssetsProvider = StateProvider<bool>((ref) => false);
 
 final filteredModsProvider = Provider<List<Mod>>((ref) {
-  final searchQuery = ref.watch(modsSearchQueryProvider).toLowerCase();
-  final sortAndFilter = ref.watch(sortAndFilterProvider);
-  final selectedBackupStatuses = ref
-      .watch(sortAndFilterProvider)
-      .filteredBackupStatuses;
-  final selectedModType = ref.watch(selectedModTypeProvider);
-  final modsState = ref.watch(modsProvider).unwrapPrevious().value;
+  final order = ref.watch(_modOrderProvider);
+  final query = ref.watch(modsSearchQueryProvider).toLowerCase();
+  return order.search(query);
+});
 
-  if (modsState == null) {
-    return [];
+class _ModOrder {
+  _ModOrder(this.source, this.compare, this.matchesFilters);
+
+  final List<Mod> source;
+  final Comparator<Mod> compare;
+  final bool Function(Mod) matchesFilters;
+  List<Mod>? _sorted;
+
+  List<Mod> search(String query) {
+    if (query.isEmpty) {
+      final sorted = _sorted ??= (source.where(matchesFilters).toList()
+        ..sort(compare));
+      // Consumers receive a fresh list and cannot mutate the cached order.
+      return sorted.toList();
+    }
+    final sorted = _sorted;
+    if (sorted != null) {
+      final result = <Mod>[];
+      var tied = false;
+      var excluded = false;
+      for (final mod in sorted) {
+        if (mod.lowercaseSaveName.contains(query)) {
+          if (!tied && result.isNotEmpty && compare(result.last, mod) == 0) {
+            tied = true;
+          }
+          result.add(mod);
+        } else {
+          excluded = true;
+        }
+        // List.sort is unstable. A subset with ties needs the same input
+        // order as the original filter-then-sort operation.
+        if (tied && excluded) break;
+      }
+      if (!tied || !excluded) return result;
+    }
+
+    // A selective first read should only sort its matches.
+    return source
+        .where(
+          (mod) => mod.lowercaseSaveName.contains(query) && matchesFilters(mod),
+        )
+        .toList()
+      ..sort(compare);
   }
+}
 
-  List<Mod> allMods = switch (selectedModType) {
-    ModTypeEnum.mod => modsState.mods,
-    ModTypeEnum.save => modsState.saves,
-    ModTypeEnum.savedObject => modsState.savedObjects,
+// Keep only the current tab and filter configuration. Changing the query
+// alone leaves the ordered references available for the next search.
+final _modOrderProvider = Provider<_ModOrder>((ref) {
+  final state = ref.watch(modsProvider).unwrapPrevious().value;
+  final selectedModType = ref.watch(selectedModTypeProvider);
+  final sortAndFilter = ref.watch(sortAndFilterProvider);
+  final source = switch (selectedModType) {
+    ModTypeEnum.mod => state?.mods,
+    ModTypeEnum.save => state?.saves,
+    ModTypeEnum.savedObject => state?.savedObjects,
   };
+  final Comparator<Mod> compare = switch (sortAndFilter.sortOption) {
+    SortOptionEnum.alphabeticalAsc => (a, b) => a.lowercaseSaveName.compareTo(
+      b.lowercaseSaveName,
+    ),
+    SortOptionEnum.dateCreatedDesc => (a, b) => b.createdAtTimestamp.compareTo(
+      a.createdAtTimestamp,
+    ),
+    SortOptionEnum.missingAssets => (a, b) => b.missingAssetCount.compareTo(
+      a.missingAssetCount,
+    ),
+    SortOptionEnum.lastModifiedDesc => (
+      a,
+      b,
+    ) => b.lastModifiedTimestamp.compareTo(a.lastModifiedTimestamp),
+  };
+  final selectedBackupStatuses = sortAndFilter.filteredBackupStatuses;
 
-  Set<String> selectedFolders = switch (selectedModType) {
+  final selectedFolders = switch (selectedModType) {
     ModTypeEnum.mod => sortAndFilter.filteredModsFolders,
     ModTypeEnum.save => sortAndFilter.filteredSavesFolders,
     ModTypeEnum.savedObject => sortAndFilter.filteredSavesFolders,
   };
 
-  // Filter mods
-  List<Mod> filteredMods = allMods.where((mod) {
-    if (searchQuery.isNotEmpty) {
-      if (!mod.lowercaseSaveName.contains(searchQuery)) {
-        return false; // Exclude if doesn't match search
-      }
-    }
-
+  return _ModOrder(source ?? const [], compare, (mod) {
     if (selectedFolders.isNotEmpty) {
       if (!selectedFolders.contains(mod.parentFolderName)) {
         return false; // Exclude if not in selected folders
@@ -151,31 +205,5 @@ final filteredModsProvider = Provider<List<Mod>>((ref) {
     }
 
     return true;
-  }).toList();
-
-  // Sort mods
-  switch (sortAndFilter.sortOption) {
-    case SortOptionEnum.alphabeticalAsc:
-      filteredMods.sort(
-        (a, b) => a.lowercaseSaveName.compareTo(b.lowercaseSaveName),
-      );
-      break;
-    case SortOptionEnum.dateCreatedDesc:
-      filteredMods.sort(
-        (a, b) => b.createdAtTimestamp.compareTo(a.createdAtTimestamp),
-      );
-      break;
-    case SortOptionEnum.missingAssets:
-      filteredMods.sort(
-        (a, b) => (b.missingAssetCount).compareTo(a.missingAssetCount),
-      );
-      break;
-    case SortOptionEnum.lastModifiedDesc:
-      filteredMods.sort(
-        (a, b) => (b.lastModifiedTimestamp).compareTo(a.lastModifiedTimestamp),
-      );
-      break;
-  }
-
-  return filteredMods;
+  });
 });

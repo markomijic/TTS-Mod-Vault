@@ -1,8 +1,8 @@
 # Developing TTS Mod Vault
 
 Start with the [feature map](docs/file-organization.md), [glossary](GLOSSARY.md)
-and [architecture](docs/architecture.md). [AGENTS.md](AGENTS.md) summarizes
-the working conventions for coding assistants.
+and [architecture](docs/architecture.md). The [agent development workflow](AGENTS.md#development-workflow)
+covers regression tests, independent review, verification and commit rules.
 The [Graphify guide](docs/graphify.md) covers symbol navigation, installing
 the local pre-commit hook and refreshing the shared code map.
 

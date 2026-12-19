@@ -65,7 +65,36 @@ user work, shared assets and irreplaceable archives.
   for terminology, `grill-with-docs` for unresolved decisions, `diagnosing-bugs`
   for failures, `tdd` for behavior changes and `code-review` for reviews.
 
-## Finish
+## Development workflow
+
+Follow this workflow for each change unless the user specifies otherwise.
+For investigation or planning alone, report findings without editing.
+
+1. After the initial checks above, identify the behavior to preserve and
+   how to verify the requested outcome. Add regression tests for applicable
+   changes. For a bug, confirm the test fails for the expected reason before
+   fixing it. Explain any coverage gap and how you checked the behavior.
+2. For performance work, measure the baseline before editing. Compare each
+   optimization independently against the same baseline with equivalent
+   fixtures, build mode, warm-ups and trials. Verify equivalent results.
+   Label combined measurements separately. If isolation is impossible,
+   explain why and avoid attributing a combined gain to one change.
+3. Implement the smallest coherent change, run focused checks, update
+   affected documentation and complete the applicable verification below.
+4. Request an independent, read-only subagent review of the intended diff,
+   including new files, tests, documentation and any benchmark evidence.
+   Ask for actionable findings on correctness, regressions, data safety,
+   missing coverage and unsupported claims. Exclude unrelated work.
+5. Investigate each finding. Fix confirmed issues, add coverage as needed,
+   rerun applicable checks and repeat affected measurements. Explain
+   disputed findings with evidence. Request another independent review
+   of the revised change. Repeat until the reviewer reports no outstanding
+   actionable findings. Reopen review after substantive edits.
+6. If independent review is unavailable, perform a separate self-review
+   and disclose the limitation. Leave the change uncommitted unless the
+   user explicitly accepts that exception.
+
+## Verification
 
 For Dart changes run these from the root after dependency setup.
 
@@ -98,5 +127,18 @@ clones without the hook. Never publish raw graph caches or hand-edit outputs.
 
 Keep terminology in the glossary. Record consequential, surprising trade-offs
 in a short numbered `docs/adr/` decision. Keep session handoffs out of standing rules.
-Review `git diff --check` and any staged diff. When asked to commit, stage
-only the intended files and keep separately verified changes separable.
+
+## Commit and report
+
+- Check final status, run `git diff --check` and inspect the intended diff.
+  When authorized to commit, stage only intended changes, inspect the staged
+  diff and run `git diff --cached --check`. Keep independently verified changes
+  separable. Commit locally only after clean review and successful required
+  checks, then verify status again. Never push without explicit user permission.
+- Report the outcome, checks run, independent review status, documentation
+  changes, remaining risks and any skipped checks. Include the commit ID
+  when committed and identify unrelated work left intact.
+- For performance changes, give exact before and after values with units,
+  workload, statistic, sample count and percentage change. Include regressions
+  and distinguish measured results from estimates. Recommend the next step
+  based on evidence and wait for approval before starting a new optimization.

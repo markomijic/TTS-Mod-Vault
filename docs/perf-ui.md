@@ -1,5 +1,8 @@
 # Desktop performance review
 
+See the subsequent [dev3 desktop profile](desktop-profile.md) for measured
+Mods search latency, scrolling frame times and memory use on Windows.
+
 Static findings at a9e4ffc with local dependency and localization edits. Paths relative to lib/src unless stated. Severity describes exposure. Timer values are configuration and impacts are hypotheses. No observed UI timings or memory samples are implied.
 
 ## Startup

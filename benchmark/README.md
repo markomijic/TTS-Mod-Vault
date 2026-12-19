@@ -35,3 +35,30 @@ entries. The release runner also checks identity membership and ordering
 after every measurement. The summary requires 20 distinct trials per case
 at each size and reports median and nearest-rank p95 milliseconds.
 See [search measurements](../docs/perf-search.md) for the workload and limits.
+
+## Windows desktop UI profile
+
+From the repository root in PowerShell 7 with the matching Flutter package
+configuration, run the following commands. Substitute the temporary directory
+printed by the first command for `<run>`.
+
+```powershell
+./benchmark/desktop.ps1
+python benchmark/desktop_summary.py "<run>/samples.log"
+```
+
+The runner builds a disposable Windows profile copy and launches a hidden
+process for each combination of library size, view and image workload. Allow
+several minutes. Results remain in the temporary directory. The VM service
+runs locally for heap samples. No live library, settings, network assets or
+Hive boxes are needed. The profile uses 128 paths to the bundled app icon
+for the cover workload and requires a temporary volume supporting hard links.
+
+The summary checks scenario order, trials, result counts and scroll samples.
+It prints median/nearest-rank p95 milliseconds for publication and raster
+completion, then build, raster and total frame span during scrolling. The
+last two scroll columns count frames with either stage over 1/60 second
+and over the display's refresh interval, respectively.
+Memory columns in MiB follow empty, loaded, ready, searched, scrolled down,
+returned and disposed. See [desktop results](../docs/desktop-profile.md)
+for scope and limitations.

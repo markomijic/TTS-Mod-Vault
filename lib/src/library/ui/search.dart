@@ -62,7 +62,7 @@ class Search extends HookConsumerWidget {
 
       debounceTimer.value?.cancel();
 
-      debounceTimer.value = Timer(const Duration(milliseconds: 500), () {
+      debounceTimer.value = Timer(const Duration(milliseconds: 150), () {
         ref.read(searchQueryProvider.notifier).state = value;
       });
     }

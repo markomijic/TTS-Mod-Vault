@@ -36,7 +36,7 @@ Each stopwatch covers the state change and synchronous read of the production
 [filtered list](../lib/src/library/library_providers.dart). Combined filters
 include two state writes followed by one read. No widget listens during the
 run. The [search field](../lib/src/library/ui/search.dart) adds a separate
-500 ms debounce to typing. File loading, layout, rasterization, selection,
+typing delay (500 ms during this study, 150 ms in dev3). File loading, layout, rasterization, selection,
 backups tab search and end-to-end input latency are outside this measurement.
 
 One release process runs sizes in ascending order, ASCII first at each size.

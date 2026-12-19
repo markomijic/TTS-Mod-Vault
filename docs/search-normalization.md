@@ -5,7 +5,7 @@ the query once per recomputation. Each [Mod](../lib/src/library/mod.dart)
 lazily computes one lowercase title for substring matching and alphabetical
 sorting. Replacement entries compute their own lowercase titles after a rename
 or reload, even when the path stays the same. The original title, typed query, 500 ms
-debounce, filter order and tie comparison remain unchanged.
+debounce, filter order and tie comparison were unchanged by normalization.
 
 ## Findings
 

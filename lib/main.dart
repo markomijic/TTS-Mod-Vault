@@ -1,46 +1,17 @@
-import 'dart:io' show File, Platform;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' show ProviderScope;
-import 'package:pdfrx_engine/pdfrx_engine.dart' show Pdfrx, pdfrxInitialize;
 import 'package:tts_mod_vault/src/app/app.dart' show App;
-import 'package:tts_mod_vault/src/assets/previews/bundled_pdfium.dart'
-    show bundledPdfiumPath;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
     show dataFolderProvider;
 import 'package:tts_mod_vault/src/storage/usual_data_folder.dart'
     show usualDataFolder;
 
-void main() async {
+/// Keep anything that can fail out of here. An error before runApp leaves the
+/// window empty, without a message.
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  _configurePdfiumModulePath();
-  await pdfrxInitialize();
-
   runApp(ProviderScope(
     overrides: [dataFolderProvider.overrideWith((ref) => usualDataFolder())],
     child: App(),
   ));
-}
-
-/// Points pdfrx at the pdfium dynamic library bundled with the app.
-///
-/// `pdfrx_engine` delivers pdfium as a Dart native asset, which on macOS ends
-/// up as a framework in `Contents/Frameworks` inside the `.app`. The default
-/// Dart `pdfrxInitialize()` never sets a module path, so on macOS pdfium_dart
-/// falls back to `DynamicLibrary.process()` — it assumes pdfium is already
-/// linked into the process. That assumption holds for JIT/debug (`flutter run`
-/// preloads native-asset libraries) but not for AOT/release builds, where the
-/// bundled framework is present but never loaded. The result is the downloaded
-/// release dying at startup with `Failed to lookup symbol 'FPDF_InitLibrary'`.
-///
-/// Setting [Pdfrx.pdfiumModulePath] to the bundled framework forces
-/// `DynamicLibrary.open()` on that exact path, which loads pdfium correctly in
-/// both debug and release. The path is propagated to pdfrx's worker isolate.
-void _configurePdfiumModulePath() {
-  if (!Platform.isMacOS) return;
-
-  final pdfium = bundledPdfiumPath(Platform.resolvedExecutable);
-  if (File(pdfium).existsSync()) {
-    Pdfrx.pdfiumModulePath = pdfium;
-  }
 }

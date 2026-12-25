@@ -1,11 +1,11 @@
 # Graph Report - TTS-Mod-Vault  (2026-12-25)
 
 ## Corpus Check
-- 215 files · ~84,007 words
+- 215 files · ~84,486 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2398 nodes · 4181 edges · 134 communities (123 shown, 11 thin omitted)
+- 2401 nodes · 4187 edges · 128 communities (118 shown, 10 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 14 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -13,130 +13,124 @@
 - library_isolates.dart
 - modsProvider
 - backup_restore.dart
-- package:material_ui/material_ui.dart
-- app_localizations.dart
+- package:hooks_riverpod/hooks_riverpod.dart
+- zip_central_directory_reader.dart
 - mod.dart
 - backup_state.dart
-- package:tts_mod_vault/src/library/library_providers.dart
-- zip_central_directory_reader.dart
 - library_loader.dart
-- bulk_actions_state.dart
+- sidebar.dart
+- bulk_actions.dart
+- bulk_url_check_results_dialog.dart
 - storage.dart
 - asset_file_map.dart
-- download.dart
-- settings_dialog.dart
-- folder_listing.dart
-- backups_list_item.dart
-- package:tts_mod_vault/src/library/mod.dart
 - select_directories_widget_test.dart
-- settings_state.dart
-- restore_test.dart
-- actionInProgressProvider
-- bulk_actions.dart
-- library_providers.dart
-- package:flutter_test/flutter_test.dart
-- my_application.cc
+- startup_update.dart
+- download.dart
+- package:tts_mod_vault/src/settings/settings_providers.dart
+- backup_catalog_test.dart
+- settings_dialog.dart
+- settingsProvider
+- backups_list_item.dart
+- selected_mod_view.dart
 - library.dart
+- settings_state.dart
+- library_providers.dart
+- workshop_test.dart
+- my_application.cc
+- dart:io
 - backup_writer.dart
-- HookConsumerWidget
 - sort_and_filter.dart
 - asset_url_scanner.dart
-- dart:ui
-- startup_update.dart
-- sidebar.dart
-- graphify.py
 - data_folder_error_test.dart
-- desktop_picker_test.dart
 - asset_folder_worker.dart
-- selected_mod_view.dart
+- graphify.py
+- desktop_picker_test.dart
+- restore_test.dart
+- package:material_ui/material_ui.dart
+- FlutterWindow
+- mods_page.dart
 - existing_backups.dart
-- selected_mod_actions_menu.dart
 - directories_state.dart
-- ConsumerWidget
-- package:path/path.dart
+- data_folder.dart
+- HookConsumerWidget
 - asset_index.dart
+- asset_folder_worker_test.dart
+- folder_listing.dart
 - pdf_thumbnail.dart
 - workshop_install.dart
+- win32_window.cpp
 - AppDelegate
-- app_providers.dart
+- bulkActionsProvider
+- asset_urls.dart
 - delete_assets_state.dart
-- workshop_test.dart
-- dart:io
-- data_folder.dart
 - sort_and_filter_state.dart
+- package:path/path.dart
 - delete_assets_test.dart
 - download_validation_dialog.dart
-- mods_page.dart
-- package:tts_mod_vault/src/assets/asset_type.dart
+- backup_cache.dart
 - debug_console.dart
-- package:tts_mod_vault/src/storage/storage_providers.dart
+- app_providers.dart
 - StatelessWidget
-- asset_folder_worker_test.dart
 - backup_providers.dart
 - library_identity_test.dart
+- Win32Window
+- workshop_file.dart
+- bulk_actions_state.dart
 - utils.cpp
 - asset_lists.dart
-- backups_page.dart
+- List
 - backup_lookup.dart
-- url_check_results_dialog.dart
 - library_urls.dart
 - directories.dart
 - download_by_id_result.dart
-- Win32Window
-- win32_window.cpp
-- backup_cache.dart
+- data_folder_test.dart
 - delete_assets.dart
+- backup_sort_and_filter_state.dart
+- package:hooks_riverpod/legacy.dart
 - mod_update_result.dart
+- url_check_results_dialog.dart
+- selected_mod_actions_menu.dart
+- sorted_search_test.dart
+- app_localizations.dart
 - backup_sort_and_filter.dart
+- package:tts_mod_vault/src/assets/asset_type.dart
+- pdf_thumbnail_renderer.dart
 - release_check.dart
 - asset_index_state.dart
 - cleanup.dart
-- backup_sort_and_filter_state.dart
-- bulk_url_check_results_dialog.dart
 - pdf_thumbnail_test.dart
-- sorted_search_test.dart
+- ConsumerWidget
 - custom_tooltip.dart
-- pdf_thumbnail_renderer.dart
-- .MessageHandler
 - backup_thumbnail_test.dart
 - url_replacement_preset.dart
+- String?
 - asset_name.dart
-- bulkActionsProvider
+- asset_deletion.dart
 - existing_backups_state.dart
-- WindowClassRegistrar
-- FlutterWindow
-- package:tts_mod_vault/src/library/loading/library_isolates.dart
-- libraryUrlsProvider
+- import_backup.dart
 - library_state.dart
 - editable_list.dart
 - confirmation.dart
 - .MessageHandler
-- release_check_test.dart
-- url_extraction_test.dart
-- String?
-- List
-- files.dart
+- dart:convert
+- .Create
 - dart:typed_data
 - package:tts_mod_vault/src/assets/asset_name.dart
 - backup_filename.dart
 - import_backup_state.dart
-- package:hooks_riverpod/legacy.dart
 - download_state.dart
-- cleanup_state.dart
-- import_backup.dart
-- log_panel.dart
+- String get
+- shared_asset_helpers.dart
+- zip_asset_counter.dart
+- package:flutter/services.dart
 - package:tts_mod_vault/src/backups/catalog/existing_backup.dart
-- mod_url_check_result.dart
-- storageProvider
+- asset.dart
 - backups_list.dart
-- mods_list.dart
-- search.dart
-- settings.dart
+- AppLocalizations
 - message_progress_indicator.dart
 - links.dart
 - section_header.dart
 - return
-- Size
 - url_help.dart
 - _PresetEditorDialog
 - context_menu_action.dart
@@ -170,7 +164,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (134 total, 11 thin omitted)
+## Communities (128 total, 10 thin omitted)
 
 ### Community 0 - "library_isolates.dart"
 Cohesion: 0.02
@@ -178,19 +172,19 @@ Nodes (95): allAssets, assetKeys, assets, _assetUrlRegex, buffer, buildAssetList
 
 ### Community 1 - "modsProvider"
 Cohesion: 0.07
-Nodes (51): build, SelectDirectoriesWidget, build, SplashPage, ExistingAssetsNotifier, existingAssetListsProvider, CleanupNotifier, DeleteAssetsNotifier (+43 more)
+Nodes (56): build, SelectDirectoriesWidget, build, SplashPage, ExistingAssetsNotifier, existingAssetListsProvider, CleanupNotifier, DeleteAssetsNotifier (+48 more)
 
 ### Community 2 - "backup_restore.dart"
 Cohesion: 0.04
 Nodes (50): _ask, asset, assets, backupAssetCount, backupDateTimeStamp, checked, directory, entries (+42 more)
 
-### Community 3 - "package:material_ui/material_ui.dart"
-Cohesion: 0.07
-Nodes (8): darkTheme, message, selectedMod, ClickablePopupMenuItem, showSnackBar, snackBar, main, main
+### Community 3 - "package:hooks_riverpod/hooks_riverpod.dart"
+Cohesion: 0.10
+Nodes (9): message, bulkActionLimited, Mod, selectedMod, mod, save, main, main (+1 more)
 
-### Community 4 - "app_localizations.dart"
+### Community 4 - "zip_central_directory_reader.dart"
 Cohesion: 0.04
-Nodes (36): assetTypeOfKey, EntryUrls, isNext, name, of, packAssetUrls, packed, quote (+28 more)
+Nodes (38): centralDirOffset, _centralDirSignature, centralDirSize, _EOCDInfo, _eocdMaxSearchSize, _eocdMinSize, eocdPosition, _eocdSignature (+30 more)
 
 ### Community 5 - "mod.dart"
 Cohesion: 0.04
@@ -200,21 +194,21 @@ Nodes (42): ExistingBackupStatusEnum, label, copyWith, ExistingBackup, filename,
 Cohesion: 0.05
 Nodes (39): archivedPaths, assets, BackupIsolateData, BackupOutcome, BackupProgressMessage, BackupResult, BackupState, BackupStatusEnum (+31 more)
 
-### Community 7 - "package:tts_mod_vault/src/library/library_providers.dart"
-Cohesion: 0.08
-Nodes (19): Asset, AssetTypeEnum, asset, type, asset, cleanUpNotifier, cleanUpState, showBackupContextMenu (+11 more)
-
-### Community 8 - "zip_central_directory_reader.dart"
-Cohesion: 0.05
-Nodes (35): centralDirOffset, _centralDirSignature, centralDirSize, _EOCDInfo, _eocdMaxSearchSize, _eocdMinSize, eocdPosition, _eocdSignature (+27 more)
-
-### Community 9 - "library_loader.dart"
+### Community 7 - "library_loader.dart"
 Cohesion: 0.05
 Nodes (41): added, allInvalidUrlResults, allMods, allPathsLength, assets, audioPreferences, bindLegacyAudioPreferences, chunkSize (+33 more)
 
-### Community 10 - "bulk_actions_state.dart"
+### Community 8 - "sidebar.dart"
+Cohesion: 0.09
+Nodes (15): icon, isDisabled, isExpanded, label, onPressed, width, asset, showBackupContextMenu (+7 more)
+
+### Community 9 - "bulk_actions.dart"
+Cohesion: 0.08
+Nodes (38): backupProvider, useBackupSnackbar, backupAllMods, _cancelAllBackups, cancelBulkAction, _cancelCheckUrlsAll, _cancelDeleteAssetsAll, _cancelDownloadAll (+30 more)
+
+### Community 10 - "bulk_url_check_results_dialog.dart"
 Cohesion: 0.05
-Nodes (27): BulkActionsState, BulkActionsStatusEnum, BulkBackupBehaviorEnum, BulkResult, cancelledBulkAction, checkUrlsAll, copyWith, currentModNumber (+19 more)
+Nodes (30): cancelled, invalidUrls, modName, ModUrlCheckResult, unreachableDomains, navigator, presentDownloads, presentUpdates (+22 more)
 
 ### Community 11 - "storage.dart"
 Cohesion: 0.05
@@ -224,69 +218,69 @@ Nodes (37): _appDataBox, _audioMigrationKey, backupsDirKey, bindLegacyAudioPrefe
 Cohesion: 0.06
 Nodes (32): add, _added, AssetFileMap, _bytes, _candidate, containsKey, _current, empty (+24 more)
 
-### Community 13 - "download.dart"
+### Community 13 - "select_directories_widget_test.dart"
+Cohesion: 0.06
+Nodes (20): App, build, exists, getBackupsDir, getModsDir, getSavesDir, getSettings, initialize (+12 more)
+
+### Community 14 - "startup_update.dart"
+Cohesion: 0.06
+Nodes (24): build, _HelpListTile, icon, onTap, showHelpDialog, title, build, DataFolderError (+16 more)
+
+### Community 15 - "download.dart"
 Cohesion: 0.06
 Nodes (31): _activeDownload, cancelAllDownloads, _cancelTokens, checkDomainsForUrls, _checkUrl, dio, _domainCandidateResponds, downloadAllFiles (+23 more)
 
-### Community 14 - "settings_dialog.dart"
-Cohesion: 0.06
-Nodes (29): allowCustomSavesFolder, assetUrlFontSize, assetUrlFontSizeController, assetUrlFontSizeFocusNode, backupsDir, checkForUpdatesOnStartBox, defaultBackupSortOption, defaultSortOption (+21 more)
-
-### Community 15 - "folder_listing.dart"
-Cohesion: 0.06
-Nodes (28): close, directory, errorAt, listFileNames, listFileNamesWithDart, _listWithReaddir, mac, name (+20 more)
-
-### Community 16 - "backups_list_item.dart"
+### Community 16 - "package:tts_mod_vault/src/settings/settings_providers.dart"
 Cohesion: 0.08
-Nodes (18): JsonConflictChoice, result, showJsonConflictDialog, backup, BackupsGridCard, build, backup, _BackupCover (+10 more)
+Nodes (16): initialModsDirExists, initialSavesDirExists, fixed, fixFilename, index, original, RenameData, BackupLocationChoice (+8 more)
 
-### Community 17 - "package:tts_mod_vault/src/library/mod.dart"
-Cohesion: 0.12
-Nodes (11): BackupLocationChoice, mod, PostBackupDeletionEnum, bulkActionLimited, initialBehavior, title, build, title (+3 more)
-
-### Community 18 - "select_directories_widget_test.dart"
+### Community 17 - "backup_catalog_test.dart"
 Cohesion: 0.07
-Nodes (19): App, build, exists, getBackupsDir, getModsDir, getSavesDir, getSettings, initialize (+11 more)
+Nodes (21): main, _Directory, add, addMod, backups, catalog, container, _linkFolder (+13 more)
 
-### Community 19 - "settings_state.dart"
+### Community 18 - "settings_dialog.dart"
+Cohesion: 0.06
+Nodes (30): allowCustomSavesFolder, assetUrlFontSize, assetUrlFontSizeController, assetUrlFontSizeFocusNode, backupsDir, checkForUpdatesOnStartBox, defaultBackupSortOption, defaultSortOption (+22 more)
+
+### Community 19 - "settingsProvider"
+Cohesion: 0.12
+Nodes (33): actionInProgressProvider, build, ToolsMenu, selectedUrlProvider, AssetsUrl, build, backupSortAndFilterProvider, _publish (+25 more)
+
+### Community 20 - "backups_list_item.dart"
+Cohesion: 0.08
+Nodes (17): JsonConflictChoice, result, showJsonConflictDialog, backup, BackupsGridCard, build, backup, _BackupCover (+9 more)
+
+### Community 21 - "selected_mod_view.dart"
+Cohesion: 0.08
+Nodes (22): Asset, AssetTypeEnum, asset, type, asset, _AssetItem, assets, assetType (+14 more)
+
+### Community 22 - "library.dart"
+Cohesion: 0.07
+Nodes (28): addSingleMod, build, _findAffectedModsStatic, getAllMods, _getAssetListsFromUrls, _getAssetMapByType, _getAssetsByType, getCompleteMod (+20 more)
+
+### Community 23 - "settings_state.dart"
 Cohesion: 0.07
 Nodes (28): allowCustomSavesFolder, assetUrlFontSize, checkForUpdatesOnStart, concurrentDownloads, defaultBackupSortOption, defaultSortOption, defaultState, forceBackupJsonFilename (+20 more)
 
-### Community 20 - "restore_test.dart"
+### Community 24 - "library_providers.dart"
+Cohesion: 0.07
+Nodes (24): compare, data, list, map, _ModOrder, _modOrderProvider, modsByPath, modsState (+16 more)
+
+### Community 25 - "workshop_test.dart"
 Cohesion: 0.08
-Nodes (21): ref, resetMessage, _resolveSources, _runWriter, main, root, send, source (+13 more)
+Nodes (17): dio, main, adapter, container, dio, fields, fileStatus, main (+9 more)
 
-### Community 21 - "actionInProgressProvider"
-Cohesion: 0.12
-Nodes (27): actionInProgressProvider, backupSortAndFilterProvider, _publish, BackupFilterButton, build, BackupSortButton, build, build (+19 more)
-
-### Community 22 - "bulk_actions.dart"
-Cohesion: 0.13
-Nodes (26): backupAllMods, BulkActionsNotifier, _cancelAllBackups, cancelBulkAction, _cancelCheckUrlsAll, _cancelDeleteAssetsAll, _cancelDownloadAll, _cancelDownloadAndBackupAll (+18 more)
-
-### Community 23 - "library_providers.dart"
-Cohesion: 0.08
-Nodes (23): compare, data, list, map, _ModOrder, _modOrderProvider, modsByPath, modsState (+15 more)
-
-### Community 24 - "package:flutter_test/flutter_test.dart"
-Cohesion: 0.09
-Nodes (17): _Directory, add, addMod, backups, catalog, container, _linkFolder, main (+9 more)
-
-### Community 25 - "my_application.cc"
+### Community 26 - "my_application.cc"
 Cohesion: 0.10
 Nodes (13): main(), first_frame_cb(), my_application_activate(), my_application_class_init(), my_application_dispose(), my_application_init(), my_application_local_command_line(), my_application_new() (+5 more)
 
-### Community 26 - "library.dart"
-Cohesion: 0.08
-Nodes (24): addSingleMod, build, _findAffectedModsStatic, getAllMods, _getAssetsByType, getCompleteMod, getModBackupStatus, _getModWithBackup (+16 more)
+### Community 27 - "dart:io"
+Cohesion: 0.09
+Nodes (15): bundledPdfiumPath, contents, setUpPdfium, build, GridCover, path, main, read (+7 more)
 
-### Community 27 - "backup_writer.dart"
+### Community 28 - "backup_writer.dart"
 Cohesion: 0.08
 Nodes (21): base, checkSource, close, closeSync, _DeferredContent, getStream, input, _Job (+13 more)
-
-### Community 28 - "HookConsumerWidget"
-Cohesion: 0.12
-Nodes (24): deleteAssetsProvider, selectedUrlProvider, showAssetContextMenu, AssetsUrl, build, build, ImagesViewerGridCard, build (+16 more)
 
 ### Community 29 - "sort_and_filter.dart"
 Cohesion: 0.08
@@ -296,393 +290,373 @@ Nodes (24): addFilteredAssets, addFilteredBackupStatus, addFilteredFolder, addFi
 Cohesion: 0.08
 Nodes (24): at, _backslash, end, first, isFirst, _isFirstByte, _isSpace, keys (+16 more)
 
-### Community 31 - "dart:ui"
-Cohesion: 0.08
-Nodes (17): CHANGE, getChangelog, showChangelogDialog, buildSharedAssetSummary, buildSharedAssetText, detailParts, sharingUnknown, showSharedAssetDialog (+9 more)
-
-### Community 32 - "startup_update.dart"
-Cohesion: 0.10
-Nodes (15): build, _HelpListTile, icon, onTap, showHelpDialog, title, _checkingManually, child (+7 more)
-
-### Community 33 - "sidebar.dart"
+### Community 31 - "data_folder_error_test.dart"
 Cohesion: 0.09
-Nodes (15): icon, isDisabled, isExpanded, label, onPressed, width, build, DataFolderError (+7 more)
+Nodes (17): DataFolder, Storage, emptyError, error, _Folder, initializeStorage, main, opened (+9 more)
 
-### Community 34 - "graphify.py"
+### Community 32 - "asset_folder_worker.dart"
+Cohesion: 0.09
+Nodes (21): add, AssetFolderResult, AssetFolderWorker, cancel, _cancelled, _countAssets, existing, _fail (+13 more)
+
+### Community 33 - "graphify.py"
 Cohesion: 0.20
 Nodes (10): build(), current(), digest(), git(), inputs(), main(), snapshot(), git() (+2 more)
 
-### Community 35 - "data_folder_error_test.dart"
-Cohesion: 0.10
-Nodes (17): BackupCache, DataFolder, Storage, error, _Folder, initializeStorage, main, opened (+9 more)
-
-### Community 36 - "desktop_picker_test.dart"
+### Community 34 - "desktop_picker_test.dart"
 Cohesion: 0.09
 Nodes (17): file, files, _linux, path, pickBackups, pickFolder, pickImportFile, toFilePath (+9 more)
 
-### Community 37 - "asset_folder_worker.dart"
+### Community 35 - "restore_test.dart"
 Cohesion: 0.10
-Nodes (19): add, AssetFolderResult, cancel, _cancelled, _countAssets, existing, _fail, files (+11 more)
+Nodes (17): main, root, send, source, target, write, archive, container (+9 more)
 
-### Community 38 - "selected_mod_view.dart"
+### Community 36 - "package:material_ui/material_ui.dart"
 Cohesion: 0.10
-Nodes (15): asset, _AssetItem, assets, assetType, _buildHeader, _buildListItems, ExistingAssetsFilter, hasMissingFiles (+7 more)
+Nodes (9): CHANGE, getChangelog, showChangelogDialog, darkTheme, result, showBackupConfirmDialog, ClickablePopupMenuItem, showSnackBar (+1 more)
+
+### Community 37 - "FlutterWindow"
+Cohesion: 0.10
+Nodes (6): FlutterWindow::OnDestroy(), FlutterWindow, flutter_controller_, FlutterWindow::FlutterWindow(), project_, Win32Window::OnDestroy()
+
+### Community 38 - "mods_page.dart"
+Cohesion: 0.11
+Nodes (6): filteredBackupsProvider, BackupsPage, _BackupsTitle, build, BackupsView, build
 
 ### Community 39 - "existing_backups.dart"
 Cohesion: 0.10
 Nodes (18): addBackup, _countAssetsForFiles, counts, deleteBackup, _FileMeta, filename, filepath, files (+10 more)
 
-### Community 40 - "selected_mod_actions_menu.dart"
-Cohesion: 0.10
-Nodes (15): allMods, hasSharedAssets, includeShared, modEntries, modNameMap, modToAssets, result, selectedMod (+7 more)
-
-### Community 41 - "directories_state.dart"
+### Community 40 - "directories_state.dart"
 Cohesion: 0.11
 Nodes (19): assetBundlesDir, audioDir, backupsDir, DirectoriesState, DirectoriesStateExtensions, empty, fromDirs, imagesDir (+11 more)
 
-### Community 42 - "ConsumerWidget"
-Cohesion: 0.14
-Nodes (18): selectedPageProvider, build, HelpMenu, build, Sidebar, build, ToolsMenu, build (+10 more)
-
-### Community 43 - "package:path/path.dart"
+### Community 41 - "data_folder.dart"
 Cohesion: 0.11
-Nodes (13): main, contents, current, expectEverything, folder, lock, main, makeEarlier (+5 more)
+Nodes (16): _boxes, cause, _copy, CopyFailed, DataInUse, _expectSame, _filesToCopy, _isReady (+8 more)
 
-### Community 44 - "asset_index.dart"
+### Community 42 - "HookConsumerWidget"
+Cohesion: 0.15
+Nodes (18): deleteAssetsProvider, showAssetContextMenu, build, ImagesViewerGridCard, build, ImagesViewerPage, BackupProgressBar, build (+10 more)
+
+### Community 43 - "asset_index.dart"
 Cohesion: 0.11
 Nodes (18): add, addExistingAsset, addExistingAssets, AssetFoldersScan, AssetSummary, _byType, cancel, doesAssetFileExist (+10 more)
 
-### Community 45 - "pdf_thumbnail.dart"
+### Community 44 - "asset_folder_worker_test.dart"
+Cohesion: 0.11
+Nodes (9): find, folder, main, port, _resolve, root, show, summarize (+1 more)
+
+### Community 45 - "folder_listing.dart"
+Cohesion: 0.11
+Nodes (17): close, directory, errorAt, listFileNames, listFileNamesWithDart, _listWithReaddir, mac, name (+9 more)
+
+### Community 46 - "pdf_thumbnail.dart"
 Cohesion: 0.11
 Nodes (15): asset, build, cancel, _cancelled, fileName, icon, iconColor, label (+7 more)
 
-### Community 46 - "workshop_install.dart"
+### Community 47 - "workshop_install.dart"
 Cohesion: 0.11
 Nodes (15): bytes, _convert, decodedData, _detailsUrl, entries, error, InstallResult, InstallStatus (+7 more)
 
-### Community 47 - "AppDelegate"
+### Community 48 - "win32_window.cpp"
+Cohesion: 0.12
+Nodes (7): Win32Window::GetClientArea(), Win32Window::GetHandle(), Win32Window::Show(), EnableNonClientDpiScaling, WindowClassRegistrar, class_registered_, instance_
+
+### Community 49 - "AppDelegate"
 Cohesion: 0.14
 Nodes (6): Cocoa, FlutterMacOS, AppDelegate, MainFlutterWindow, RunnerTests, XCTest
 
-### Community 48 - "app_providers.dart"
-Cohesion: 0.12
-Nodes (9): AppPage, backupStatus, bulkActionStatus, cleanUpStatus, deleteAssetsStatus, deletingBackup, downloadBusy, modsAsyncValue (+1 more)
+### Community 50 - "bulkActionsProvider"
+Cohesion: 0.16
+Nodes (18): selectedPageProvider, build, build, Sidebar, build, StartupUpdatePrompt, updateChecksProvider, build (+10 more)
 
-### Community 49 - "delete_assets_state.dart"
+### Community 51 - "asset_urls.dart"
+Cohesion: 0.11
+Nodes (17): assetTypeOfKey, EntryUrls, isNext, name, of, packAssetUrls, packed, quote (+9 more)
+
+### Community 52 - "delete_assets_state.dart"
 Cohesion: 0.11
 Nodes (17): copyWith, currentFile, DeleteAssetsState, DeleteAssetsStatusEnum, errorMessage, filesToDelete, ScanResult, sharedAssetDetails (+9 more)
 
-### Community 50 - "workshop_test.dart"
-Cohesion: 0.11
-Nodes (15): adapter, container, dio, fields, fileStatus, main, metadataStatus, mod (+7 more)
-
-### Community 51 - "dart:io"
-Cohesion: 0.12
-Nodes (11): bundledPdfiumPath, contents, build, GridCover, path, checkDocuments, documents, folder (+3 more)
-
-### Community 52 - "data_folder.dart"
-Cohesion: 0.12
-Nodes (14): _boxes, _copy, DataInUse, _expectSame, _filesToCopy, _isReady, _last, _lockBoxes (+6 more)
-
 ### Community 53 - "sort_and_filter_state.dart"
-Cohesion: 0.12
-Nodes (16): copyWith, emptyFilters, FilterAssetsEnum, filteredAssets, filteredBackupStatuses, filteredModsFolders, filteredSavedObjectsFolders, filteredSavesFolders (+8 more)
+Cohesion: 0.11
+Nodes (17): copyWith, emptyFilters, FilterAssetsEnum, filteredAssets, filteredBackupStatuses, filteredModsFolders, filteredSavedObjectsFolders, filteredSavesFolders (+9 more)
 
-### Community 54 - "delete_assets_test.dart"
-Cohesion: 0.12
-Nodes (15): build, bundle, container, deleteUnshared, duplicate, image, incomplete, _key (+7 more)
+### Community 54 - "package:path/path.dart"
+Cohesion: 0.11
+Nodes (12): basenameWithoutExtension, getFileNameFromPath, normalizedPath, openFile, openInFileExplorer, openUrl, checkDocuments, documents (+4 more)
 
-### Community 55 - "download_validation_dialog.dart"
+### Community 55 - "delete_assets_test.dart"
+Cohesion: 0.11
+Nodes (16): build, bundle, container, deleteUnshared, duplicate, image, incomplete, _key (+8 more)
+
+### Community 56 - "download_validation_dialog.dart"
 Cohesion: 0.12
 Nodes (14): build, color, confirmBackupAfterCancellation, confirmed, description, _DownloadValidationResultsDialog, icon, issueResults (+6 more)
 
-### Community 56 - "mods_page.dart"
+### Community 57 - "backup_cache.dart"
 Cohesion: 0.13
-Nodes (3): initialModsDirExists, initialSavesDirExists, ModsColumn
-
-### Community 57 - "package:tts_mod_vault/src/assets/asset_type.dart"
-Cohesion: 0.12
-Nodes (12): filePath, getExtensionByType, counts, deleted, deletePlannedAssets, details, exclusive, owners (+4 more)
+Nodes (12): BackupCache, _box, _boxName, cacheKey, clear, getAll, initialize, _initialized (+4 more)
 
 ### Community 58 - "debug_console.dart"
 Cohesion: 0.14
 Nodes (10): build, createState, DebugConsole, _DebugConsoleState, dispose, height, initState, _logs (+2 more)
 
-### Community 59 - "package:tts_mod_vault/src/storage/storage_providers.dart"
+### Community 59 - "app_providers.dart"
 Cohesion: 0.13
-Nodes (8): _configurePdfiumModulePath, main, pdfium, pdfrxInitialize, container, entry, file, main
+Nodes (12): AppPage, backupStatus, bulkActionStatus, cleanUpStatus, deleteAssetsStatus, deletingBackup, downloadBusy, modsAsyncValue (+4 more)
 
 ### Community 60 - "StatelessWidget"
 Cohesion: 0.13
 Nodes (13): _GradientDivider, _SidebarItem, build, HelpTooltip, _PlaceholderTile, _DomainReachabilityResultsDialog, _GroupedResult, _MissingFilesButton (+5 more)
 
-### Community 61 - "asset_folder_worker_test.dart"
-Cohesion: 0.13
-Nodes (11): AssetFolderWorker, find, folder, main, port, Extension on AssetFolderWorker, _resolve, root (+3 more)
-
-### Community 62 - "backup_providers.dart"
+### Community 61 - "backup_providers.dart"
 Cohesion: 0.13
 Nodes (10): backupSortAndFilter, backupsSearchQueryProvider, catalog, entries, existingBackups, filtered, forceJsonName, _matchedBackupsProvider (+2 more)
 
-### Community 63 - "library_identity_test.dart"
+### Community 62 - "library_identity_test.dart"
 Cohesion: 0.13
 Nodes (14): _AssetIndex, byPath, clearAllModData, container, failClear, failReads, fixture, getAllModInvalidUrlResults (+6 more)
 
-### Community 64 - "utils.cpp"
+### Community 63 - "Win32Window"
+Cohesion: 0.17
+Nodes (7): FlutterWindow::OnCreate(), Win32Window::Destroy(), Win32Window::OnCreate(), Win32Window, child_content_, quit_on_close_, window_handle_
+
+### Community 64 - "workshop_file.dart"
+Cohesion: 0.14
+Nodes (11): create, _discard, previous, recoverWorkshopJson, rename, replace, _replaceWindows, replaceWorkshopJson (+3 more)
+
+### Community 65 - "bulk_actions_state.dart"
+Cohesion: 0.14
+Nodes (12): BulkActionsState, BulkActionsStatusEnum, BulkBackupBehaviorEnum, BulkResult, cancelledBulkAction, checkUrlsAll, copyWith, currentModNumber (+4 more)
+
+### Community 66 - "utils.cpp"
 Cohesion: 0.18
 Nodes (4): wWinMain(), CreateAndAttachConsole(), GetCommandLineArguments(), Utf8FromUtf16()
 
-### Community 65 - "asset_lists.dart"
+### Community 67 - "asset_lists.dart"
 Cohesion: 0.14
 Nodes (12): assetBundles, AssetLists, audio, _buildLists, _filledTypes, _finished, hasType, images (+4 more)
 
-### Community 66 - "backups_page.dart"
-Cohesion: 0.16
-Nodes (6): filteredBackupsProvider, BackupsPage, _BackupsTitle, build, BackupsView, build
+### Community 68 - "List"
+Cohesion: 0.14
+Nodes (8): label, subtypes, build, mods, ModsGrid, build, mods, ModsList
 
-### Community 67 - "backup_lookup.dart"
+### Community 69 - "backup_lookup.dart"
 Cohesion: 0.14
 Nodes (13): ambiguous, _assetKey, assets, assetStemKey, BackupSources, dir, files, image (+5 more)
 
-### Community 68 - "url_check_results_dialog.dart"
-Cohesion: 0.14
-Nodes (13): build, cached, index, _InvalidUrlRow, invalidUrls, mod, r, runUrlCheckThenShowResults (+5 more)
-
-### Community 69 - "library_urls.dart"
+### Community 70 - "library_urls.dart"
 Cohesion: 0.14
 Nodes (13): all, beginEdit, _byEntry, _changes, _edits, endEdit, LibraryUrls, remove (+5 more)
 
-### Community 70 - "directories.dart"
+### Community 71 - "directories.dart"
 Cohesion: 0.14
 Nodes (13): _getDefaultTtsDirectory, getDirectoryByType, getRawDirectoryByType, _getUserHome, isModsDirectoryValid, isSavesDirectoryValid, ref, _resolve (+5 more)
 
-### Community 71 - "download_by_id_result.dart"
+### Community 72 - "download_by_id_result.dart"
 Cohesion: 0.14
 Nodes (13): DownloadByIdResult, DownloadByIdSummary, errorMessage, failCount, failed, modId, modName, results (+5 more)
 
-### Community 72 - "Win32Window"
-Cohesion: 0.18
-Nodes (7): FlutterWindow::OnCreate(), Win32Window::GetClientArea(), Win32Window::OnCreate(), Win32Window, child_content_, quit_on_close_, window_handle_
+### Community 73 - "data_folder_test.dart"
+Cohesion: 0.14
+Nodes (12): contents, current, expectEverything, folder, lock, main, makeEarlier, old (+4 more)
 
-### Community 73 - "win32_window.cpp"
-Cohesion: 0.19
-Nodes (4): Win32Window::Show(), EnableNonClientDpiScaling, Scale(), Win32Window::Win32Window()
-
-### Community 74 - "backup_cache.dart"
-Cohesion: 0.15
-Nodes (10): _box, _boxName, cacheKey, clear, getAll, initialize, _initialized, pruneStaleEntries (+2 more)
-
-### Community 75 - "delete_assets.dart"
+### Community 74 - "delete_assets.dart"
 Cohesion: 0.15
 Nodes (11): build, _delete, deleteModAssets, deleteModAssetsAfterBackup, deleteSingleAsset, executeDelete, getModsSharingAssetStatic, _ownershipWarning (+3 more)
 
-### Community 76 - "mod_update_result.dart"
+### Community 75 - "backup_sort_and_filter_state.dart"
+Cohesion: 0.15
+Nodes (11): backupFolders, BackupMatchStatusEnum, BackupSortAndFilterState, BackupSortOptionEnum, copyWith, filteredBackupFolders, filteredMatchStatuses, fromLabel (+3 more)
+
+### Community 76 - "package:hooks_riverpod/legacy.dart"
+Cohesion: 0.18
+Nodes (3): ref, resetToDefaultSettings, saveSettings
+
+### Community 77 - "mod_update_result.dart"
 Cohesion: 0.15
 Nodes (12): DownloadModUpdatesResult, errorMessage, failCount, modId, modName, ModUpdateResult, ModUpdateStatus, results (+4 more)
 
-### Community 77 - "backup_sort_and_filter.dart"
+### Community 78 - "url_check_results_dialog.dart"
+Cohesion: 0.15
+Nodes (12): build, cached, index, _InvalidUrlRow, invalidUrls, mod, r, showUrlCheckResults (+4 more)
+
+### Community 79 - "selected_mod_actions_menu.dart"
+Cohesion: 0.15
+Nodes (11): allMods, hasSharedAssets, includeShared, modEntries, modNameMap, modToAssets, result, selectedMod (+3 more)
+
+### Community 80 - "sorted_search_test.dart"
+Cohesion: 0.15
+Nodes (9): build, container, _Library, main, _mod, mods, name, read (+1 more)
+
+### Community 81 - "app_localizations.dart"
+Cohesion: 0.17
+Nodes (9): appTitle, delegate, isSupported, load, localeName, localizationsDelegates, lookupAppLocalizations, shouldReload (+1 more)
+
+### Community 82 - "backup_sort_and_filter.dart"
 Cohesion: 0.17
 Nodes (10): addFilteredFolder, addFilteredMatchStatus, clearFilteredFolders, clearFilteredMatchStatuses, ref, removeFilteredFolder, removeFilteredMatchStatus, resetState (+2 more)
 
-### Community 78 - "release_check.dart"
+### Community 83 - "package:tts_mod_vault/src/assets/asset_type.dart"
+Cohesion: 0.17
+Nodes (6): filePath, getExtensionByType, ref, resetMessage, _resolveSources, _runWriter
+
+### Community 84 - "pdf_thumbnail_renderer.dart"
+Cohesion: 0.17
+Nodes (8): _maxHeight, _maxWidth, PdfThumbnailRenderer, _ready, render, _render, _tail, _RecordingRenderer
+
+### Community 85 - "release_check.dart"
 Cohesion: 0.17
 Nodes (8): checkForUpdatesOnGitHub, currentVersion, getGitHubReleaseUrl, installed, parsed, _releaseVersion, version, versionFromTag
 
-### Community 79 - "asset_index_state.dart"
+### Community 86 - "asset_index_state.dart"
 Cohesion: 0.17
 Nodes (10): assetBundles, audio, empty, ExistingAssetsListsState, images, models, ofType, pdf (+2 more)
 
-### Community 80 - "cleanup.dart"
+### Community 87 - "cleanup.dart"
 Cohesion: 0.17
 Nodes (11): assetType, _deleteFiles, directoryPath, DirectoryProcessData, executeDelete, filesToDelete, processDirectoryInIsolate, ref (+3 more)
 
-### Community 81 - "backup_sort_and_filter_state.dart"
-Cohesion: 0.17
-Nodes (10): backupFolders, BackupMatchStatusEnum, BackupSortOptionEnum, copyWith, filteredBackupFolders, filteredMatchStatuses, fromLabel, initial (+2 more)
-
-### Community 82 - "bulk_url_check_results_dialog.dart"
-Cohesion: 0.17
-Nodes (11): build, _buildSummary, _buildSummaryItem, BulkUrlCheckResultsDialog, index, _InvalidUrlRow, _ModSection, result (+3 more)
-
-### Community 83 - "pdf_thumbnail_test.dart"
+### Community 88 - "pdf_thumbnail_test.dart"
 Cohesion: 0.18
 Nodes (8): dispose, disposed, _Document, heights, main, _page, readPages, render
 
-### Community 84 - "sorted_search_test.dart"
-Cohesion: 0.17
-Nodes (8): build, container, main, _mod, mods, name, read, reads
+### Community 89 - "ConsumerWidget"
+Cohesion: 0.20
+Nodes (7): HelpMenu, DownloadProgressBar, UrlCheckProgressBar, filteredModsProvider, ModsColumn, build, ModsView
 
-### Community 85 - "custom_tooltip.dart"
+### Community 90 - "custom_tooltip.dart"
 Cohesion: 0.18
 Nodes (7): build, child, CustomTooltip, message, messageTextStyle, richMessage, waitDuration
 
-### Community 86 - "pdf_thumbnail_renderer.dart"
-Cohesion: 0.18
-Nodes (7): _maxHeight, _maxWidth, PdfThumbnailRenderer, render, _render, _tail, _RecordingRenderer
-
-### Community 88 - "backup_thumbnail_test.dart"
+### Community 91 - "backup_thumbnail_test.dart"
 Cohesion: 0.18
 Nodes (8): bytes, decodedSize, image, main, picture, recorder, writeAsBytes, writeCover
 
-### Community 89 - "url_replacement_preset.dart"
+### Community 92 - "url_replacement_preset.dart"
 Cohesion: 0.18
 Nodes (9): copyWith, fromJson, hashCode, label, newUrl, oldUrl, operator, toJson (+1 more)
 
-### Community 90 - "asset_name.dart"
+### Community 93 - "String?"
+Cohesion: 0.18
+Nodes (7): UpdateChecks, CleanUpState, CleanUpStatusEnum, copyWith, errorMessage, filesToDelete, status
+
+### Community 94 - "asset_name.dart"
 Cohesion: 0.18
 Nodes (10): assetStemKey, assetUrlKey, _current, getFileNameFromURL, _legacy, lower, newSteamUserContentUrl, _nonAlphanumericRegex (+2 more)
 
-### Community 91 - "bulkActionsProvider"
-Cohesion: 0.20
-Nodes (11): createBackup, bulkActionsProvider, _BulkActionsDropDownButton, build, BulkActionsProgressBar, filteredModsProvider, selectedModsListProvider, build (+3 more)
+### Community 95 - "asset_deletion.dart"
+Cohesion: 0.18
+Nodes (10): counts, deleted, deletePlannedAssets, details, exclusive, owners, planAssetDeletion, seen (+2 more)
 
-### Community 92 - "existing_backups_state.dart"
+### Community 96 - "existing_backups_state.dart"
 Cohesion: 0.18
 Nodes (9): backups, copyWith, deletingBackup, empty, ExistingBackupsState, _index, matchFor, _newestByName (+1 more)
 
-### Community 93 - "WindowClassRegistrar"
+### Community 97 - "import_backup.dart"
 Cohesion: 0.18
-Nodes (4): Win32Window::Destroy(), WindowClassRegistrar, class_registered_, instance_
+Nodes (5): importBackupFromPath, importJson, _indexImport, ref, height
 
-### Community 94 - "FlutterWindow"
-Cohesion: 0.20
-Nodes (5): FlutterWindow::OnDestroy(), FlutterWindow, flutter_controller_, project_, Win32Window::OnDestroy()
-
-### Community 95 - "package:tts_mod_vault/src/library/loading/library_isolates.dart"
-Cohesion: 0.20
-Nodes (5): compare, main, main, read, root
-
-### Community 96 - "libraryUrlsProvider"
-Cohesion: 0.20
-Nodes (10): getModsSharingAsset, _plan, updateUrlPrefixesAllMods, checkAllModAndSaveDomains, getUrlsByMod, _indexEntry, libraryUrlsProvider, updateModInvalidUrls (+2 more)
-
-### Community 97 - "library_state.dart"
+### Community 98 - "library_state.dart"
 Cohesion: 0.20
 Nodes (8): copyWith, loadWarnings, mods, ModsState, savedObjects, saves, scanIncomplete, skippedPaths
 
-### Community 98 - "editable_list.dart"
+### Community 99 - "editable_list.dart"
 Cohesion: 0.20
 Nodes (8): addLabel, build, EditableStringList, _editDialog, hint, title, tooltipMessage, values
 
-### Community 99 - "confirmation.dart"
+### Community 100 - "confirmation.dart"
 Cohesion: 0.20
 Nodes (7): checkboxValue, message, result, showConfirmDialog, showConfirmDialogWithCheckbox, showWarning, warningText
 
-### Community 102 - "url_extraction_test.dart"
+### Community 102 - "dart:convert"
 Cohesion: 0.22
-Nodes (6): header, left, main, path, readIntoSync, _SlowFile
+Nodes (3): main, compare, main
 
-### Community 103 - "String?"
+### Community 103 - ".Create"
 Cohesion: 0.22
-Nodes (5): UpdateChecks, type, fileExists, filePath, url
+Nodes (5): Scale(), Size, height, width, Win32Window::Win32Window()
 
-### Community 104 - "List"
-Cohesion: 0.22
-Nodes (5): label, subtypes, build, mods, ModsGrid
-
-### Community 105 - "files.dart"
-Cohesion: 0.22
-Nodes (6): basenameWithoutExtension, getFileNameFromPath, normalizedPath, openFile, openInFileExplorer, openUrl
-
-### Community 107 - "dart:typed_data"
+### Community 105 - "dart:typed_data"
 Cohesion: 0.25
 Nodes (5): close, closed, fetch, FixtureAdapter, requests
 
-### Community 108 - "package:tts_mod_vault/src/assets/asset_name.dart"
+### Community 106 - "package:tts_mod_vault/src/assets/asset_name.dart"
 Cohesion: 0.25
 Nodes (4): FolderNames, find, main, mapOf
 
-### Community 109 - "backup_filename.dart"
+### Community 107 - "backup_filename.dart"
 Cohesion: 0.25
 Nodes (7): forceIncludeJsonFilename, getBackupFilename, getBackupFilenameByMod, nameAsNumber, sanitized, sanitizeFileName, trim
 
-### Community 110 - "import_backup_state.dart"
+### Community 108 - "import_backup_state.dart"
 Cohesion: 0.25
 Nodes (7): cancelled, copyWith, currentCount, failedPaths, ImportBackupState, totalCount, unindexedPath
 
-### Community 111 - "package:hooks_riverpod/legacy.dart"
-Cohesion: 0.25
-Nodes (3): logs, lowerQuery, where
-
-### Community 112 - "download_state.dart"
+### Community 109 - "download_state.dart"
 Cohesion: 0.25
 Nodes (7): cancelledDownloads, copyWith, DownloadState, isCheckingUrls, isDownloading, progress, statusMessage
 
-### Community 113 - "cleanup_state.dart"
+### Community 111 - "shared_asset_helpers.dart"
 Cohesion: 0.29
-Nodes (6): CleanUpState, CleanUpStatusEnum, copyWith, errorMessage, filesToDelete, status
+Nodes (6): buildSharedAssetSummary, buildSharedAssetText, detailParts, sharingUnknown, showSharedAssetDialog, summaryParts
 
-### Community 114 - "import_backup.dart"
+### Community 112 - "zip_asset_counter.dart"
 Cohesion: 0.29
-Nodes (4): importBackupFromPath, importJson, _indexImport, ref
+Nodes (4): _assetFolderPrefixes, countAssets, countAssetsFromFileNames, ZipAssetCounter
 
-### Community 115 - "log_panel.dart"
-Cohesion: 0.33
-Nodes (4): filteredLogProvider, build, height, LogPanel
+### Community 113 - "package:flutter/services.dart"
+Cohesion: 0.29
+Nodes (4): copyToClipboard, setData, showSnackBarAfterCopying, main
 
-### Community 116 - "package:tts_mod_vault/src/backups/catalog/existing_backup.dart"
+### Community 115 - "package:tts_mod_vault/src/backups/catalog/existing_backup.dart"
 Cohesion: 0.33
 Nodes (3): backups, BackupsGrid, build
 
-### Community 117 - "mod_url_check_result.dart"
-Cohesion: 0.33
-Nodes (5): cancelled, invalidUrls, modName, ModUrlCheckResult, unreachableDomains
+### Community 116 - "asset.dart"
+Cohesion: 0.40
+Nodes (4): type, fileExists, filePath, url
 
-### Community 118 - "storageProvider"
-Cohesion: 0.33
-Nodes (6): deleteMod, setAudioVisibility, initializeDirectories, saveDirectories, initializeSettings, storageProvider
-
-### Community 119 - "backups_list.dart"
+### Community 117 - "backups_list.dart"
 Cohesion: 0.40
 Nodes (3): backups, BackupsList, build
 
-### Community 120 - "mods_list.dart"
+### Community 118 - "AppLocalizations"
 Cohesion: 0.40
-Nodes (3): build, mods, ModsList
+Nodes (4): AppLocalizations, _AppLocalizationsDelegate, AppLocalizationsEn, of
 
-### Community 121 - "search.dart"
-Cohesion: 0.60
-Nodes (3): build, Search, searchQueryProvider
-
-### Community 122 - "settings.dart"
-Cohesion: 0.40
-Nodes (3): ref, resetToDefaultSettings, saveSettings
-
-### Community 124 - "message_progress_indicator.dart"
+### Community 119 - "message_progress_indicator.dart"
 Cohesion: 0.40
 Nodes (4): build, message, MessageProgressIndicator, showCircularIndicator
 
-### Community 125 - "links.dart"
+### Community 120 - "links.dart"
 Cohesion: 0.50
 Nodes (3): kofiUrl, nexusModsDownloadPageUrl, steamDiscussionUrl
 
-### Community 126 - "section_header.dart"
+### Community 121 - "section_header.dart"
 Cohesion: 0.50
 Nodes (3): build, SectionHeader, title
 
-### Community 128 - "Size"
-Cohesion: 0.50
-Nodes (3): Size, height, width
-
 ## Knowledge Gaps
-- **1460 isolated node(s):** `pdfium`, `main`, `pdfrxInitialize`, `_configurePdfiumModulePath`, `build` (+1455 more)
+- **1461 isolated node(s):** `main`, `build`, `AppPage`, `modsAsyncValue`, `downloadBusy` (+1456 more)
   These have ≤1 connection - possible missing edges. (Counts symbols only; 1637 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Win32Window` connect `Win32Window` to `Size`, `.MessageHandler`, `win32_window.cpp`, `flutter_window.h`, `WindowClassRegistrar`, `FlutterWindow`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
-- **What connects `pdfium`, `main`, `pdfrxInitialize` to the rest of the system?**
-  _1460 weakly-connected nodes found - possible missing edges._
+- **Why does `Win32Window` connect `Win32Window` to `.MessageHandler`, `FlutterWindow`, `.Create`, `flutter_window.h`, `win32_window.cpp`?**
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **What connects `main`, `build`, `AppPage` to the rest of the system?**
+  _1461 weakly-connected nodes found - possible missing edges._
 - **Should `library_isolates.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.020833333333333332 - nodes in this community are weakly interconnected._
-- **Why does `FlutterWindow` connect `FlutterWindow` to `Win32Window`, `flutter_window.h`, `.MessageHandler`?**
+- **Why does `FlutterWindow` connect `FlutterWindow` to `flutter_window.h`, `Win32Window`?**
   _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Should `modsProvider` be split into smaller, more focused modules?**
-  _Cohesion score 0.07407407407407407 - nodes in this community are weakly interconnected._
-- **Why does `modsProvider` connect `modsProvider` to `libraryUrlsProvider`, `directories.dart`, `existing_backups.dart`, `selected_mod_actions_menu.dart`, `ConsumerWidget`, `cleanup.dart`, `import_backup.dart`, `actionInProgressProvider`, `bulk_actions.dart`, `library_providers.dart`, `bulkActionsProvider`, `HookConsumerWidget`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+  _Cohesion score 0.06545879602571596 - nodes in this community are weakly interconnected._
+- **Why does `PostBackupDeletionEnum` connect `package:tts_mod_vault/src/settings/settings_providers.dart` to `bulk_actions_state.dart`?**
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
 - **Should `backup_restore.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.03773584905660377 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.038461538461538464 - nodes in this community are weakly interconnected._

@@ -7,6 +7,7 @@ import 'package:hive_ce_flutter/hive_flutter.dart' show Hive, HiveX;
 import 'package:flutter_hooks/flutter_hooks.dart' show useEffect, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncData, HookConsumerWidget, WidgetRef;
+import 'package:hooks_riverpod/misc.dart' show ProviderException;
 import 'package:tts_mod_vault/src/shared/widgets/error_message.dart'
     show ErrorMessage;
 import 'package:tts_mod_vault/src/shared/widgets/message_progress_indicator.dart'
@@ -21,7 +22,8 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
     show loadingMessageProvider, modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
-import 'package:tts_mod_vault/src/storage/data_folder.dart' show DataInUse;
+import 'package:tts_mod_vault/src/storage/data_folder.dart'
+    show CopyFailed, DataInUse;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
     show dataFolderProvider, storageProvider;
 
@@ -59,8 +61,8 @@ class SplashPage extends HookConsumerWidget {
       } catch (error) {
         if (!context.mounted) return;
         dataError.value = (
-          error: error,
-          canStartWithout: error is! DataInUse,
+          error: error is ProviderException ? error.exception : error,
+          canStartWithout: error is CopyFailed,
         );
         return;
       }

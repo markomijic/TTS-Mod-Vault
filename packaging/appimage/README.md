@@ -55,7 +55,7 @@ apt-get install -y curl git unzip xz-utils clang cmake ninja-build \
 The [Linux runner](../../linux/CMakeLists.txt) installs native assets into
 the bundle's `lib/`. AppRun adds `usr/bin/lib` inside the image to
 `LD_LIBRARY_PATH`. Compare the raw bundle and AppImage with the same
-[desktop checks](../../docs/testing.md), including PDFium startup, folder
+[desktop checks](../../docs/testing.md), including a PDF preview, folder
 selection and window controls. Record whether you used X11 or Wayland.
 
 ## Files involved

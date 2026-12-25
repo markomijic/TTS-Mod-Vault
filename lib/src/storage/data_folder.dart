@@ -25,7 +25,15 @@ class DataFolder {
 
   /// Call this before opening a box. When it throws, no box may be opened: that
   /// makes an AppData box, so the earlier one would never be copied.
-  Future<void> prepare() => _unlessReady(_copy);
+  Future<void> prepare() => _unlessReady(() async {
+        try {
+          await _copy();
+        } on DataInUse {
+          rethrow;
+        } catch (error) {
+          throw CopyFailed(error);
+        }
+      });
 
   /// Instead of [prepare], when the user doesn't want to wait for the earlier
   /// data. It won't be copied later.
@@ -145,6 +153,17 @@ class DataFolder {
     }
     if (!same) throw FileSystemException('The copy is different', path);
   }
+}
+
+/// The earlier data couldn't be copied. Any other error is about the folder that
+/// this version uses, and starting without the earlier data can't help.
+class CopyFailed implements Exception {
+  const CopyFailed(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => '$cause';
 }
 
 class DataInUse implements Exception {

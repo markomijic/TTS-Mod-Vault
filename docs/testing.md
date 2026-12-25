@@ -28,7 +28,7 @@ failure with its stack. Recheck the full suite after the fix.
 | Catalog or matching | [Backup catalog](../test/backups/backup_catalog_test.dart) | Forced names, ties, rescans, linked folders and files, rename collisions, fallback and ambiguous destinations |
 | Download or multi-entry operation | [Cancellation](../test/downloads/download_cancellation_test.dart), [bulk results](../test/bulk_actions/bulk_results_test.dart) | First probe, busy state, partial results and skipped later steps |
 | Asset removal or Workshop replacement | [Deletion](../test/assets/delete_assets_test.dart), [Workshop](../test/workshop/workshop_test.dart) | Missing ownership, shared files, collisions and failed replacement |
-| Desktop UI and previews | [Pickers](../test/shared/desktop_picker_test.dart), [covers](../test/shared/grid_cover_test.dart), [PDF](../test/assets/pdf_thumbnail_test.dart) | Dismissal, decode sizing and corrupt input recovery |
+| Desktop UI and previews | [Pickers](../test/shared/desktop_picker_test.dart), [covers](../test/shared/grid_cover_test.dart), [PDF](../test/assets/pdf_thumbnail_test.dart) | Dismissal, decode sizing, corrupt input recovery and failed PDF setup |
 
 ## Dependency upgrade checks
 

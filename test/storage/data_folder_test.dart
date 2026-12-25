@@ -128,7 +128,7 @@ void main() {
 
   test('nothing is used until everything could be read', () async {
     Future<void> expectFailure(DataFolder folder) async {
-      await expectLater(folder.prepare(), throwsA(isA<FileSystemException>()));
+      await expectLater(folder.prepare(), throwsA(isA<CopyFailed>()));
       expect(contents(path).keys, isNot(contains('appdata.hive')));
     }
 
@@ -188,7 +188,7 @@ void main() {
     // The app's own folder can be a link too.
     final link = await Link(p.join(root.path, 'link')).create(earlier);
     final linked = DataFolder(path, earlier: () async => link.path);
-    await expectLater(linked.prepare(), throwsA(isA<FileSystemException>()));
+    await expectLater(linked.prepare(), throwsA(isA<CopyFailed>()));
     await makeEarlier();
     await linked.prepare();
     await expectEverything();
@@ -264,5 +264,20 @@ Future<void> main(List<String> folders) =>
         p.join('/home/a', '.local', 'share'));
     expect(of('linux', {'HOME': '/home/a', 'XDG_DATA_HOME': '/data'}), '/data');
     expect(() => of('macos', {}), throwsStateError);
+  });
+
+  test('a problem with the new folder is not a failed copy', () async {
+    final root = await Directory.systemTemp.createTemp('vault-folder-');
+    addTearDown(() => root.delete(recursive: true));
+    final file = await File(p.join(root.path, 'file')).create();
+    var copies = 0;
+    final folder = DataFolder(p.join(file.path, 'TTS Mod Vault'),
+        earlier: () async {
+      copies++;
+      return null;
+    });
+    await expectLater(folder.prepare(), throwsA(isA<FileSystemException>()));
+    await expectLater(folder.startEmpty(), throwsA(isA<FileSystemException>()));
+    expect(copies, 0);
   });
 }

@@ -45,8 +45,8 @@ stale seal still runs on the build machine, but a **downloaded** copy fails to
 launch on another Mac. The script runs `flutter clean` first (override with
 `SKIP_CLEAN=1`) and then runs `codesign --verify --deep --strict` — a broken
 seal **fails the build** instead of shipping. It also checks that
-`pdfium_dart.framework` is bundled, since a missing pdfium native asset crashes the
-app at startup. Keep the [explicit framework load](../../docs/adr/0004-pdfium-loading.md)
+`pdfium_dart.framework` is bundled, since there are no PDF previews without the
+pdfium native asset. Keep the [explicit framework load](../../docs/adr/0004-pdfium-loading.md)
 in sync with the script's path check. Signature and file checks cannot
 confirm that the running app resolves the PDFium symbols.
 
@@ -100,5 +100,5 @@ codesign --verify --deep --strict "/Volumes/TTS Mod Vault/TTS Mod Vault.app"   #
 On a second Apple Silicon Mac, install the downloaded copy in a disposable
 test profile. Cold-launch it outside Xcode without a development
 `PDFIUM_PATH` override. Run the [desktop checks](../../docs/testing.md)
-including a PDF preview. Distinguish launch policy failures from an
-`FPDF_InitLibrary` lookup failure after launch.
+including a PDF preview. If PDFs show their file name instead, start the app
+from Terminal and look for `No PDF previews`, which names the cause.

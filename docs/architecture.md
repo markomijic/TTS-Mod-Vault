@@ -6,9 +6,10 @@ the current implementation. Paths in the diagram are logical operations.
 
 ## Startup and library loading
 
-[main.dart](../lib/main.dart) initializes Flutter, the place of
-the [data folder](adr/0006-data-folder.md) and [PDFium](adr/0004-pdfium-loading.md)
-before running the app inside a Riverpod `ProviderScope`. The
+[main.dart](../lib/main.dart) runs the app inside a Riverpod `ProviderScope` and
+sets the place of the [data folder](adr/0006-data-folder.md). An error before that
+leaves an empty window, so [PDFium](adr/0004-pdfium-loading.md) is set up with the
+first PDF preview. The
 [Windows](../windows/runner/win32_window.cpp), [Linux](../linux/runner/my_application.cc)
 and [macOS](../macos/Runner/MainFlutterWindow.swift) runners set the versioned
 title and request a maximized or zoomed window. Each platform determines

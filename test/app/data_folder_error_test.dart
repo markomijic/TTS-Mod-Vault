@@ -10,6 +10,7 @@ import 'package:tts_mod_vault/src/storage/storage_providers.dart';
 
 class _Folder extends Fake implements DataFolder {
   Object error = const DataInUse();
+  Object? emptyError;
   int tries = 0;
 
   @override
@@ -23,7 +24,9 @@ class _Folder extends Fake implements DataFolder {
   }
 
   @override
-  Future<void> startEmpty() async {}
+  Future<void> startEmpty() async {
+    if (emptyError case final error?) throw error;
+  }
 }
 
 class _Storage extends Fake implements Storage {
@@ -52,18 +55,50 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Another copy of TTS Mod Vault'), findsOneWidget);
     expect(find.text('Start with new settings'), findsNothing);
-    folder.error = const FileSystemException('Offline');
+    folder.error = const CopyFailed(FileSystemException('Offline'));
     await tester.tap(find.text('Retry'));
     await tester.pump();
     await tester.pump();
     expect((folder.tries, storage.opened), (2, 0));
+    expect(find.textContaining('Could not copy your settings'), findsOneWidget);
+    expect(find.textContaining('Offline'), findsOneWidget);
+
+    // Now it's about the new folder, and Retry copies again.
+    folder.emptyError = const FileSystemException('Disk full');
+    await tester.tap(find.text('Start with new settings'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Could not open your settings.'), findsOneWidget);
+    expect(find.text('Start with new settings'), findsNothing);
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump();
+    expect((folder.tries, storage.opened), (3, 0));
+    folder.emptyError = null;
 
     await tester.tap(find.text('Start with new settings'));
     await tester.pump();
     await tester.pump();
-    expect((folder.tries, storage.opened), (2, 1));
+    expect((folder.tries, storage.opened), (3, 1));
     // Starting without can't help with this one.
     expect(find.textContaining('Stop here'), findsOneWidget);
+    expect(find.text('Start with new settings'), findsNothing);
+  });
+
+  testWidgets('an unknown data folder is not a failed copy', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        dataFolderProvider.overrideWith(
+            (ref) => throw const FileSystemException('No current folder')),
+      ],
+      child: const MaterialApp(home: SplashPage()),
+    ));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Could not open your settings.'), findsOneWidget);
+    expect(find.textContaining('No current folder'), findsOneWidget);
+    // The message of Riverpod has two stack traces around it.
+    expect(find.textContaining('ProviderException'), findsNothing);
     expect(find.text('Start with new settings'), findsNothing);
   });
 }

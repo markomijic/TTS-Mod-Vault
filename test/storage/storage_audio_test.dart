@@ -10,7 +10,7 @@ void main() {
 
   Future<Storage> openStorage() async {
     Hive.init(root.path);
-    final storage = Storage();
+    final storage = Storage(earlierFolder: () async => root.path);
     await storage.initializeStorage();
     return storage;
   }

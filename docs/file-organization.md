@@ -15,7 +15,7 @@ feature can stay flat.
 | `bulk_actions/` | Operations on multiple entries and their results |
 | `settings/` | Preferences and directory configuration |
 | `logging/` | Log entries, filtering and display |
-| `storage/` | Local persistence and migrations |
+| `storage/` | Local persistence, its folder and migrations |
 | `shared/` | Reused widgets, dialogs, formatting, desktop integration and the shared Dio client |
 | `localization/` | Translation sources and generated localizations |
 

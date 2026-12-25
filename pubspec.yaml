@@ -16,6 +16,7 @@ dependencies:
 
   material_ui: ^1.13.0
   path: ^1.9.1
+  path_provider: ^2.1.7
   hooks_riverpod: ^3.5.0
   flutter_hooks: ^0.21.4
   dio: ^5.11.1

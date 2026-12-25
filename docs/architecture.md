@@ -6,7 +6,8 @@ the current implementation. Paths in the diagram are logical operations.
 
 ## Startup and library loading
 
-[main.dart](../lib/main.dart) initializes Flutter, Hive and [PDFium](adr/0004-pdfium-loading.md)
+[main.dart](../lib/main.dart) initializes Flutter, the place of
+the [data folder](adr/0006-data-folder.md) and [PDFium](adr/0004-pdfium-loading.md)
 before running the app inside a Riverpod `ProviderScope`. The
 [Windows](../windows/runner/win32_window.cpp), [Linux](../linux/runner/my_application.cc)
 and [macOS](../macos/Runner/MainFlutterWindow.swift) runners set the versioned
@@ -19,6 +20,7 @@ a normal window, the runner maximizes it immediately. Hidden and minimized
 launches retain their requested state.
 
 After the first frame the [splash page](../lib/src/app/startup/splash_page.dart)
+copies the data of earlier versions if needed, and
 initializes storage, backup counts, preferences and directories in that order. It checks paths
 and starts the library, navigating to the Vault on successful load.
 When enabled, the [startup update check](../lib/src/app/updates/startup_update.dart)
@@ -105,7 +107,7 @@ use the file map of that load, so they always agree with the counts. Use
 | Which preferences survive restart? | Hive AppData through storage | Current settings and directories in Riverpod, including defaults |
 
 Clearing the Vault cache discards rebuildable data, and the URLs that earlier
-versions stored in `ModUrls` (releases up to 2.1) and `ModUrlsV2` (2.2
+versions stored in their own folder, in `ModUrls` (releases up to 2.1) and `ModUrlsV2` (2.2
 development versions). Without that they stay for a return to one. Version 2.1
 only compares the date inside an entry, so after edits made since then it can use
 old URLs, also in its cleanup. Clear the Vault cache before going back, and it

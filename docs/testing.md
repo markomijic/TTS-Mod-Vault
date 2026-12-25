@@ -45,6 +45,10 @@ verify native dialogs or library loading in a packaged release.
   [BackupCache](../lib/src/backups/catalog/backup_cache.dart) against a rescan.
   Include legacy `ModMetadata`, duplicate stems and an interrupted migration.
   Verify that retry preserves newer [entry preferences](adr/0001-entry-preferences.md).
+  For the [data folder](adr/0006-data-folder.md) start with a home folder of its
+  own that has the files of 2.1 in its documents. Try it with the earlier version
+  open, a second copy of the app and an unreadable file. `main.dart` alone sets
+  the real place, so tests and benchmarks with their own `main` can't reach it.
 - **Riverpod.** Run the library identity test with a populated library and
   check the reload after removing a folder's last entry. Inspect the returned
   async error and stack before diagnosing an empty list. Exercise cancellation

@@ -1,18 +1,23 @@
 import 'dart:io' show File, Platform;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:hive_ce_flutter/hive_flutter.dart' show Hive, HiveX;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show ProviderScope;
 import 'package:pdfrx_engine/pdfrx_engine.dart' show Pdfrx, pdfrxInitialize;
 import 'package:tts_mod_vault/src/app/app.dart' show App;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show dataFolderProvider;
+import 'package:tts_mod_vault/src/storage/usual_data_folder.dart'
+    show usualDataFolder;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Hive.initFlutter('TTS Mod Vault');
   _configurePdfiumModulePath();
   await pdfrxInitialize();
 
-  runApp(ProviderScope(child: App()));
+  runApp(ProviderScope(
+    overrides: [dataFolderProvider.overrideWith((ref) => usualDataFolder())],
+    child: App(),
+  ));
 }
 
 /// Points pdfrx at the pdfium dynamic library bundled with the app.

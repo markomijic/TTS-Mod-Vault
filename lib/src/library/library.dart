@@ -93,8 +93,9 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       final warnings = <String>[];
       if (clearCache) {
         try {
-          await ref.read(storageProvider).clearAllModData();
           await ref.read(backupCacheProvider).clear();
+          // Last, because a file of an earlier version may be in use.
+          await ref.read(storageProvider).clearAllModData();
         } catch (error) {
           warnings.add('Could not clear the cache: $error');
         }

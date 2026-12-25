@@ -29,9 +29,10 @@ class Storage {
 
   // Boxes
   // Rebuild derived data without pruning boxes used by earlier releases.
-  /// Earlier releases keep asset URLs here, and check them against the file. It
-  /// stays for those who go back to one, until the Vault cache is cleared.
-  static const String _previousUrlsBox = 'ModUrlsV2';
+  /// Earlier versions keep asset URLs here: releases up to 2.1 in the first, and
+  /// 2.2 development versions in the second. They stay for those who go back to
+  /// one, until the Vault cache is cleared. Those versions can make them again.
+  static const List<String> _previousUrlsBoxes = ['ModUrls', 'ModUrlsV2'];
   static const String metadataBox = 'ModMetadataV2';
   static const String appDataBox = 'AppData';
 
@@ -287,7 +288,9 @@ class Storage {
 
   Future<void> clearAllModData() async {
     await _metadataBox.clear();
-    await Hive.deleteBoxFromDisk(_previousUrlsBox);
+    for (final box in _previousUrlsBoxes) {
+      await Hive.deleteBoxFromDisk(box);
+    }
   }
 
   Future<void> pruneOrphanedModData(Set<String> validEntryKeys) async {

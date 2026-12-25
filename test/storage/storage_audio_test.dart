@@ -126,6 +126,45 @@ void main() {
     await (await openStorage()).clearAllModData(); // Nothing left to delete
   });
 
+  test('clearing the cache deletes the URLs of 2.1 and nothing else', () async {
+    Hive.init(root.path);
+    final urls = await Hive.openBox<dynamic>('ModUrls');
+    await urls.put('Game', {'https://example.org/a': 'URL'});
+    final legacy = await Hive.openBox<String>('ModMetadata');
+    await legacy.put('Game_ShowAudioAssets', 'alwaysHide');
+    final backups = await Hive.openBox<int>('BackupCache');
+    await backups.put('a|1|2', 3);
+    final app = await Hive.openBox<String>('AppData');
+    await app.putAll({'ModsDir': '/m', 'TTSModVaultSettings': '{"a":1}'});
+    await Hive.close();
+    // What a crash can leave, and files that only look alike.
+    for (final name in ['modurls.lock', 'modurls.hivec']) {
+      await File('${root.path}/$name').writeAsString('');
+    }
+    final others = ['modurls.hive.bak', 'modurls2.hive', 'my modurls.hive'];
+    for (final name in others) {
+      await File('${root.path}/$name').writeAsString(name);
+    }
+    final legacyFile = File('${root.path}/modmetadata.hive');
+    final legacyBytes = await legacyFile.readAsBytes();
+
+    var storage = await openStorage();
+    expect(await Hive.boxExists('ModUrls'), isTrue); // Until it's cleared
+    await storage.clearAllModData();
+    await Hive.close();
+
+    final names = root.listSync().map((file) => file.uri.pathSegments.last);
+    expect(names.where((name) => name.contains('modurls')),
+        unorderedEquals(others));
+    expect(await legacyFile.readAsBytes(), legacyBytes);
+    storage = await openStorage();
+    expect(storage.getModsDir(), '/m');
+    expect(storage.getSettings(), {'a': 1});
+    expect(storage.getAllModAudioPreferences(),
+        {'Game': AudioAssetVisibility.alwaysHide});
+    expect((await Hive.openBox<int>('BackupCache')).toMap(), {'a|1|2': 3});
+  });
+
   test('URL checks keep the revision of the checked file', () async {
     var storage = await openStorage();
     await storage.saveModInvalidUrls('a', 1, ['x'], revision: '1:2:3');

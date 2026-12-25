@@ -40,8 +40,8 @@ verify native dialogs or library loading in a packaged release.
   close Hive and keep an untouched copy. Open a duplicate with the candidate,
   restart, clear the Vault cache and restart again. In [storage](../lib/src/storage/storage.dart),
   `AppData` holds settings, paths and audio choices. `ModMetadataV2` has
-  rebuildable URL checks. `ModUrlsV2` is only for earlier releases, until the
-  Vault cache is cleared. Check the separate integer
+  rebuildable URL checks. `ModUrls` and `ModUrlsV2` are only for earlier versions,
+  until the Vault cache is cleared. Check the separate integer
   [BackupCache](../lib/src/backups/catalog/backup_cache.dart) against a rescan.
   Include legacy `ModMetadata`, duplicate stems and an interrupted migration.
   Verify that retry preserves newer [entry preferences](adr/0001-entry-preferences.md).

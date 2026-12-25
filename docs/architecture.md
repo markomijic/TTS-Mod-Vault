@@ -105,10 +105,13 @@ use the file map of that load, so they always agree with the counts. Use
 | Which preferences survive restart? | Hive AppData through storage | Current settings and directories in Riverpod, including defaults |
 
 Clearing the Vault cache discards rebuildable data, and the URLs that earlier
-releases stored in `ModUrlsV2`. Without that they stay for a return to one, which
-checks them against the files. An [audio override](adr/0001-entry-preferences.md)
-survives cache clearing and exclusion. Explicitly returning to the global setting
-removes the override. Check migrations against both old and current data.
+versions stored in `ModUrls` (releases up to 2.1) and `ModUrlsV2` (2.2
+development versions). Without that they stay for a return to one. Version 2.1
+only compares the date inside an entry, so after edits made since then it can use
+old URLs, also in its cleanup. Clear the Vault cache before going back, and it
+reads them again. An [audio override](adr/0001-entry-preferences.md) survives
+cache clearing and exclusion. Explicitly returning to the global setting removes
+the override. Check migrations against both old and current data.
 
 ## Follow an operation
 

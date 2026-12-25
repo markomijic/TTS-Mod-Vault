@@ -47,12 +47,19 @@ class _AssetIndex extends ExistingAssetsNotifier {
 
 class _Storage extends Storage {
   bool failReads = false;
+  bool failClear = false;
   Future<void> Function()? beforePruning;
 
   @override
   Future<void> pruneOrphanedModData(Set<String> validEntryKeys) async {
     await beforePruning?.call();
     await super.pruneOrphanedModData(validEntryKeys);
+  }
+
+  @override
+  Future<void> clearAllModData() async {
+    if (failClear) throw const FileSystemException('In use');
+    await super.clearAllModData();
   }
 
   @override
@@ -578,6 +585,18 @@ void main() {
     expect(library.getAllMods().single.jsonFilePath, other.path);
     expect(
         container.read(deleteAssetsProvider.notifier).canCheckSharing, isTrue);
+  });
+
+  test('backup counts are cleared when an old cache file is in use', () async {
+    final cache = container.read(backupCacheProvider);
+    await cache.put('a|1|2', 3);
+    (container.read(storageProvider) as _Storage).failClear = true;
+    final result = await container
+        .read(modsProvider.notifier)
+        .loadModsData(clearCache: true);
+    expect(cache.getAll(), isEmpty);
+    expect(result.requireValue.loadWarnings.single,
+        contains('Could not clear the cache'));
   });
 
   test('a load does not undo URL changes that were made meanwhile', () async {

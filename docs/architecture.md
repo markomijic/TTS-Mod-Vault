@@ -56,8 +56,8 @@ the remainder of the same handle through the ten-line parser, preserving
 Date fallback and split UTF-8 characters. The URL revision still combines
 modification time, byte count and embedded timestamp. An edit preserving all three can still reuse
 cached URLs. Preview discovery and title extraction run even on a hit.
-Adaptive batching uses the byte size from the same file stat as the cache
-revision. It does not check the path again. A cached entry changed after that
+Entries that aren't in the cache are split among workers by the byte size from
+the same file stat as the cache revision. The path isn't checked again. A cached entry changed after that
 snapshot can remain visible until the next refresh. On a cache miss the
 worker still reads the definition and reports missing or truncated files.
 Empty definitions make the scan incomplete so cache pruning stays disabled.
@@ -67,6 +67,19 @@ A missing configured root is a load error. A partial scan can produce warnings
 and incomplete results. Preserve retry behavior and avoid pruning unseen entries
 on incomplete evidence. Backup scan failure can surface as a warning while
 library loading continues.
+
+One [worker for each asset folder](../lib/src/assets/asset_folder_worker.dart)
+starts before the entries are known. It lists the folder, then counts which
+URLs of the library have a file there, and hands over its
+[file map](../lib/src/assets/asset_file_map.dart). Sending that map to other
+workers would copy it for each of them.
+[Listing](../lib/src/assets/folder_listing.dart) calls `readdir` on macOS and
+Linux and falls back to Dart, which Windows always uses.
+
+After a load, an entry has its counts, but its
+[assets](../lib/src/assets/asset_lists.dart) are only created when read. They
+use the file map of that load, so they always agree with the counts. Use
+`hasType` to ask for the kinds of assets of many entries.
 
 ## Where to look for truth
 

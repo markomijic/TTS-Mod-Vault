@@ -3,6 +3,41 @@
 Use this protocol to compare a baseline and a candidate. Historical measurements
 apply only to the recorded fixture and builds. They set no performance budget.
 
+## Loading a large library, 25 December 2026
+
+10,000 entries with 2.9 GB of JSON, each with 100 asset files of its own and 10
+that are missing. Release builds from `bd3ee70` and the candidate, in a Linux
+container with 4 cores and no graphics card. Timed from starting the program
+until the grid shows, with the files in the system's cache.
+
+| Start | Before | After |
+|---|---:|---:|
+| First, without the Vault cache | 40.1 s (1 run) | 3.67 s (3.62 to 3.71, 3 runs) |
+| Later | 13.1 s (13.0 to 13.1, 3 runs) | 2.04 s (1.97 to 2.23, 5 runs) |
+| Memory when the list shows | 1014 MB | 497 MB |
+
+In a separate run with 12.8 s, matching URLs to files took about 5 s, listing the
+asset folders 4 to 5 s, headers 1.5 s and opening the cache 0.9 s. These overlap
+in part. The changes weren't each measured against the baseline, because the
+workers, the file map and the cache format depend on each other. Listing is the
+exception: with Dart's listing instead of `readdir`, later starts took 4.61 s
+instead of 2.14 s (6 runs each) and first starts 5.38 s instead of 4.29 s (3 each).
+
+The same comparison on an M2 Mac, release builds, files in the system's cache:
+
+| Start | Before | After |
+|---|---:|---:|
+| First, without the Vault cache | 12.18 s (12.14 to 12.22, 3 runs) | 3.35 s (3.21 to 3.42, 3 runs) |
+| Later | 6.55 s (6.51 to 6.61, 5 runs) | 2.90 s (2.89 to 2.92, 5 runs) |
+| Memory after a later start | 938 MB | 350 MB |
+
+Both builds gave identical entries, URLs, paths, counts and order for this
+library and for a mixed one with saves, saved objects, subfolders, links, Unicode, old
+Steam addresses and damaged files. That includes starts with a converted cache.
+The Mac gave identical results for the large library.
+Not measured: Windows and a library on a hard disk. Windows still lists
+folders and reads headers through Dart's asynchronous calls.
+
 ## Metadata reads, 15 December 2026
 
 The loader still opens each definition to verify the embedded timestamp.
@@ -72,6 +107,7 @@ Run `python benchmark/summary.py benchmark/size-after.jsonl 16` for one run.
 Each cell pools two launches of five trials. Times are medians in ms with
 min–max for loader totals. Prep spans the adaptive batching marker through
 worker dispatch preparation, including isolate transfer and map construction.
+Runs since 25 December 2026 have no such phase and show 0.
 Cold means empty initialized Hive boxes. Warm uses the same files and boxes.
 One is a full refresh after changing one title. No OS cache flush. Each
 launch adds newly written files at each size, which inflates the first

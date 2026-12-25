@@ -35,6 +35,7 @@ class ExistingBackupsState {
   }
 
   ExistingBackup? matchFor(Mod mod, {required bool forceJsonName}) {
+    if (backups.isEmpty) return null;
     if (forceJsonName && mod.modType == ModTypeEnum.mod) {
       final forced = _newestByName[getBackupFilenameByMod(mod, true)];
       if (forced != null) return forced;

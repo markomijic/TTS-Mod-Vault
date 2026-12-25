@@ -19,6 +19,7 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
+import 'package:tts_mod_vault/src/storage/storage.dart' show Storage;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
     show storageProvider;
 
@@ -284,7 +285,7 @@ void main() {
       'a cache failure after restore keeps the file and reports a needed refresh',
       () async {
     await pack({'Saves/Game.json': older, 'Mods/Images/card.png': 'asset'});
-    await Hive.box<dynamic>('ModUrlsV2').close();
+    await Hive.box<String>(Storage.urlsBox).close();
     final files = await importer.importBackupFromPath(archive.path);
     final target = p.join(saves.path, 'Game.json');
     expect(await File(target).readAsString(), older);

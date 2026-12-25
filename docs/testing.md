@@ -39,8 +39,9 @@ verify native dialogs or library loading in a packaged release.
 - **Hive CE.** Create a fixture with the previous build in an isolated profile,
   close Hive and keep an untouched copy. Open a duplicate with the candidate,
   restart, clear the Vault cache and restart again. In [storage](../lib/src/storage/storage.dart),
-  `AppData` holds settings, paths and audio choices. `ModUrlsV2` and
-  `ModMetadataV2` are rebuildable. Check the separate integer
+  `AppData` holds settings, paths and audio choices. `ModUrlsV3` and
+  `ModMetadataV2` are rebuildable. The first start converts `ModUrlsV2` and
+  leaves it for earlier releases. `ModUrlsConvertedV3` in `AppData` marks it as done. Check the separate integer
   [BackupCache](../lib/src/backups/catalog/backup_cache.dart) against a rescan.
   Include legacy `ModMetadata`, duplicate stems and an interrupted migration.
   Verify that retry preserves newer [entry preferences](adr/0001-entry-preferences.md).

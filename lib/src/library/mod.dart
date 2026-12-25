@@ -7,6 +7,7 @@ import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
 
 enum ModTypeEnum {
   mod('mod'),
@@ -28,7 +29,11 @@ String libraryEntryKey(ModTypeEnum kind, String path) {
 }
 
 class Mod {
-  late final String entryKey = libraryEntryKey(modType, jsonFilePath);
+  /// The same as [libraryEntryKey] for this entry. Hashing a path isn't free,
+  /// so pass the key along when it's known.
+  final String? _entryKey;
+  late final String entryKey =
+      _entryKey ?? libraryEntryKey(modType, jsonFilePath);
   final ModTypeEnum modType;
   final String jsonFilePath;
   final String jsonFileName;
@@ -66,6 +71,7 @@ class Mod {
     required this.audioVisibility,
     required this.hasAudioAssets,
     this.invalidUrls,
+    this._entryKey,
   });
 
   factory Mod.fromInitial(
@@ -76,9 +82,11 @@ class Mod {
     required int missingAssetCount,
     required AudioAssetVisibility audioVisibility,
     required bool hasAudioAssets,
+    List<String>? invalidUrls,
     ExistingBackup? backup,
   }) {
     return Mod(
+      entryKey: initial.entryKey,
       modType: initial.modType,
       jsonFilePath: initial.jsonFilePath,
       jsonFileName: initial.jsonFileName,
@@ -95,6 +103,7 @@ class Mod {
       existingAssetCount: existingAssetCount,
       audioVisibility: audioVisibility,
       hasAudioAssets: hasAudioAssets,
+      invalidUrls: invalidUrls,
     );
   }
 
@@ -131,25 +140,14 @@ class Mod {
   }
 
   List<Asset> getAssetsByType(AssetTypeEnum type) {
-    switch (type) {
-      case AssetTypeEnum.assetBundle:
-        return assetLists.assetBundles;
-      case AssetTypeEnum.audio:
-        return assetLists.audio;
-      case AssetTypeEnum.image:
-        return assetLists.images;
-      case AssetTypeEnum.model:
-        return assetLists.models;
-      case AssetTypeEnum.pdf:
-        return assetLists.pdf;
-    }
+    return assetLists.ofType(type);
   }
 }
 
 typedef ModStorageUpdate = ({
   String entryKey,
   String revision,
-  Map<String, String> urls,
+  CachedUrls urls,
 });
 
 class InitialMod {
@@ -157,7 +155,11 @@ class InitialMod {
   final int sizeBytes;
 
   ModStorageUpdate cacheUpdate(Map<String, String> urls) =>
-      (entryKey: entryKey, revision: revision, urls: urls);
+      (
+        entryKey: entryKey,
+        revision: revision,
+        urls: CachedUrls.of(revision, urls),
+      );
 
   late final String entryKey = libraryEntryKey(modType, jsonFilePath);
   final ModTypeEnum modType;

@@ -1,6 +1,7 @@
 import 'dart:convert' show LineSplitter, jsonEncode, utf8;
+import 'dart:typed_data' show Uint8List;
 import 'dart:io'
-    show Directory, File, FileSystemEntityType, FileSystemException, RandomAccessFile;
+    show Directory, File, FileSystemEntityType, FileSystemException, Platform, RandomAccessFile;
 
 import 'package:tts_mod_vault/src/workshop/workshop_file.dart'
     show recoverWorkshopJson;
@@ -13,10 +14,12 @@ import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
+import 'package:tts_mod_vault/src/library/loading/asset_url_scanner.dart'
+    show scanAssetUrls;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/mod.dart'
-    show AudioAssetVisibility, Mod, ModTypeEnum, InitialMod, ModStorageUpdate;
+    show AudioAssetVisibility, ModTypeEnum, InitialMod, ModStorageUpdate;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 
@@ -36,41 +39,11 @@ final nicknameRegex = RegExp(r'"Nickname"\s*:\s*"([^"]*)"');
 final saveNameRegex = RegExp(r'"SaveName"\s*:\s*"([^"]*)"');
 final _epochRegex = RegExp(r'"EpochTime"\s*:\s*(\d+)');
 
-class IsolateWorkData {
-  final List<List<InitialMod>> batches;
-  final Map<String, Map<String, String>?> cachedAssetLists;
-  final bool ignoreAudioAssets;
-  final Map<String, AudioAssetVisibility> modAudioPreferences;
-  // Asset existence maps for O(1) lookups
-  final Map<String, String> existingAssetBundles;
-  final Map<String, String> existingAudio;
-  final Map<String, String> existingImages;
-  final Map<String, String> existingModels;
-  final Map<String, String> existingPdf;
-
-  IsolateWorkData({
-    required this.batches,
-    required this.cachedAssetLists,
-    required this.ignoreAudioAssets,
-    required this.modAudioPreferences,
-    required this.existingAssetBundles,
-    required this.existingAudio,
-    required this.existingImages,
-    required this.existingModels,
-    required this.existingPdf,
-  });
-}
-
-class IsolateWorkResult {
+class ExtractedUrls {
   final Map<String, String> skippedPaths;
-  final List<Mod> processedMods;
-  final List<ModStorageUpdate> storageUpdates;
+  final List<ModStorageUpdate> updates;
 
-  IsolateWorkResult({
-    required this.skippedPaths,
-    required this.processedMods,
-    required this.storageUpdates,
-  });
+  ExtractedUrls({required this.skippedPaths, required this.updates});
 }
 
 class UpdateUrlPrefixesParams {
@@ -136,69 +109,58 @@ Future<bool> renameModSaveNameIsolate(RenameModParams params) async {
   return true;
 }
 
-Future<IsolateWorkResult> processMultipleBatchesInIsolate(
-  IsolateWorkData workData,
-) async {
-  final List<Mod> allProcessedMods = [];
-  final List<ModStorageUpdate> allStorageUpdates = [];
+/// Reads the asset URLs of entries that aren't in the cache.
+ExtractedUrls extractUrlsInIsolate(List<InitialMod> batch) {
   final skippedPaths = <String, String>{};
-
-  for (int batchIndex = 0; batchIndex < workData.batches.length; batchIndex++) {
-    final batch = workData.batches[batchIndex];
-
-    for (final mod in batch) {
+  final updates = <ModStorageUpdate>[];
+  // One buffer for all, because a new one for each file costs as much as reading.
+  var buffer = Uint8List(1024 * 1024);
+  for (final mod in batch) {
+    try {
+      final file = File(mod.jsonFilePath).openSync();
+      final int length;
       try {
-        var jsonURLs = workData.cachedAssetLists[mod.entryKey];
-        if (jsonURLs == null) {
-          final content = await File(mod.jsonFilePath).readAsString();
-          // Keep the permissive TTS URL extractor. Reject obvious truncation
-          // without building a second full object tree in each worker.
-          if (!content.trimLeft().startsWith('{') ||
-              !content.trimRight().endsWith('}')) {
-            throw const FormatException('Expected a complete JSON object');
-          }
-          jsonURLs = extractUrlsFromJsonString(content);
-        }
-
-        // Build asset lists eagerly in isolate with O(1) lookups
-        final assetLists = buildAssetListsFromUrls(
-          jsonURLs,
-          workData.existingAssetBundles,
-          workData.existingAudio,
-          workData.existingImages,
-          workData.existingModels,
-          workData.existingPdf,
-          workData.ignoreAudioAssets,
-          mod.entryKey,
-          workData.modAudioPreferences,
-        );
-
-        final completeMod = Mod.fromInitial(
-          mod,
-          assetLists: assetLists.$1,
-          assetCount: assetLists.$2,
-          existingAssetCount: assetLists.$3,
-          missingAssetCount: assetLists.$2 - assetLists.$3,
-          hasAudioAssets: assetLists.$4,
-          audioVisibility: workData.modAudioPreferences[mod.entryKey] ??
-              AudioAssetVisibility.useGlobalSetting,
-        );
-
-        allProcessedMods.add(completeMod);
-        if (workData.cachedAssetLists[mod.entryKey] == null) {
-          allStorageUpdates.add(mod.cacheUpdate(jsonURLs));
-        }
-      } catch (e) {
-        skippedPaths[mod.jsonFilePath] = e.toString();
+        length = file.lengthSync();
+        if (length > buffer.length) buffer = Uint8List(length * 2);
+        readFully(file, buffer, length);
+      } finally {
+        file.closeSync();
       }
+      final bytes = Uint8List.sublistView(buffer, 0, length);
+      updates.add(mod.cacheUpdate(extractUrlsFromJsonBytes(bytes)));
+    } catch (e) {
+      skippedPaths[mod.jsonFilePath] = e.toString();
     }
   }
+  return ExtractedUrls(skippedPaths: skippedPaths, updates: updates);
+}
 
-  return IsolateWorkResult(
-    skippedPaths: skippedPaths,
-    processedMods: allProcessedMods,
-    storageUpdates: allStorageUpdates,
-  );
+/// One read may return less than asked for, for example from a network folder.
+/// Part of a definition can look complete, so that must not go unnoticed.
+void readFully(RandomAccessFile file, Uint8List buffer, int length) {
+  for (var end = 0; end < length;) {
+    final count = file.readIntoSync(buffer, end, length);
+    if (count <= 0) {
+      throw FileSystemException('Only $end of $length bytes read', file.path);
+    }
+    end += count;
+  }
+}
+
+/// Same result as [extractUrlsFromJsonString], for a complete definition.
+/// Throws a [FormatException] if it's cut off or isn't text.
+Map<String, String> extractUrlsFromJsonBytes(Uint8List bytes) {
+  final urls = scanAssetUrls(bytes);
+  if (urls != null) return _cleanUrls(urls);
+
+  final content = utf8.decode(bytes);
+  // Keep the permissive TTS URL extractor. Reject obvious truncation
+  // without building a second full object tree in each worker.
+  if (!content.trimLeft().startsWith('{') ||
+      !content.trimRight().endsWith('}')) {
+    throw const FormatException('Expected a complete JSON object');
+  }
+  return extractUrlsFromJsonString(content);
 }
 
 Future<Map<String, String>> extractUrlsFromJson(String filePath) async {
@@ -219,10 +181,18 @@ Map<String, String> extractUrlsFromJsonString(String jsonString) {
     debugPrint('extractUrlsFromJson error: $e');
   }
 
+  return _cleanUrls(urls);
+}
+
+Map<String, String> _cleanUrls(Map<String, String> urls) {
   Map<String, String> finalUrls = {};
 
   for (final url in urls.entries) {
     if (url.key.startsWith("file:/")) {
+      continue;
+    }
+    if (_isPlainUrl(url.key)) {
+      finalUrls[url.key] = url.value;
       continue;
     }
 
@@ -234,6 +204,17 @@ Map<String, String> extractUrlsFromJsonString(String jsonString) {
         key.replaceAll(oldCloudUrl, newSteamUserContentUrl),
         value,
       ));
+}
+
+/// [_processUrl] returns these unchanged. An extracted value contains neither
+/// quotes nor backslashes.
+bool _isPlainUrl(String url) {
+  final host = url.startsWith('https://')
+      ? 8
+      : url.startsWith('http://')
+          ? 7
+          : url.length;
+  return url.length > host && !url.contains('{') && !url.contains('}');
 }
 
 // Separates one url into multiple entries and/or removes {prefix} such as {en}
@@ -494,11 +475,21 @@ class InitialModsIsolateData {
   final List<String> jsonsPaths;
   final ModTypeEnum modType;
 
+  /// Definitions that the scan saw a preview next to. This saves looking for
+  /// it again. For all others, the file system decides.
+  final Set<String> withPreview;
+
   InitialModsIsolateData({
     required this.jsonsPaths,
     required this.modType,
+    this.withPreview = const {},
   });
 }
+
+/// An asynchronous call costs more than the read itself. Windows is different:
+/// its first access to a new file can be slow, so there many wait at once. See
+/// "Metadata reads" in docs/performance.md.
+final _syncHeaders = !Platform.isWindows;
 
 Future<List<InitialMod>> processInitialModsInIsolate(
   InitialModsIsolateData data,
@@ -512,7 +503,8 @@ Future<List<InitialMod>> processInitialModsInIsolate(
 
     // Process chunk in parallel
     final futures = chunk
-        .map((jsonPath) => _processSingleFileOptimized(jsonPath, data.modType))
+        .map((jsonPath) => _processSingleFileOptimized(
+            jsonPath, data.modType, data.withPreview.contains(jsonPath)))
         .toList();
 
     final results = await Future.wait(futures);
@@ -525,6 +517,7 @@ Future<List<InitialMod>> processInitialModsInIsolate(
 Future<InitialMod?> _processSingleFileOptimized(
   String jsonPath,
   ModTypeEnum modType,
+  bool hasPreview,
 ) async {
   final jsonFileName = path.basenameWithoutExtension(jsonPath);
 
@@ -537,9 +530,12 @@ Future<InitialMod?> _processSingleFileOptimized(
     final dateTimeStamp = initialModMetaData['dateTimeStamp']; // Can be null
 
     final parentFolder = path.basename(path.dirname(jsonPath));
-    final imageFilePath =
-        await _getImageFilePathIsolate(jsonPath, jsonFileName);
-    final jsonFileStat = await File(jsonPath).stat();
+    final imageFilePath = hasPreview
+        ? path.join(path.dirname(jsonPath), '$jsonFileName.png')
+        : await _getImageFilePathIsolate(jsonPath, jsonFileName);
+    final jsonFileStat = _syncHeaders
+        ? File(jsonPath).statSync()
+        : await File(jsonPath).stat();
     if (jsonFileStat.type != FileSystemEntityType.file) return null;
 
     return InitialMod(
@@ -570,9 +566,11 @@ Future<Map<String, String?>> _extractInitialModMetadataFromFile(
 ) async {
   const chunkSize = 10;
   // Keep file opens concurrent even when first access to a new file is slow.
-  final input = await File(jsonPath).open();
+  final input = _syncHeaders
+      ? File(jsonPath).openSync()
+      : await File(jsonPath).open();
   try {
-    final prefix = await input.read(1024);
+    final prefix = _syncHeaders ? input.readSync(1024) : await input.read(1024);
     final fixedName = modType == ModTypeEnum.savedObject ? jsonFileName : null;
     try {
       final chunk = const LineSplitter()
@@ -604,7 +602,7 @@ Future<Map<String, String?>> _extractInitialModMetadataFromFile(
       'dateTimeStamp': dateTimeStamp,
     };
   } finally {
-    await input.close();
+    _syncHeaders ? input.closeSync() : await input.close();
   }
 }
 
@@ -709,13 +707,20 @@ String? _dateTimeToUnixTimestampSync(String dateValue) {
   }
 }
 
-Future<({List<String> paths, List<String> warnings})> getJsonFilesInDirectory({
+typedef JsonScan = ({
+  List<String> paths,
+  Set<String> withPreview,
+  List<String> warnings,
+});
+
+Future<JsonScan> getJsonFilesInDirectory({
   bool optional = false,
   bool recoverWorkshop = false,
   required String directoryPath,
   required List<String> ignoredSubfolders,
 }) async {
   final List<String> jsonFilePaths = [];
+  final previews = <String>{};
   final warnings = <String>[];
   final List<String> excludeFiles = [
     'WorkshopFileInfos.json',
@@ -726,10 +731,14 @@ Future<({List<String> paths, List<String> warnings})> getJsonFilesInDirectory({
     final directory = Directory(directoryPath);
 
     if (optional && !await directory.exists()) {
-      return (paths:jsonFilePaths, warnings:warnings);
+      return (paths: jsonFilePaths, withPreview: const <String>{}, warnings: warnings);
     }
 
     await for (final entity in directory.list(recursive: true)) {
+      if (entity is File && entity.path.endsWith('.png')) {
+        previews.add(path.normalize(entity.path));
+        continue;
+      }
       final pending = recoverWorkshop && entity.path.endsWith('.json.vault-previous');
       if (entity is File &&
           (pending || path.extension(entity.path).toLowerCase() == '.json')) {
@@ -761,47 +770,31 @@ Future<({List<String> paths, List<String> warnings})> getJsonFilesInDirectory({
     warnings.add('Incomplete scan of $directoryPath: $error');
   }
 
-  return (paths: recoverWorkshop ? jsonFilePaths.toSet().toList() : jsonFilePaths,
-      warnings:warnings);
+  return (
+    paths: recoverWorkshop ? jsonFilePaths.toSet().toList() : jsonFilePaths,
+    withPreview: {
+      for (final json in jsonFilePaths)
+        if (previews.contains('${path.withoutExtension(json)}.png')) json,
+    },
+    warnings: warnings,
+  );
 }
 
-/// Use the same size snapshot as the cache revision, without reopening paths.
-List<List<InitialMod>> createAdaptiveBatchesInIsolate(List<InitialMod> mods) {
-  const int targetBatchSizeBytes = 50 * 1024 * 1024; // 50MB per batch
-  const int maxModsPerBatch = 100;
-  const int minModsPerBatch = 5;
-  List<List<InitialMod>> batches = [];
-  List<InitialMod> currentBatch = [];
-  int currentBatchSize = 0;
-
-  for (final mod in mods) {
-    final fileSizeInBytes = mod.sizeBytes;
-    if (fileSizeInBytes == 0) continue;
-
-    final shouldCreateNewBatch = currentBatch.isNotEmpty &&
-        (currentBatch.length >= maxModsPerBatch ||
-            (currentBatchSize + fileSizeInBytes > targetBatchSizeBytes &&
-                currentBatch.length >= minModsPerBatch));
-
-    if (shouldCreateNewBatch) {
-      batches.add(List.from(currentBatch));
-      currentBatch = [mod];
-      currentBatchSize = fileSizeInBytes;
-    } else {
-      currentBatch.add(mod);
-      currentBatchSize += fileSizeInBytes;
+/// Splits [mods] into at most [parts] lists that take about equally long to
+/// read. Uses the size from the header, without reopening files.
+List<List<InitialMod>> splitBySize(List<InitialMod> mods, int parts) {
+  final lists = [for (var i = 0; i < parts; i++) <InitialMod>[]];
+  final sizes = List.filled(parts, 0);
+  final largestFirst = [...mods]
+    ..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes));
+  for (final mod in largestFirst) {
+    var smallest = 0;
+    for (var i = 1; i < parts; i++) {
+      if (sizes[i] < sizes[smallest]) smallest = i;
     }
+    lists[smallest].add(mod);
+    // Opening a file costs about as much as reading this many bytes.
+    sizes[smallest] += mod.sizeBytes + 16 * 1024;
   }
-
-  // Add the last batch if it's not empty
-  if (currentBatch.isNotEmpty) {
-    batches.add(currentBatch);
-  }
-
-  // If there are no batches, create one with all mods
-  if (batches.isEmpty && mods.isNotEmpty) {
-    batches.add(mods);
-  }
-
-  return batches;
+  return lists.where((list) => list.isNotEmpty).toList();
 }

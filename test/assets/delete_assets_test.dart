@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart';
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
 import 'package:tts_mod_vault/src/assets/asset_name.dart';
 import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
@@ -75,17 +76,19 @@ class _Storage extends Storage {
   String otherUrl = _url;
 
   @override
-  Map<String, Map<String, String>?> getAllModUrls() =>
-      getModUrlsBulk([_key('A'), _key('B')]);
+  Map<String, CachedUrls> getAllCachedUrls() =>
+      getCachedUrlsBulk([_key('A'), _key('B')]).cast<String, CachedUrls>();
 
   @override
-  Map<String, Map<String, String>?> getModUrlsBulk(List<String> names) {
+  Map<String, CachedUrls?> getCachedUrlsBulk(Iterable<String> entryKeys) {
     if (unavailable) throw StateError('Storage unavailable');
     return {
-      for (final name in names)
+      for (final name in entryKeys)
         name: name == _key('B') && incomplete
             ? null
-            : {(name == _key('A') ? _url : otherUrl): 'FaceURL'},
+            : CachedUrls.of('', {
+                (name == _key('A') ? _url : otherUrl): 'FaceURL',
+              }),
     };
   }
 }

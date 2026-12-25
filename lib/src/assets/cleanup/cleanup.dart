@@ -46,7 +46,7 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
           () => allMods.map((mod) => mod.entryKey).toList());
 
       final bulkUrls =
-          ref.read(storageProvider).getModUrlsBulk(allEntryKeys);
+          ref.read(storageProvider).getCachedUrlsBulk(allEntryKeys);
       if (allEntryKeys.any((key) => bulkUrls[key] == null)) {
         throw StateError('Asset references incomplete. Refresh before cleanup.');
       }
@@ -56,7 +56,7 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
           final Set<String> files = {};
 
           for (final mod in allMods) {
-            final urls = bulkUrls[mod.entryKey];
+            final urls = bulkUrls[mod.entryKey]?.toMap();
             if (urls == null) continue;
 
             for (final url in urls.entries) {

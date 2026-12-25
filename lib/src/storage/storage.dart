@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hive_ce_flutter/hive_flutter.dart' show Box, Hive;
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState;
 import 'package:tts_mod_vault/src/library/mod.dart'
@@ -18,13 +19,14 @@ import 'package:tts_mod_vault/src/settings/settings_state.dart'
 
 class Storage {
   bool _initialized = false;
-  late Box<dynamic> _urlsBox;
+  late Box<String> _urlsBox;
   late Box<String> _metadataBox;
   late Box<String> _appDataBox;
 
   // Boxes
   // Rebuild derived data without pruning boxes used by earlier releases.
-  static const String urlsBox = 'ModUrlsV2';
+  static const String urlsBox = 'ModUrlsV3';
+  static const String _previousUrlsBox = 'ModUrlsV2';
   static const String metadataBox = 'ModMetadataV2';
   static const String appDataBox = 'AppData';
 
@@ -33,6 +35,8 @@ class Storage {
   static const String showAudioAssetsSuffix = '_ShowAudioAssets';
   static const String _audioMigrationKey = 'AudioPreferencesMigratedV1';
   static const String _entryMigrationKey = 'AudioPreferencesBoundV2';
+  // In AppData, so that clearing the cache doesn't bring the old one back.
+  static const String _urlsConvertedKey = 'ModUrlsConvertedV3';
   static const String invalidUrlsSuffix = '_InvalidUrls';
   static const String modsDirKey = 'ModsDir';
   static const String savesDirKey = 'SavesDir';
@@ -43,9 +47,10 @@ class Storage {
     debugPrint("initializeStorage");
 
     if (!_initialized) {
-      _urlsBox = await Hive.openBox<dynamic>(urlsBox);
       _metadataBox = await Hive.openBox<String>(metadataBox);
       _appDataBox = await Hive.openBox<String>(appDataBox);
+      _urlsBox = await Hive.openBox<String>(urlsBox);
+      await _convertPreviousUrls();
       await _migrateAudioPreferences();
 
       _initialized = true;
@@ -119,29 +124,67 @@ class Storage {
   // MOD DATA
   /// Only pass cache hits to workers. The embedded TTS date alone cannot
   /// detect external edits or changes to undated files.
-  Map<String, Map<String, String>> getFreshModUrls(
-      Iterable<InitialMod> entries) {
-    final hits = <String, Map<String, String>>{};
+  Map<String, CachedUrls> getFreshModUrls(Iterable<InitialMod> entries) {
+    final hits = <String, CachedUrls>{};
     for (final entry in entries) {
-      final key = entry.entryKey;
-      if (_metadataBox.get('$key$_revisionSuffix') != entry.revision) continue;
-      final urls = getModUrls(key);
-      if (urls != null) hits[key] = urls;
+      final record = _urlsBox.get(entry.entryKey);
+      if (record == null) continue;
+      final urls = CachedUrls(record);
+      if (urls.isFor(entry.revision)) hits[entry.entryKey] = urls;
     }
     return hits;
+  }
+
+  /// Convert the previous cache once, so that an update doesn't have to read
+  /// the whole library again. Earlier releases keep their own box and revisions.
+  /// Marked as done at the end, so that an interrupted conversion is repeated.
+  Future<void> _convertPreviousUrls() async {
+    if (_appDataBox.containsKey(_urlsConvertedKey)) return;
+    if (!await Hive.boxExists(_previousUrlsBox)) return;
+
+    try {
+      final previous = await Hive.openBox<dynamic>(_previousUrlsBox);
+      final records = <String, String>{};
+      for (final key in previous.keys.whereType<String>()) {
+        final revision = _metadataBox.get('$key$_revisionSuffix');
+        final urls = previous.get(key);
+        if (revision == null || urls is! Map || _urlsBox.containsKey(key)) {
+          continue;
+        }
+        try {
+          records[key] =
+              CachedUrls.of(revision, Map<String, String>.from(urls)).text;
+        } catch (error) {
+          debugPrint('Skipping cached URLs for $key: $error');
+        }
+      }
+      await _urlsBox.putAll(records);
+      await previous.close();
+      await _appDataBox.put(_urlsConvertedKey, '1');
+    } catch (error) {
+      // Only a cache. Missing entries are read from their files again.
+      debugPrint('Could not convert cached URLs: $error');
+    }
+  }
+
+  /// Keep the revision. If the file changed too, it no longer matches, and the
+  /// next load reads the file.
+  String _withKnownRevision(String entryKey, Map<String, String> urls) {
+    final known = _urlsBox.get(entryKey);
+    final revision = known == null ? '' : CachedUrls(known).revision;
+    return CachedUrls.of(revision, urls).text;
   }
 
   Future<void> updateModUrls(
     String entryKey,
     Map<String, String> newUrls,
   ) async {
-    await _urlsBox.put(entryKey, newUrls);
+    await _urlsBox.put(entryKey, _withKnownRevision(entryKey, newUrls));
   }
 
   Map<String, String>? getModUrls(String entryKey) {
     final urls = _urlsBox.get(entryKey);
-    if (urls == null) return null;
-    return Map<String, String>.from(urls);
+    return urls == null ? null : CachedUrls(urls).toMap();
   }
 
   // Audio choices belong to AppData. A filtered library scan can discard
@@ -299,59 +342,58 @@ class Storage {
   Future<void> saveAllModUrlsData(
     Map<String, Map<String, String>> allModData,
   ) async {
-    await _urlsBox.putAll(allModData);
+    await _urlsBox.putAll({
+      for (final entry in allModData.entries)
+        entry.key: _withKnownRevision(entry.key, entry.value),
+    });
   }
 
   Future<void> saveModCache(List<ModStorageUpdate> updates) async {
     if (updates.isEmpty) return;
-    final revisions = <String, String>{};
-    final staleChecks = <String>[];
-    for (final update in updates) {
-      final key = '${update.entryKey}$_revisionSuffix';
-      revisions[key] = update.revision;
-      final checkKey = '${update.entryKey}$invalidUrlsSuffix';
-      if (_metadataBox.get(key) != update.revision &&
-          _metadataBox.containsKey(checkKey)) {
-        staleChecks.add(checkKey);
-      }
-    }
+    final staleChecks = [
+      for (final update in updates)
+        if (_isCheckStale(update)) '${update.entryKey}$invalidUrlsSuffix',
+    ];
     if (staleChecks.isNotEmpty) await _metadataBox.deleteAll(staleChecks);
-    // Do not publish a new revision if the corresponding URL write failed.
-    await _urlsBox
-        .putAll({for (final update in updates) update.entryKey: update.urls});
-    await _metadataBox.putAll(revisions);
+    await _urlsBox.putAll(
+        {for (final update in updates) update.entryKey: update.urls.text});
   }
 
-  Map<String, Map<String, String>?> getModUrlsBulk(List<String> entryKeys) {
-    final Map<String, Map<String, String>?> result = {};
-
-    for (final entryKey in entryKeys) {
-      final urls = _urlsBox.get(entryKey);
-      if (urls == null) {
-        result[entryKey] = null;
-      } else {
-        result[entryKey] = Map<String, String>.from(urls);
-      }
+  /// Whether the URLs were checked for other contents of the file. An earlier
+  /// release may have checked the current ones, which the cache doesn't show.
+  bool _isCheckStale(ModStorageUpdate update) {
+    final check = _metadataBox.get('${update.entryKey}$invalidUrlsSuffix');
+    if (check == null) return false;
+    int milliseconds(String revision) =>
+        (int.tryParse(revision.split(':').first) ?? 0) ~/ 1000;
+    final modified = milliseconds(update.revision);
+    try {
+      if (jsonDecode(check)['lastModifiedTimestamp'] != modified) return true;
+    } catch (_) {
+      return true;
     }
-
-    return result;
+    // Different contents with the same time
+    final known = _urlsBox.get(update.entryKey);
+    if (known == null) return false;
+    final urls = CachedUrls(known);
+    return !urls.isFor(update.revision) &&
+        milliseconds(urls.revision) == modified;
   }
 
-  /// Get all mod URLs at once (more efficient than individual getModUrls calls)
-  Map<String, Map<String, String>?> getAllModUrls() {
-    final allData = _urlsBox.toMap();
-    final Map<String, Map<String, String>?> result = {};
+  /// Cached URLs of many entries. Convert them with [CachedUrls.toMap] in a
+  /// worker, because that takes a moment for a whole library.
+  Map<String, CachedUrls?> getCachedUrlsBulk(Iterable<String> entryKeys) => {
+        for (final key in entryKeys)
+          key: switch (_urlsBox.get(key)) {
+            final String record => CachedUrls(record),
+            null => null,
+          },
+      };
 
-    for (final entry in allData.entries) {
-      if (entry.value != null) {
-        result[entry.key.toString()] = Map<String, String>.from(entry.value);
-      } else {
-        result[entry.key.toString()] = null;
-      }
-    }
-
-    return result;
-  }
+  Map<String, CachedUrls> getAllCachedUrls() => {
+        for (final key in _urlsBox.keys.cast<String>())
+          key: CachedUrls(_urlsBox.get(key)!),
+      };
 
   Map<String, AudioAssetVisibility> getAllModAudioPreferences() {
     final Map<String, AudioAssetVisibility> preferences = {};

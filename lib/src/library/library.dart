@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncNotifier, AsyncValue, AsyncValueExtensions;
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
+import 'package:tts_mod_vault/src/assets/asset_index.dart' show AssetFoldersScan;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetStemKey, assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart'
@@ -74,6 +76,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     }
     progress('Loading');
     state = const AsyncValue.loading();
+    AssetFoldersScan? assets;
     try {
       if (persistDirectories) {
         await ref.read(directoriesProvider.notifier).saveDirectories();
@@ -87,19 +90,17 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
           warnings.add('Could not clear the cache: $error');
         }
       }
+      // Workers list the folders while this isolate goes on.
+      assets = ref.read(existingAssetListsProvider.notifier).startLoading();
       try {
         await ref.read(existingBackupsProvider.notifier).loadExistingBackups();
       } catch (error) {
         warnings.add('Could not load backups: $error');
       }
-      progress('Loading existing asset files');
-      await ref
-          .read(existingAssetListsProvider.notifier)
-          .loadExistingAssetsLists();
       final snapshot = await loadLibrary(
         directories: ref.read(directoriesProvider),
         settings: ref.read(settingsProvider),
-        existingAssets: ref.read(existingAssetListsProvider),
+        findAssets: assets.finish,
         storage: ref.read(storageProvider),
         attachBackup: _getModWithBackup,
         reportProgress: progress,
@@ -123,6 +124,8 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       }
     } catch (error, stack) {
       state = AsyncValue.error(error, stack);
+    } finally {
+      assets?.cancel();
     }
     return state;
   }
@@ -447,6 +450,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         ),
         backup: backup,
         invalidUrls: mod.invalidUrls,
+        entryKey: mod.entryKey,
       );
     } catch (e) {
       return mod;
@@ -531,7 +535,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     ref.read(refreshingSharedAssetsProvider.notifier).state = true;
     try {
       // 1. Read all data on UI thread (fast provider reads)
-      final allModUrls = ref.read(storageProvider).getAllModUrls();
+      final allModUrls = ref.read(storageProvider).getAllCachedUrls();
       final existingAssets = ref.read(existingAssetListsProvider);
       final ignoreAudioGlobal = ref.read(settingsProvider).ignoreAudioAssets;
       final allMods = getAllMods();
@@ -613,7 +617,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   /// Finds which mod entryKeys reference any of the affected filenames.
   /// Runs in an isolate.
   static Set<String> _findAffectedModsStatic(
-    Map<String, Map<String, String>?> allModUrls,
+    Map<String, CachedUrls> allModUrls,
     Set<String> affectedFilenames,
     String? excludeEntryKey,
   ) {
@@ -624,10 +628,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       final entryKey = entry.key;
       if (entryKey == excludeEntryKey) continue;
 
-      final urls = entry.value;
-      if (urls == null) continue;
-
-      for (final url in urls.keys) {
+      for (final url in entry.value.toMap().keys) {
         if (affectedKeys.contains(assetUrlKey(url))) {
           affectedEntryKeys.add(entryKey);
           break;
@@ -642,7 +643,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   static List<(String, AssetLists, int, int, bool)>
   _recomputeAffectedModAssetsStatic({
     required Set<String> affectedEntryKeys,
-    required Map<String, Map<String, String>?> allModUrls,
+    required Map<String, CachedUrls> allModUrls,
     required Map<String, String> assetBundles,
     required Map<String, String> audio,
     required Map<String, String> images,
@@ -654,7 +655,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     final results = <(String, AssetLists, int, int, bool)>[];
 
     for (final entryKey in affectedEntryKeys) {
-      final urls = allModUrls[entryKey];
+      final urls = allModUrls[entryKey]?.toMap();
       if (urls == null) continue;
 
       final assetData = buildAssetListsFromUrls(

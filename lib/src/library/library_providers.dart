@@ -1,6 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/legacy.dart'
     show StateNotifierProvider, StateProvider;
+import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/filtering/sort_and_filter.dart'
     show SortAndFilterNotifier;
 import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
@@ -187,19 +188,19 @@ final _modOrderProvider = Provider<_ModOrder>((ref) {
         return false;
       }
       if (filters.contains(FilterAssetsEnum.image) &&
-          mod.assetLists.images.isEmpty) {
+          !mod.assetLists.hasType(AssetTypeEnum.image)) {
         return false;
       }
       if (filters.contains(FilterAssetsEnum.model) &&
-          mod.assetLists.models.isEmpty) {
+          !mod.assetLists.hasType(AssetTypeEnum.model)) {
         return false;
       }
       if (filters.contains(FilterAssetsEnum.pdf) &&
-          mod.assetLists.pdf.isEmpty) {
+          !mod.assetLists.hasType(AssetTypeEnum.pdf)) {
         return false;
       }
       if (filters.contains(FilterAssetsEnum.assetBundle) &&
-          mod.assetLists.assetBundles.isEmpty) {
+          !mod.assetLists.hasType(AssetTypeEnum.assetBundle)) {
         return false;
       }
     }

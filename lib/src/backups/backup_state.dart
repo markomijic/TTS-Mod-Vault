@@ -1,5 +1,6 @@
 import 'dart:isolate' show SendPort;
 
+import 'package:tts_mod_vault/src/assets/asset.dart' show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
@@ -87,8 +88,19 @@ class BackupIsolateData {
   });
 }
 
+/// What a worker needs to find the files of [Mod]. The entry itself can hold the
+/// files of the whole library, which would be copied for every backup.
 class FilepathsIsolateData {
-  final Mod mod;
+  FilepathsIsolateData(Mod mod, this.directories)
+      : jsonFilePath = mod.jsonFilePath,
+        imageFilePath = mod.imageFilePath,
+        assets = {
+          for (final type in AssetTypeEnum.values)
+            type: mod.getAssetsByType(type),
+        };
+
+  final String jsonFilePath;
+  final String? imageFilePath;
+  final Map<AssetTypeEnum, List<Asset>> assets;
   final Map<AssetTypeEnum, String> directories;
-  FilepathsIsolateData(this.mod, this.directories);
 }

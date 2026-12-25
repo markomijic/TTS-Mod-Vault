@@ -693,10 +693,10 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       ...modsState.mods,
       ...modsState.saves,
     }.map((mod) => mod.entryKey).toSet();
-    final allCachedUrls = ref.read(storageProvider).getAllModUrls();
+    final allCachedUrls = ref.read(storageProvider).getAllCachedUrls();
     final urls = allCachedUrls.entries
         .where((entry) => includedEntryKeys.contains(entry.key))
-        .expand((entry) => entry.value?.keys ?? <String>[]);
+        .expand((entry) => entry.value.toMap().keys);
     return checkDomainsForUrls(urls, forceRefresh: true);
   }
 

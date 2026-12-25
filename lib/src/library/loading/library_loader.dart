@@ -2,7 +2,9 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' show max;
 import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:tts_mod_vault/src/assets/asset_index_state.dart';
+import 'package:tts_mod_vault/src/assets/asset_index.dart' show AssetSummary;
+import 'package:tts_mod_vault/src/assets/asset_lists.dart' show AssetLists;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
 import 'package:tts_mod_vault/src/storage/storage.dart';
@@ -15,7 +17,7 @@ import 'package:tts_mod_vault/src/library/library_state.dart';
 Future<ModsState> loadLibrary({
   required DirectoriesState directories,
   required SettingsState settings,
-  required ExistingAssetsListsState existingAssets,
+  required Future<AssetSummary> Function(List<CachedUrls> entries) findAssets,
   required Storage storage,
   required Mod Function(Mod) attachBackup,
   required void Function(String) reportProgress,
@@ -68,6 +70,7 @@ Future<ModsState> loadLibrary({
     for (final scan in scans) ...scan.warnings
   ];
   final jsonPaths = [for (final scan in scans) scan.paths];
+  final withPreview = {for (final scan in scans) ...scan.withPreview};
 
   debugPrint('loadModsData - getting initial mods ${DateTime.now()}');
 
@@ -80,7 +83,7 @@ Future<ModsState> loadLibrary({
     allPaths.add((ModTypeEnum.savedObject, jsonPaths[2]));
   }
 
-  final initialMods = await _getInitialMods(allPaths);
+  final initialMods = await _getInitialMods(allPaths, withPreview);
   await storage.bindLegacyAudioPreferences(directories);
   final headers = initialMods.map((entry) => entry.jsonFilePath).toSet();
   final skipped = <String, String>{
@@ -94,151 +97,83 @@ Future<ModsState> loadLibrary({
   final cachedUrls = storage.getFreshModUrls(initialMods);
   final audioPreferences = storage.getAllModAudioPreferences();
 
-  // Create adaptive batches based on file sizes
-  debugPrint('loadModsData - creating adaptive batches, ${DateTime.now()}');
-  final List<List<InitialMod>> adaptiveBatches = await Isolate.run(
-    () => createAdaptiveBatchesInIsolate(initialMods),
-  );
-  debugPrint(
-    'loadModsData - created ${adaptiveBatches.length} adaptive batches',
-  );
-
-  // Distribute batches across isolates
-  final numberOfIsolates = max(Platform.numberOfProcessors - 2, 2);
-  debugPrint(
-    'Using $numberOfIsolates isolates for ${adaptiveBatches.length} batches',
-  );
-
-  final batchesPerIsolate = _distributeBatchesAcrossIsolates(
-    adaptiveBatches,
-    numberOfIsolates,
-  );
-  debugPrint('Batch distribution:');
-  for (int i = 0; i < batchesPerIsolate.length; i++) {
-    final totalMods = batchesPerIsolate[i].expand((batch) => batch).length;
-    debugPrint(
-      '  Isolate $i: ${batchesPerIsolate[i].length} batches, $totalMods mods',
-    );
-  }
-
-  // Create work data for each isolate
-  final ignoreAudio = settings.ignoreAudioAssets;
-
-  final List<IsolateWorkData> isolateWorkData = batchesPerIsolate.map((
-    batches,
-  ) {
-    // Get all mods for this isolate to prepare relevant cached data
-    final allModsForIsolate = batches.expand((batch) => batch).toList();
-
-    return IsolateWorkData(
-      batches: batches,
-      cachedAssetLists: Map.fromEntries(
-        allModsForIsolate.map(
-          (mod) => MapEntry(mod.entryKey, cachedUrls[mod.entryKey]),
-        ),
-      ),
-      ignoreAudioAssets: ignoreAudio,
-      modAudioPreferences: Map.fromEntries(
-        allModsForIsolate.map(
-          (mod) => MapEntry(
-            mod.entryKey,
-            audioPreferences[mod.entryKey] ??
-                AudioAssetVisibility.useGlobalSetting,
-          ),
-        ),
-      ),
-      // Pass asset maps for O(1) existence checks in isolate
-      existingAssetBundles: existingAssets.assetBundles,
-      existingAudio: existingAssets.audio,
-      existingImages: existingAssets.images,
-      existingModels: existingAssets.models,
-      existingPdf: existingAssets.pdf,
-    );
-  }).toList();
-
-  debugPrint('Starting ${isolateWorkData.length} isolates in parallel');
-
   reportProgress(showSavedObjects
       ? 'Loading ${jsonPaths[0].length} mods, ${jsonPaths[1].length} saves and ${jsonPaths[2].length} saved objects'
       : 'Loading ${jsonPaths[0].length} mods and ${jsonPaths[1].length} saves');
 
-  final List<IsolateWorkResult> allResults = await Future.wait(
-    isolateWorkData
-        .map(
-          (workData) =>
-              Isolate.run(() => processMultipleBatchesInIsolate(workData)),
-        )
-        .toList(),
-  );
-
-  debugPrint(
-    'All isolates completed at ${DateTime.now()}. Processing results...',
-  );
-
-  final List<Mod> allProcessedMods = [];
-  final List<ModStorageUpdate> allStorageUpdates = [];
-
-  for (final result in allResults) {
-    skipped.addAll(result.skippedPaths);
-    allProcessedMods.addAll(result.processedMods);
-    allStorageUpdates.addAll(result.storageUpdates);
+  Future<void>? saved;
+  final changed = [
+    for (final entry in initialMods)
+      if (entry.sizeBytes > 0 && !cachedUrls.containsKey(entry.entryKey)) entry,
+  ];
+  if (changed.isNotEmpty) {
+    debugPrint('Reading ${changed.length} entries');
+    final updates = <ModStorageUpdate>[];
+    for (final result in await Future.wait(
+        splitBySize(changed, _workers).map(_extractUrls))) {
+      skipped.addAll(result.skippedPaths);
+      updates.addAll(result.updates);
+    }
+    for (final update in updates) {
+      cachedUrls[update.entryKey] = update.urls;
+    }
+    if (updates.isNotEmpty) {
+      debugPrint('Applying ${updates.length} storage updates...');
+      reportProgress('Updating cached data');
+      // The workers look for the assets meanwhile. Awaited below.
+      saved = storage.saveModCache(updates)..ignore();
+    }
   }
 
-  if (allStorageUpdates.isNotEmpty) {
-    debugPrint('Applying ${allStorageUpdates.length} storage updates...');
-    reportProgress('Updating cached data');
-
-    await storage.saveModCache(allStorageUpdates);
-
-    debugPrint('Bulk storage operations completed ${DateTime.now()}');
-  }
+  reportProgress('Loading existing asset files');
+  bool ignoreAudio(InitialMod entry) =>
+      switch (audioPreferences[entry.entryKey]) {
+        AudioAssetVisibility.alwaysShow => false,
+        AudioAssetVisibility.alwaysHide => true,
+        _ => settings.ignoreAudioAssets,
+      };
+  final loaded = [
+    for (final entry in initialMods)
+      if (entry.sizeBytes > 0 && cachedUrls.containsKey(entry.entryKey)) entry,
+  ];
+  final assets = await findAssets(
+      [for (final entry in loaded) cachedUrls[entry.entryKey]!]);
+  await saved;
 
   final allInvalidUrlResults = storage.getAllModInvalidUrlResults();
   final mods = <Mod>[];
   final saves = <Mod>[];
   final savedObjects = <Mod>[];
 
-  for (final mod in allProcessedMods) {
-    final cachedInvalidResult = allInvalidUrlResults[mod.entryKey];
-    final cachedInvalidUrls = cachedInvalidResult != null &&
-            cachedInvalidResult.lastModifiedTimestamp ==
-                mod.lastModifiedTimestamp
-        ? cachedInvalidResult.invalidUrls
-        : null;
+  for (final (index, entry) in loaded.indexed) {
+    final summary = assets.of(index, ignoreAudio: ignoreAudio(entry));
+    final invalid = allInvalidUrlResults[entry.entryKey];
+    final mod = attachBackup(Mod.fromInitial(
+      entry,
+      assetLists: AssetLists.onDemand(
+        cachedUrls[entry.entryKey]!,
+        assets.files,
+        ignoreAudio: ignoreAudio(entry),
+        filledTypes: summary.filledTypes,
+      ),
+      assetCount: summary.count,
+      existingAssetCount: summary.existing,
+      missingAssetCount: summary.count - summary.existing,
+      hasAudioAssets: summary.hasAudio,
+      audioVisibility: audioPreferences[entry.entryKey] ??
+          AudioAssetVisibility.useGlobalSetting,
+      invalidUrls: invalid?.lastModifiedTimestamp == entry.lastModifiedTimestamp
+          ? invalid?.invalidUrls
+          : null,
+    ));
 
-    // Apply audio preference to mod
-    final modWithPreference = Mod(
-      modType: mod.modType,
-      jsonFilePath: mod.jsonFilePath,
-      jsonFileName: mod.jsonFileName,
-      parentFolderName: mod.parentFolderName,
-      saveName: mod.saveName,
-      createdAtTimestamp: mod.createdAtTimestamp,
-      lastModifiedTimestamp: mod.lastModifiedTimestamp,
-      dateTimeStamp: mod.dateTimeStamp,
-      imageFilePath: mod.imageFilePath,
-      backupStatus: mod.backupStatus,
-      backup: mod.backup,
-      assetLists: mod.assetLists,
-      assetCount: mod.assetCount,
-      existingAssetCount: mod.existingAssetCount,
-      hasAudioAssets: mod.hasAudioAssets,
-      audioVisibility: audioPreferences[mod.entryKey] ?? mod.audioVisibility,
-      invalidUrls: cachedInvalidUrls,
-    );
-
-    switch (modWithPreference.modType) {
+    switch (entry.modType) {
       case ModTypeEnum.mod:
-        mods.add(attachBackup(modWithPreference));
-        break;
+        mods.add(mod);
       case ModTypeEnum.save:
-        saves.add(attachBackup(modWithPreference));
-        break;
+        saves.add(mod);
       case ModTypeEnum.savedObject:
-        if (showSavedObjects) {
-          savedObjects.add(attachBackup(modWithPreference));
-        }
-        break;
+        savedObjects.add(mod);
     }
   }
 
@@ -247,7 +182,7 @@ Future<ModsState> loadLibrary({
       warnings.isEmpty &&
       await Directory(workshopDir).exists()) {
     await storage
-        .pruneOrphanedModData(allProcessedMods.map((m) => m.entryKey).toSet());
+        .pruneOrphanedModData(loaded.map((entry) => entry.entryKey).toSet());
   }
   return ModsState(
       mods: mods,
@@ -261,6 +196,7 @@ Future<ModsState> loadLibrary({
 
 Future<List<InitialMod>> _getInitialMods(
   List<(ModTypeEnum type, List<String>)> allPaths,
+  Set<String> withPreview,
 ) async {
   List<InitialMod> allMods = [];
   int allPathsLength = 0;
@@ -273,7 +209,7 @@ Future<List<InitialMod>> _getInitialMods(
     return [];
   }
 
-  final numberOfIsolates = max(Platform.numberOfProcessors - 2, 2);
+  final numberOfIsolates = _workers;
   final chunkSize = (allPathsLength / numberOfIsolates).ceil();
   final totalChunks = (allPathsLength / chunkSize).ceil();
 
@@ -291,6 +227,10 @@ Future<List<InitialMod>> _getInitialMods(
       final isolateData = InitialModsIsolateData(
         jsonsPaths: chunk,
         modType: paths.$1,
+        withPreview: {
+          for (final path in chunk)
+            if (withPreview.contains(path)) path,
+        },
       );
 
       futures.add(
@@ -320,33 +260,8 @@ Future<List<InitialMod>> _getInitialMods(
   return allMods;
 }
 
-/// Distributes batches evenly across the specified number of isolates
-List<List<List<InitialMod>>> _distributeBatchesAcrossIsolates(
-  List<List<InitialMod>> batches,
-  int numberOfIsolates,
-) {
-  final List<List<List<InitialMod>>> batchesPerIsolate = [];
+final _workers = max(Platform.numberOfProcessors, 2);
 
-  // Initialize empty lists for each isolate
-  for (int i = 0; i < numberOfIsolates; i++) {
-    batchesPerIsolate.add(<List<InitialMod>>[]);
-  }
-
-  final baseBatchesPerIsolate = batches.length ~/ numberOfIsolates;
-  final remainder = batches.length % numberOfIsolates;
-
-  int batchIndex = 0;
-  for (int isolateIndex = 0; isolateIndex < numberOfIsolates; isolateIndex++) {
-    final batchesForThisIsolate =
-        baseBatchesPerIsolate + (isolateIndex < remainder ? 1 : 0);
-
-    for (int j = 0; j < batchesForThisIsolate; j++) {
-      if (batchIndex < batches.length) {
-        batchesPerIsolate[isolateIndex].add(batches[batchIndex++]);
-      }
-    }
-  }
-
-  // Remove empty isolate work (shouldn't happen, but just in case)
-  return batchesPerIsolate.where((batches) => batches.isNotEmpty).toList();
-}
+// On its own, so that the closure carries nothing but [mods] along.
+Future<ExtractedUrls> _extractUrls(List<InitialMod> mods) =>
+    Isolate.run(() => extractUrlsInIsolate(mods));

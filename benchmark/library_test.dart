@@ -6,7 +6,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:tts_mod_vault/src/assets/asset_file_map.dart';
+import 'package:tts_mod_vault/src/assets/asset_folder_worker.dart';
+import 'package:tts_mod_vault/src/assets/asset_index.dart';
 import 'package:tts_mod_vault/src/assets/asset_index_state.dart';
+import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
 import 'package:tts_mod_vault/src/storage/storage.dart';
@@ -81,16 +85,8 @@ void main() {
               if (s?.startsWith("Applying ") ?? false) {
                 updates = int.parse(s!.split(" ")[1]);
               }
-              for (final key in [
-                'getting initial',
-                'creating adaptive',
-                'Starting ',
-                'All isolates',
-                'Bulk storage',
-              ]) {
-                if (s?.contains(key) ?? false) {
-                  marks[key] = watch.elapsedMicroseconds;
-                }
+              if (s?.contains('getting initial') ?? false) {
+                marks['scanned'] = watch.elapsedMicroseconds;
               }
             };
             final rss = ProcessInfo.currentRss;
@@ -99,10 +95,23 @@ void main() {
             final state = await loadLibrary(
               directories: dirs,
               settings: SettingsState.defaultState(),
-              existingAssets: ExistingAssetsListsState.empty(),
+              findAssets: (entries) async => AssetSummary(
+                ExistingAssetsListsState.empty(),
+                [
+                  for (final type in AssetTypeEnum.values)
+                    countAssets(type, AssetFileMap.empty(), entries),
+                ],
+              ),
               storage: storage,
               attachBackup: (m) => m,
-              reportProgress: (_) {},
+              reportProgress: (text) {
+                final mark = switch (text) {
+                  'Loading existing asset files' => 'read',
+                  _ when text.startsWith('Loading ') => 'looked up',
+                  _ => null,
+                };
+                if (mark != null) marks[mark] = watch.elapsedMicroseconds;
+              },
               initialWarnings: [],
             );
             watch.stop();

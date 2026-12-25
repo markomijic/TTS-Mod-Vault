@@ -7,6 +7,7 @@ import 'dart:isolate' show Isolate;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Notifier;
 import 'package:tts_mod_vault/src/assets/deletion/asset_deletion.dart';
 import 'package:tts_mod_vault/src/assets/asset.dart';
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
 import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart'
     show DeleteAssetsState, DeleteAssetsStatusEnum, ScanResult;
 import 'package:tts_mod_vault/src/library/mod.dart'
@@ -118,12 +119,12 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
         !mods.any((mod) => mod.jsonFilePath == selected.jsonFilePath)) {
       return null;
     }
-    final urls = ref.read(storageProvider).getModUrlsBulk(kinds.keys.toList());
+    final urls = ref.read(storageProvider).getCachedUrlsBulk(kinds.keys);
     if (kinds.keys.any((name) => urls[name] == null)) {
       return null;
     }
     final name = selected.entryKey;
-    return Isolate.run(() => planAssetDeletion(name, candidates, urls, kinds));
+    return _planInWorker(name, candidates, urls, kinds);
   }
 
   Future<List<String>> executeDelete({bool includeShared = false}) async {
@@ -184,7 +185,7 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
   Future<Map<ModTypeEnum, List<String>>> getModsSharingAsset(
       String assetUrl, String currentEntryKey) async {
     final allMods = ref.read(modsProvider.notifier).getAllMods();
-    final allModUrls = ref.read(storageProvider).getAllModUrls();
+    final allModUrls = ref.read(storageProvider).getAllCachedUrls();
 
     final modNameMap = {
       for (final mod in allMods)
@@ -197,7 +198,8 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     return await Isolate.run(() => getModsSharingAssetStatic(
           assetUrl: assetUrl,
           currentEntryKey: currentEntryKey,
-          allModUrls: allModUrls,
+          allModUrls:
+              allModUrls.map((key, cached) => MapEntry(key, cached.toMap())),
           modNameMap: modNameMap,
           modTypeMap: modTypeMap,
         ));
@@ -319,3 +321,18 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     }
   }
 }
+
+// On its own, so that the closure doesn't carry the selected entry along. That
+// can hold the files of the whole library.
+Future<ScanResult> _planInWorker(
+  String name,
+  List<Asset> candidates,
+  Map<String, CachedUrls?> urls,
+  Map<String, ModTypeEnum> kinds,
+) =>
+    Isolate.run(() => planAssetDeletion(
+          name,
+          candidates,
+          urls.map((key, cached) => MapEntry(key, cached?.toMap())),
+          kinds,
+        ));

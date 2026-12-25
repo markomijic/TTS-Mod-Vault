@@ -1,10 +1,14 @@
+import 'package:tts_mod_vault/src/assets/asset_file_map.dart'
+    show AssetFileMap;
+import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
+
 class ExistingAssetsListsState {
   // Maps: filename -> filepath for O(1) lookups
-  final Map<String, String> assetBundles;
-  final Map<String, String> audio;
-  final Map<String, String> images;
-  final Map<String, String> models;
-  final Map<String, String> pdf;
+  final AssetFileMap assetBundles;
+  final AssetFileMap audio;
+  final AssetFileMap images;
+  final AssetFileMap models;
+  final AssetFileMap pdf;
 
   ExistingAssetsListsState({
     required this.assetBundles,
@@ -14,26 +18,34 @@ class ExistingAssetsListsState {
     required this.pdf,
   });
 
-  ExistingAssetsListsState.empty()
-      : assetBundles = {},
-        audio = {},
-        images = {},
-        models = {},
-        pdf = {};
-
-  ExistingAssetsListsState copyWith({
-    Map<String, String>? assetBundles,
-    Map<String, String>? audio,
-    Map<String, String>? images,
-    Map<String, String>? models,
-    Map<String, String>? pdf,
-  }) {
+  factory ExistingAssetsListsState.empty() {
+    final none = AssetFileMap.empty();
     return ExistingAssetsListsState(
-      assetBundles: assetBundles ?? this.assetBundles,
-      audio: audio ?? this.audio,
-      images: images ?? this.images,
-      models: models ?? this.models,
-      pdf: pdf ?? this.pdf,
+      assetBundles: none,
+      audio: none,
+      images: none,
+      models: none,
+      pdf: none,
+    );
+  }
+
+  AssetFileMap ofType(AssetTypeEnum type) => switch (type) {
+        AssetTypeEnum.assetBundle => assetBundles,
+        AssetTypeEnum.audio => audio,
+        AssetTypeEnum.image => images,
+        AssetTypeEnum.model => models,
+        AssetTypeEnum.pdf => pdf,
+      };
+
+  ExistingAssetsListsState withType(AssetTypeEnum type, AssetFileMap files) {
+    AssetFileMap pick(AssetTypeEnum other) =>
+        other == type ? files : ofType(other);
+    return ExistingAssetsListsState(
+      assetBundles: pick(AssetTypeEnum.assetBundle),
+      audio: pick(AssetTypeEnum.audio),
+      images: pick(AssetTypeEnum.image),
+      models: pick(AssetTypeEnum.model),
+      pdf: pick(AssetTypeEnum.pdf),
     );
   }
 }

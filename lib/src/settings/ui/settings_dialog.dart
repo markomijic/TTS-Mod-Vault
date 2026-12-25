@@ -500,7 +500,7 @@ class SettingsFoldersColumn extends StatelessWidget {
               SectionHeader(title: "Backups Folder"),
               CustomTooltip(
                 message:
-                    'Backup Folder is required for Backup State feature to work after a restart or data refresh\nData will be refreshed if saving changes to a folder',
+                    'Backup Folder is required for Backup State feature to work after a restart or data refresh\nSubfolders are searched for backups, but linked folders are not\nData will be refreshed if saving changes to a folder',
                 child: Icon(Icons.info_outline),
               ),
             ],

@@ -25,7 +25,7 @@ failure with its stack. Recheck the full suite after the fix.
 | Scan, filtering or identity | [Library identity](../test/library/library_identity_test.dart) | Equal stems, changed length with unchanged time, partial load and retry |
 | Preferences or migration | [Audio storage](../test/storage/storage_audio_test.dart), [audio behavior](../test/library/mod_audio_test.dart), [settings](../test/settings/settings_test.dart) | Restart, exclusion, reset to global, failed writes, selection and immediate refresh |
 | Archive creation or import | [Writer](../test/backups/backup_writer_test.dart), [restore](../test/backups/restore_test.dart) | Verify before replacement, round trip all entry kinds, conflicts, failed writes |
-| Catalog or matching | [Backup catalog](../test/backups/backup_catalog_test.dart) | Forced names, ties, rescans, rename collisions, fallback and ambiguous destinations |
+| Catalog or matching | [Backup catalog](../test/backups/backup_catalog_test.dart) | Forced names, ties, rescans, linked folders and files, rename collisions, fallback and ambiguous destinations |
 | Download or multi-entry operation | [Cancellation](../test/downloads/download_cancellation_test.dart), [bulk results](../test/bulk_actions/bulk_results_test.dart) | First probe, busy state, partial results and skipped later steps |
 | Asset removal or Workshop replacement | [Deletion](../test/assets/delete_assets_test.dart), [Workshop](../test/workshop/workshop_test.dart) | Missing ownership, shared files, collisions and failed replacement |
 | Desktop UI and previews | [Pickers](../test/shared/desktop_picker_test.dart), [covers](../test/shared/grid_cover_test.dart), [PDF](../test/assets/pdf_thumbnail_test.dart) | Dismissal, decode sizing and corrupt input recovery |

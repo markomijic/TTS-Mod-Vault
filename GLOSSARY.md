@@ -34,7 +34,7 @@ _Avoid_ using “cache” alone when referring to downloaded Tabletop Simulator 
 
 **Backup** — A `.ttsmod` archive containing the entry definition and available files collected for it.
 
-**Backup catalog** — The **Backups** known to the Vault. A scan covers the configured backup folder and its subfolders. A newly created archive elsewhere can appear until the next scan.
+**Backup catalog** — The **Backups** known to the Vault. A scan covers the configured backup folder and its subfolders. It doesn't enter linked folders in there, but includes links to backup files. The backup folder itself can be a link. A newly created archive elsewhere can appear until the next scan.
 
 **Backup verification** — The integrity check of a newly written **Backup** before it replaces the destination. An archive can pass verification even if missing or ambiguous **Asset references** were skipped.
 

@@ -1,4 +1,11 @@
-import 'dart:io' show Directory, File, Platform;
+import 'dart:io'
+    show
+        Directory,
+        File,
+        FileSystemEntity,
+        FileSystemException,
+        Link,
+        Platform;
 import 'dart:isolate' show Isolate;
 import 'dart:math' show max, min;
 
@@ -40,12 +47,7 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
       return;
     }
 
-    final files = await directory
-        .list(recursive: true)
-        .where((entity) => entity is File)
-        .cast<File>()
-        .where((file) => path.extension(file.path).toLowerCase() == '.ttsmod')
-        .toList();
+    final files = await _findBackups(directory);
 
     if (files.isEmpty) {
       debugPrint(
@@ -290,6 +292,47 @@ Future<List<int>> _countAssetsForFiles(List<String> filePaths) async {
     }
   }
   return counts;
+}
+
+/// Searches [folder] and its subfolders, but not folders that are linked from
+/// there. A link can lead to all applications or a whole drive, which takes
+/// long to search at every start. A link to a backup file counts as one, and
+/// [folder] can be a link itself.
+Future<List<File>> _findBackups(Directory folder) async {
+  final files = <File>[];
+  final folders = [folder];
+  while (folders.isNotEmpty) {
+    final entities =
+        folders.removeLast().list(recursive: true, followLinks: false);
+    await for (final entity in entities) {
+      if (entity is Link && await _isWindowsFolder(entity)) {
+        folders.add(Directory(entity.path));
+      } else if (entity is! Directory &&
+          path.extension(entity.path).toLowerCase() == '.ttsmod' &&
+          (entity is File || await FileSystemEntity.isFile(entity.path))) {
+        files.add(File(entity.path));
+      }
+    }
+  }
+  return files;
+}
+
+/// On Windows, Dart also lists some normal folders as links, such as the main
+/// folder of OneDrive. Only those fail with this error, so that nothing else is
+/// entered. There, `.` and `..` can be listed too, which would never end.
+Future<bool> _isWindowsFolder(Link link) async {
+  const notALink = 4390; // ERROR_NOT_A_REPARSE_POINT
+  if (!Platform.isWindows ||
+      const {'.', '..'}.contains(path.basename(link.path)) ||
+      !await FileSystemEntity.isDirectory(link.path)) {
+    return false;
+  }
+  try {
+    await link.target();
+    return false;
+  } on FileSystemException catch (error) {
+    return error.osError?.errorCode == notALink;
+  }
 }
 
 class _FileMeta {

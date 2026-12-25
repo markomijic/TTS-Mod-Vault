@@ -32,7 +32,7 @@ dependencies:
   bson: ^5.0.8
   fixnum: ^1.1.1
   ffi: ^2.2.0
-  pdfrx_engine: ^0.10.7
+  pdfrx_engine: ^0.11.0
 
 dev_dependencies:
   flutter_test:

@@ -102,6 +102,7 @@ class SelectedModActionButtons extends HookConsumerWidget {
                   mod: selectedMod,
                   onConfirm: (
                     backupFolder,
+                    replaceExisting,
                     downloadFirst,
                     postBackupDeletion,
                     setAsDefault,
@@ -141,7 +142,8 @@ class SelectedModActionButtons extends HookConsumerWidget {
                     // 2. Create backup
                     final backup = await backupRef.createBackup(
                       currentMod,
-                      backupFolder,
+                      backupDirectory: backupFolder,
+                      replaceExisting: replaceExisting,
                     );
                     if (backup.created) {
                       currentMod = await modsRef.updateModBackup(currentMod);
@@ -176,7 +178,6 @@ class SelectedModActionButtons extends HookConsumerWidget {
                     // after the backup is done so the reload doesn't disrupt it.
                     if (backup.created &&
                         setAsDefault &&
-                        backupFolder != null &&
                         backupFolder.isNotEmpty) {
                       await directoriesRef.setAsDefaultBackupDirAndReload(
                         backupFolder,

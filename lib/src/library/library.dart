@@ -17,7 +17,7 @@ import 'package:tts_mod_vault/src/assets/asset_lists.dart'
 import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
-    show ExistingBackupStatusEnum;
+    show ExistingBackupStatusEnum, isBackupOutOfDate;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
@@ -526,8 +526,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     ExistingBackupStatusEnum backupStatus = ExistingBackupStatusEnum.noBackup;
 
     if (backup != null) {
-      if (dateTimeStamp == null ||
-          backup.lastModifiedTimestamp > int.parse(dateTimeStamp)) {
+      if (!isBackupOutOfDate(backup.lastModifiedTimestamp, dateTimeStamp)) {
         if (backup.totalAssetCount != existingAssetCount) {
           backupStatus = ExistingBackupStatusEnum.assetCountMismatch;
         } else {

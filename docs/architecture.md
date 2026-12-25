@@ -142,7 +142,10 @@ then runs lookup and writing in separate isolates.
 3. Close the staged ZIP in its unique directory beside the target. Reset
    file progress for verification. Reopen it and check the directory, ordered
    names, sizes, STORE method and each payload's CRC against the ZIP record.
-   Rename over the target only after every check passes.
+   Rename over the target only after every check passes. Unless the caller
+   allows a replacement, fail if anything is at the target before writing or
+   right before the rename. "Replace if out of date" allows it only for the
+   version of the file that was judged.
    Staging cleanup is best effort. A failure before rename leaves the old
    backup in place. A later failure does not roll back the rename.
 4. Check for a nonempty regular file, update the catalog with the asset count
@@ -156,7 +159,15 @@ the outcome. A created backup restricts deletion to archived paths. A failed
 or cancelled backup permits none. A [bulk action](../lib/src/bulk_actions/bulk_actions.dart)
 that deliberately skips an existing backup can still apply the chosen deletion
 policy without that path restriction. It does not reverify the existing archive.
+That needs the backup the entry was matched with before the action started, with
+an unchanged size and modification time. After keeping any other file, delete nothing.
 Preserve this distinction in [deletion tests](../test/assets/delete_assets_test.dart).
+
+The catalog can lack a backup, such as one in a linked folder, or be older than
+the files. So a bulk action [applies the chosen option](../lib/src/backups/creation/backup_target.dart)
+to what is on disk, both to the matched backup and to any file at the target. "Replace if out
+of date" keeps a file whose age can't be compared. The [single backup dialog](../lib/src/backups/ui/dialogs/single_mod_backup_dialog.dart)
+asks before it replaces anything but the matched backup.
 
 [Filename rules](../lib/src/backups/backup_filename.dart) distinguish Workshop
 items, saves and saved objects. For example, a nonnumeric Workshop stem `piece`

@@ -4,10 +4,12 @@ import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/backups/backup_filename.dart'
+    show getBackupFilenameByMod;
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupOutcome, BackupStatusEnum;
-import 'package:tts_mod_vault/src/backups/backup_status.dart'
-    show ExistingBackupStatusEnum;
+import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
+    show BulkBackupPlan, KeepBackup, WriteBackup, planBulkBackup;
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
@@ -38,7 +40,7 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
     show libraryUrlsProvider, modsProvider, selectedModTypeProvider;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
-    show directoriesProvider;
+    show directoriesProvider, settingsProvider;
 
 class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   final Ref ref;
@@ -163,37 +165,19 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       // Yield to UI thread on every iteration to keep app responsive
       await Future.delayed(Duration.zero);
 
-      String modBackupFolder = selectedBackupFolder;
-      bool performBackup = true;
-
-      if (currentMod.backupStatus != ExistingBackupStatusEnum.noBackup) {
-        switch (backupBehavior) {
-          case BulkBackupBehaviorEnum.skip:
-            performBackup = false;
-            break;
-
-          case BulkBackupBehaviorEnum.replace:
-            if (currentMod.backup != null) {
-              modBackupFolder = p.dirname(currentMod.backup!.filepath);
-            }
-            break;
-
-          case BulkBackupBehaviorEnum.replaceIfOutOfDate:
-            if (currentMod.backupStatus != ExistingBackupStatusEnum.outOfDate) {
-              performBackup = false;
-              break;
-            }
-            if (currentMod.backup != null) {
-              modBackupFolder = p.dirname(currentMod.backup!.filepath);
-            }
-            break;
-        }
-      }
+      final plan = await _planBackup(
+        mods[i],
+        backupBehavior,
+        selectedBackupFolder,
+      );
 
       // Nothing to do for this mod if we're neither backing up nor deleting.
-      if (!performBackup && postBackupDeletion == PostBackupDeletionEnum.none) {
+      // Local files stay if the backup that was kept isn't the known one.
+      if (plan is KeepBackup &&
+          (!plan.isKnown || postBackupDeletion == PostBackupDeletionEnum.none)) {
         continue;
       }
+      final performBackup = plan is WriteBackup;
 
       debugPrint(
         performBackup
@@ -210,10 +194,12 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
       modsNotifier.setSelectedMod(currentMod);
       var backup = const BackupOutcome.skipped();
-      if (performBackup) {
+      if (plan is WriteBackup) {
         backup = await backupNotifier.createBackup(
           currentMod,
-          modBackupFolder,
+          backupDirectory: plan.folder,
+          replaceExisting: plan.replaceExisting,
+          replaceOnly: plan.replaceOnly,
         );
         if (!backup.created) {
           failed++;
@@ -281,6 +267,29 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     }
   }
 
+  Future<BulkBackupPlan> _planBackup(
+    Mod mod,
+    BulkBackupBehaviorEnum behavior,
+    String selectedFolder,
+  ) async {
+    final plan = await planBulkBackup(
+      mod,
+      behavior: behavior,
+      selectedFolder: selectedFolder,
+      filename: getBackupFilenameByMod(
+        mod,
+        ref.read(settingsProvider).forceBackupJsonFilename,
+      ),
+    );
+    if (plan is KeepBackup && !plan.isKnown) {
+      ref.read(logProvider.notifier).addWarning(
+            '${mod.saveName}: Kept the backup found at ${plan.path}. '
+            'No backup was made and no local files were deleted.',
+          );
+    }
+    return plan;
+  }
+
   // MARK: DL & Backup
   Future<List<DownloadValidationResult>> downloadAndBackupAllMods(
     List<Mod> mods,
@@ -340,38 +349,21 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       validationResults.add(downloaded.validation!);
       currentMod = downloaded.mod!;
 
-      String modBackupFolder = selectedBackupFolder;
-      bool performBackup = true;
-
-      if (currentMod.backupStatus != ExistingBackupStatusEnum.noBackup) {
-        switch (backupBehavior) {
-          case BulkBackupBehaviorEnum.skip:
-            performBackup = false;
-            break;
-
-          case BulkBackupBehaviorEnum.replace:
-            if (currentMod.backup != null) {
-              modBackupFolder = p.dirname(currentMod.backup!.filepath);
-            }
-            break;
-
-          case BulkBackupBehaviorEnum.replaceIfOutOfDate:
-            if (currentMod.backupStatus != ExistingBackupStatusEnum.outOfDate) {
-              performBackup = false;
-              break;
-            }
-            if (currentMod.backup != null) {
-              modBackupFolder = p.dirname(currentMod.backup!.filepath);
-            }
-            break;
-        }
-      }
+      final plan = await _planBackup(
+        mods[i],
+        backupBehavior,
+        selectedBackupFolder,
+      );
+      // Local files stay if the backup that was kept isn't the known one.
+      if (plan is KeepBackup && !plan.isKnown) continue;
 
       var backup = const BackupOutcome.skipped();
-      if (performBackup) {
+      if (plan is WriteBackup) {
         backup = await backupNotifier.createBackup(
           currentMod,
-          modBackupFolder,
+          backupDirectory: plan.folder,
+          replaceExisting: plan.replaceExisting,
+          replaceOnly: plan.replaceOnly,
         );
         if (!backup.created) continue;
         currentMod = await modsNotifier.updateModBackup(currentMod);

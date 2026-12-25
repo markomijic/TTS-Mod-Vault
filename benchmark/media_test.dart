@@ -114,6 +114,7 @@ void main() {
           BackupIsolateData(
             filePaths: files.map((f) => f.path).toList(),
             targetBackupFilePath: archive.path,
+            replaceExisting: true,
             modsParentPath: root.path,
             savesParentPath: root.path,
             savesPath: saves.path,

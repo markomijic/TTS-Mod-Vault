@@ -1,3 +1,4 @@
+import 'dart:io' show FileSystemEntity, FileSystemEntityType;
 import 'dart:ui' show ImageFilter;
 
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
@@ -8,6 +9,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/backups/backup_filename.dart'
+    show getBackupFilenameByMod;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
@@ -21,7 +24,8 @@ enum BackupLocationChoice { replace, selectNew }
 class SingleModBackupDialog extends HookConsumerWidget {
   final Mod mod;
   final Function(
-    String? backupFolder,
+    String backupFolder,
+    bool replaceExisting,
     bool downloadMissingFirst,
     PostBackupDeletionEnum postBackupDeletion,
     bool setAsDefaultBackupFolder,
@@ -60,6 +64,37 @@ class SingleModBackupDialog extends HookConsumerWidget {
         ? existingBackupFolder
         : selectedFolder.value;
 
+    Future<void> confirm(String folder) async {
+      final target = p.join(
+        folder,
+        getBackupFilenameByMod(
+          mod,
+          ref.read(settingsProvider).forceBackupJsonFilename,
+        ),
+      );
+      // The backup that "Replace existing" stands for needs no question. Any
+      // other file does, also if the library shows no backup.
+      final known = mod.backup?.filepath;
+      var replace = hasExistingBackup &&
+          locationChoice.value == BackupLocationChoice.replace &&
+          known != null &&
+          p.equals(known, target);
+      if (!replace &&
+          FileSystemEntity.typeSync(target, followLinks: false) !=
+              FileSystemEntityType.notFound) {
+        replace = await _confirmReplacing(context, target);
+        if (!replace || !context.mounted) return;
+      }
+      onConfirm(
+        folder,
+        replace,
+        downloadMissingFirst.value,
+        selectedPostBackupDeletion.value,
+        setAsDefault.value,
+      );
+      Navigator.pop(context);
+    }
+
     final showWarning = showBackupState && backupsDir.isEmpty;
     final setBackupFolderMessage =
         "Set a backup folder in Settings to show backup state after a restart or data refresh\nOr disable Backup State feature in Settings to hide this warning";
@@ -93,15 +128,7 @@ class SingleModBackupDialog extends HookConsumerWidget {
               ElevatedButton(
                 onPressed: effectiveFolder == null || effectiveFolder.isEmpty
                     ? null
-                    : () {
-                        onConfirm.call(
-                          effectiveFolder,
-                          downloadMissingFirst.value,
-                          selectedPostBackupDeletion.value,
-                          setAsDefault.value,
-                        );
-                        Navigator.pop(context);
-                      },
+                    : () => confirm(effectiveFolder),
                 child: const Text('Confirm'),
               ),
             ],
@@ -296,4 +323,25 @@ class SingleModBackupDialog extends HookConsumerWidget {
       ),
     );
   }
+}
+
+Future<bool> _confirmReplacing(BuildContext context, String target) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text('Backup already exists'),
+      content: Text(
+          'Replace this file? It can hold assets that are no longer on this '
+          'computer.\n\n$target'),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Keep it')),
+        FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Replace')),
+      ],
+    ),
+  );
+  return confirmed == true;
 }

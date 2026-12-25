@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
+    show isPathTaken;
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupIsolateData, BackupProgressMessage, BackupStatusEnum;
 
@@ -120,6 +122,20 @@ void _verify(File archive, List<_Job> plan, void Function(int) onProgress) {
 Future<void> writeBackup(BackupIsolateData data) async {
   final plan = [for (final path in data.filePaths) _planEntry(data, path)];
   final target = File(data.targetBackupFilePath);
+  Future<void> checkTarget() async {
+    if (!await isPathTaken(target.path)) return;
+    if (!data.replaceExisting) {
+      throw FileSystemException('A file already exists', target.path);
+    }
+    final expected = data.replaceOnly;
+    if (expected == null) return;
+    final now = await target.stat();
+    if (now.modified != expected.modified || now.size != expected.size) {
+      throw FileSystemException('The existing backup changed', target.path);
+    }
+  }
+
+  await checkTarget();
   await target.parent.create(recursive: true);
   final staging = await target.parent.createTemp('.ttsmod-');
   final temp = File(p.join(staging.path, 'backup.partial'));
@@ -149,6 +165,8 @@ Future<void> writeBackup(BackupIsolateData data) async {
 
     reportVerified(0);
     _verify(temp, plan, reportVerified);
+    // It can have appeared or changed while the backup was written.
+    await checkTarget();
     await temp.rename(target.path);
   } finally {
     try {

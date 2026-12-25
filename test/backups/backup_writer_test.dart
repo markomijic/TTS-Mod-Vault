@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/backups/backup_state.dart';
+import 'package:tts_mod_vault/src/backups/creation/backup_target.dart';
 import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart';
 
 // Intercept the phase boundary synchronously to damage only the closed staging
@@ -35,10 +36,14 @@ void main() {
   Future<void> write({
     List<String>? paths,
     void Function(BackupProgressMessage)? progress,
+    bool replaceExisting = true,
+    FileVersion? replaceOnly,
   }) => writeBackup(
     BackupIsolateData(
       filePaths: paths ?? [source.path],
       targetBackupFilePath: target.path,
+      replaceExisting: replaceExisting,
+      replaceOnly: replaceOnly,
       modsParentPath: root.path,
       savesParentPath: root.path,
       savesPath: p.join(root.path, 'Saves'),
@@ -78,6 +83,55 @@ void main() {
       expect(entries.last.content, isEmpty);
     },
   );
+
+  for (final when in ['before', 'during']) {
+    test('keeps a file that appears $when writing unless told to replace it',
+        () async {
+      if (when == 'before') target.writeAsStringSync('other');
+      await expectLater(
+        write(
+          replaceExisting: false,
+          progress: (_) {
+            expect(when, 'during');
+            target.writeAsStringSync('other');
+          },
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(target.readAsStringSync(), 'other');
+      expect(root.listSync(), hasLength(2));
+      await write();
+      expect(
+        ZipDecoder().decodeBytes(target.readAsBytesSync()).single.name,
+        'Mods/card.bin',
+      );
+    });
+  }
+
+  test('replaces only the version of the file that was judged', () async {
+    target.writeAsStringSync('old');
+    final judged = target.statSync();
+    final version = (modified: judged.modified, size: judged.size);
+    await expectLater(
+      write(
+        replaceOnly: version,
+        progress: (_) => target.writeAsStringSync('current'),
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(target.readAsStringSync(), 'current');
+    target
+      ..writeAsStringSync('old')
+      ..setLastModifiedSync(version.modified);
+    await write(replaceOnly: (
+      modified: target.statSync().modified,
+      size: version.size,
+    ));
+    expect(
+      ZipDecoder().decodeBytes(target.readAsBytesSync()).single.name,
+      'Mods/card.bin',
+    );
+  });
 
   for (final fault in ['payload', 'truncated directory', 'wrong name']) {
     test('rejects $fault damage and retains the previous backup', () async {

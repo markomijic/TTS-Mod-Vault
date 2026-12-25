@@ -3,6 +3,8 @@ import 'dart:isolate' show SendPort;
 import 'package:tts_mod_vault/src/assets/asset.dart' show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
+import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
+    show FileVersion;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 
 enum BackupResult { created, skipped, cancelled, failed }
@@ -73,6 +75,8 @@ class BackupProgressMessage {
 class BackupIsolateData {
   final List<String> filePaths;
   final String targetBackupFilePath;
+  final bool replaceExisting;
+  final FileVersion? replaceOnly;
   final String modsParentPath;
   final String savesParentPath;
   final String savesPath;
@@ -81,6 +85,8 @@ class BackupIsolateData {
   BackupIsolateData({
     required this.filePaths,
     required this.targetBackupFilePath,
+    required this.replaceExisting,
+    this.replaceOnly,
     required this.modsParentPath,
     required this.savesParentPath,
     required this.savesPath,

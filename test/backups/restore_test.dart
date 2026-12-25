@@ -79,6 +79,7 @@ void main() {
       await writeBackup(BackupIsolateData(
         filePaths: [image.path, json.path],
         targetBackupFilePath: archive.path,
+        replaceExisting: false,
         modsParentPath: root.path,
         savesParentPath: root.path,
         savesPath: saves.path,

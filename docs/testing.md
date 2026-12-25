@@ -27,6 +27,7 @@ failure with its stack. Recheck the full suite after the fix.
 | Archive creation or import | [Writer](../test/backups/backup_writer_test.dart), [restore](../test/backups/restore_test.dart) | Verify before replacement, round trip all entry kinds, conflicts, failed writes |
 | Catalog or matching | [Backup catalog](../test/backups/backup_catalog_test.dart) | Forced names, ties, rescans, linked folders and files, rename collisions, fallback and ambiguous destinations |
 | Download or multi-entry operation | [Cancellation](../test/downloads/download_cancellation_test.dart), [bulk results](../test/bulk_actions/bulk_results_test.dart) | First probe, busy state, partial results and skipped later steps |
+| Existing backups in bulk or single backups | [Bulk backup](../test/bulk_actions/bulk_backup_test.dart), [single backup dialog](../test/backups/single_backup_dialog_test.dart) | Files the catalog lacks, changed or removed files, equal names, each option with cleanup |
 | Asset removal or Workshop replacement | [Deletion](../test/assets/delete_assets_test.dart), [Workshop](../test/workshop/workshop_test.dart) | Missing ownership, shared files, collisions and failed replacement |
 | Desktop UI and previews | [Pickers](../test/shared/desktop_picker_test.dart), [covers](../test/shared/grid_cover_test.dart), [PDF](../test/assets/pdf_thumbnail_test.dart) | Dismissal, decode sizing, corrupt input recovery and failed PDF setup |
 

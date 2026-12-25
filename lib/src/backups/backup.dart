@@ -15,6 +15,8 @@ import 'package:tts_mod_vault/src/backups/backup_state.dart'
         BackupState,
         BackupStatusEnum,
         FilepathsIsolateData;
+import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
+    show FileVersion;
 import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart'
     show writeBackup;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
@@ -44,7 +46,14 @@ class BackupNotifier extends StateNotifier<BackupState> {
   }
 
   /// Metadata-only archives succeed with an empty set of asset paths.
-  Future<BackupOutcome> createBackup(Mod mod, [String? backupDirectory]) async {
+  /// Fails without [replaceExisting] if there's already a file to be replaced,
+  /// and with [replaceOnly] if that file has another version.
+  Future<BackupOutcome> createBackup(
+    Mod mod, {
+    String? backupDirectory,
+    required bool replaceExisting,
+    FileVersion? replaceOnly,
+  }) async {
     final hasFolder = backupDirectory != null && backupDirectory.isNotEmpty;
     state = BackupState(
       status: hasFolder
@@ -88,6 +97,8 @@ class BackupNotifier extends StateNotifier<BackupState> {
         await _runWriter(BackupIsolateData(
           filePaths: sources.files,
           targetBackupFilePath: target.path,
+          replaceExisting: replaceExisting,
+          replaceOnly: replaceOnly,
           modsParentPath: Directory(directories.modsDir).parent.path,
           savesParentPath: Directory(directories.savesDir).parent.path,
           savesPath: directories.savesDir,

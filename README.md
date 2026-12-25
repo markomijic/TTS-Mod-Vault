@@ -33,7 +33,7 @@ TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://
 - Download, backup, update mods, delete assets, update URLs
 - **Multi-select** – Select multiple mods for bulk actions
 
-If you enable asset deletion after a bulk backup, the deletion policy also applies to entries skipped because a backup already exists. The Vault does not recheck those older archives before deleting files. Leave deletion off to keep local assets.
+If you enable asset deletion after a bulk backup, the deletion policy also applies to entries skipped because a backup already exists. The Vault does not recheck those older archives before deleting files. If it keeps a backup that it found only when about to write, or one that changed since the last refresh, it also keeps your local files. Leave deletion off to keep local assets.
 
 ### URL Management
 

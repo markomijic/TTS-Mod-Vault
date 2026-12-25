@@ -30,8 +30,9 @@ Check the title and bundled version separately.
 
 - Flutter with macOS desktop enabled (`flutter doctor` clean for macOS)
 - Xcode and command line tools. The [Xcode project](../../macos/Runner.xcodeproj/project.pbxproj)
-  references Flutter's generated Swift package and sets a 10.15 deployment
-  target. This setting alone does not establish runtime compatibility.
+  references Flutter's generated Swift package and sets a 12.0 deployment
+  target, the lowest that Flutter 3.50 builds for. This setting alone does not
+  establish runtime compatibility.
 - `hdiutil`, `codesign`, `zip` — all built into macOS, nothing to install
 - The script uses `fvm flutter` if [FVM](https://fvm.app/) is installed (this
   repo pins a Flutter version via `.fvmrc`), otherwise plain `flutter`.

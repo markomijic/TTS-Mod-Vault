@@ -81,6 +81,8 @@ Download the Linux package from [GitHub Releases](https://github.com/markomijic/
 
 ### macOS (Apple Silicon)
 
+Requires macOS 12 or newer.
+
 Download the macOS ZIP from [GitHub Releases](https://github.com/markomijic/TTS-Mod-Vault/releases), extract it, open the enclosed `.dmg`, and drag TTS Mod Vault to your Applications folder.
 
 #### "Apple could not verify… free of malware" / the app won't open

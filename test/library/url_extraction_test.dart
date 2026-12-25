@@ -66,7 +66,7 @@ void main() {
         result.skippedPaths.keys,
         unorderedEquals([files[0].path, files[1].path]),
       );
-      expect(result.updates.map((u) => u.urls.toMap().length), [1, 0]);
+      expect(result.urls.values.map((urls) => urls.toMap().length), [1, 0]);
     },
   );
 

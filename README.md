@@ -61,7 +61,7 @@ If you enable asset deletion after a bulk backup, the deletion policy also appli
 ### Cache & Cleanup
 
 - Remove unused cached files that aren't part of your installed mods, saves, or saved objects
-- **Mod and Backup information caching** – Faster loading times with cached mod and backup data
+- **Backup information caching** – Faster loading times with cached backup data
 
 ### Settings & Configuration
 

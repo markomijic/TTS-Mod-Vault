@@ -55,7 +55,7 @@ void main() {
         .create();
   });
 
-  Future<AssetSummary> summarize(List<CachedUrls> entries) async {
+  Future<AssetSummary> summarize(List<EntryUrls> entries) async {
     final results = await Future.wait([
       for (final type in AssetTypeEnum.values)
         AssetFolderWorker(type, folder(type)).find(entries),
@@ -75,7 +75,7 @@ void main() {
   List<Object?> show(Asset a) => [a.url, a.fileExists, a.type, a.filePath];
 
   test('counts and lists agree with those of a single entry', () async {
-    final entries = [CachedUrls.of('1', _urls), CachedUrls.of('2', {})];
+    final entries = [EntryUrls.of('1', _urls), EntryUrls.of('2', {})];
     final summary = await summarize(entries);
     final files = summary.files;
 
@@ -181,7 +181,7 @@ void main() {
   }, skip: !Platform.isLinux);
 
   test('a backup finds the files without a copy of the whole index', () async {
-    final entry = CachedUrls.of('1', _urls);
+    final entry = EntryUrls.of('1', _urls);
     final summary = await summarize([entry]);
     final port = ReceivePort();
     addTearDown(port.close);

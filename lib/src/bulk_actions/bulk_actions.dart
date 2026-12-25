@@ -27,8 +27,7 @@ import 'package:tts_mod_vault/src/downloads/validation/download_validation_resul
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
     show
         updateUrlPrefixesFilesIsolate,
-        UpdateUrlPrefixesParams,
-        extractUrlsFromJsonString;
+        UpdateUrlPrefixesParams;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show deleteAssetsProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
@@ -36,12 +35,10 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider, selectedModTypeProvider;
+    show libraryUrlsProvider, modsProvider, selectedModTypeProvider;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
-import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show storageProvider;
 
 class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   final Ref ref;
@@ -580,54 +577,49 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       totalModNumber: mods.length,
     );
 
-    Map<String, Map<String, String>> allModUrlsData = {};
+    try {
+      for (int i = 0; i < mods.length; i++) {
+        final mod = mods[i];
 
-    for (int i = 0; i < mods.length; i++) {
-      final mod = mods[i];
+        if (state.cancelledBulkAction) {
+          break;
+        }
 
-      if (state.cancelledBulkAction) {
-        break;
+        // Yield to UI thread on every iteration to keep app responsive
+        await Future.delayed(Duration.zero);
+
+        debugPrint('Updating URLs: ${mod.saveName}');
+
+        state = state.copyWith(
+          currentModNumber: i + 1,
+          statusMessage:
+              'Updating URLs for "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
+        );
+
+        final assets = Map.fromEntries(
+          mod.getAllAssets().map((a) => MapEntry(a.url, a.filePath)),
+        );
+        final modJsonFilePath = mod.jsonFilePath;
+
+        // Unknown until the next load, so that cleanup doesn't take the files
+        // for unused.
+        ref.read(libraryUrlsProvider).remove(mod.entryKey);
+        await compute(
+          updateUrlPrefixesFilesIsolate,
+          UpdateUrlPrefixesParams(
+            modJsonFilePath,
+            oldPrefixes,
+            newPrefix,
+            renameFile,
+            assets,
+          ),
+        );
       }
-
-      // Yield to UI thread on every iteration to keep app responsive
-      await Future.delayed(Duration.zero);
-
-      debugPrint('Updating URLs: ${mod.saveName}');
-
-      state = state.copyWith(
-        currentModNumber: i + 1,
-        statusMessage:
-            'Updating URLs for "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
-      );
-
-      final assets = Map.fromEntries(
-        mod.getAllAssets().map((a) => MapEntry(a.url, a.filePath)),
-      );
-      final modJsonFilePath = mod.jsonFilePath;
-
-      final result = await compute(
-        updateUrlPrefixesFilesIsolate,
-        UpdateUrlPrefixesParams(
-          modJsonFilePath,
-          oldPrefixes,
-          newPrefix,
-          renameFile,
-          assets,
-        ),
-      );
-
-      if (result.updated) {
-        final jsonURLs = extractUrlsFromJsonString(result.jsonString);
-        allModUrlsData[mod.entryKey] = jsonURLs;
-      }
+    } finally {
+      _resetState();
+      // Reads the changed definitions again.
+      await ref.read(modsProvider.notifier).loadModsData();
     }
-
-    if (allModUrlsData.isNotEmpty) {
-      await ref.read(storageProvider).saveAllModUrlsData(allModUrlsData);
-    }
-
-    _resetState();
-    await ref.read(modsProvider.notifier).loadModsData();
   }
 
   // MARK: Update mods

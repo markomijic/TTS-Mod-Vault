@@ -7,7 +7,7 @@ import 'dart:isolate' show Isolate;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Notifier;
 import 'package:tts_mod_vault/src/assets/deletion/asset_deletion.dart';
 import 'package:tts_mod_vault/src/assets/asset.dart';
-import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart'
     show DeleteAssetsState, DeleteAssetsStatusEnum, ScanResult;
 import 'package:tts_mod_vault/src/library/mod.dart'
@@ -15,12 +15,10 @@ import 'package:tts_mod_vault/src/library/mod.dart'
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider;
+    show libraryUrlsProvider, modsProvider;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
-import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show storageProvider;
 import 'package:tts_mod_vault/src/assets/asset_name.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
@@ -119,7 +117,11 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
         !mods.any((mod) => mod.jsonFilePath == selected.jsonFilePath)) {
       return null;
     }
-    final urls = ref.read(storageProvider).getCachedUrlsBulk(kinds.keys);
+    final urls = {
+      for (final MapEntry(:key, value: urls)
+          in ref.read(libraryUrlsProvider).all.entries)
+        if (kinds.containsKey(key)) key: urls,
+    };
     if (kinds.keys.any((name) => urls[name] == null)) {
       return null;
     }
@@ -180,12 +182,25 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     return deleted;
   }
 
+  /// Whether [getModsSharingAsset] knows the assets of the whole library. If
+  /// not, a file that no entry shares may still be in use.
+  bool get canCheckSharing {
+    if (ref.read(modsProvider).asData?.value.scanIncomplete != false) {
+      return false;
+    }
+    final urls = ref.read(libraryUrlsProvider);
+    return ref
+        .read(modsProvider.notifier)
+        .getAllMods()
+        .every((mod) => urls[mod.entryKey] != null);
+  }
+
   /// Returns a map of mod type to list of display names that share this asset.
   /// The currentEntryKey is excluded from the result.
   Future<Map<ModTypeEnum, List<String>>> getModsSharingAsset(
       String assetUrl, String currentEntryKey) async {
     final allMods = ref.read(modsProvider.notifier).getAllMods();
-    final allModUrls = ref.read(storageProvider).getAllCachedUrls();
+    final allModUrls = ref.read(libraryUrlsProvider).all;
 
     final modNameMap = {
       for (final mod in allMods)
@@ -199,7 +214,7 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
           assetUrl: assetUrl,
           currentEntryKey: currentEntryKey,
           allModUrls:
-              allModUrls.map((key, cached) => MapEntry(key, cached.toMap())),
+              allModUrls.map((key, urls) => MapEntry(key, urls.toMap())),
           modNameMap: modNameMap,
           modTypeMap: modTypeMap,
         ));
@@ -327,12 +342,12 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
 Future<ScanResult> _planInWorker(
   String name,
   List<Asset> candidates,
-  Map<String, CachedUrls?> urls,
+  Map<String, EntryUrls> urls,
   Map<String, ModTypeEnum> kinds,
 ) =>
     Isolate.run(() => planAssetDeletion(
           name,
           candidates,
-          urls.map((key, cached) => MapEntry(key, cached?.toMap())),
+          urls.map((key, urls) => MapEntry(key, urls.toMap())),
           kinds,
         ));

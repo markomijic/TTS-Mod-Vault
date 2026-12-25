@@ -20,7 +20,8 @@ for n in [100, 1000, 5000, 10000]:
             if size != n or mode != m:
                 continue
             trials.add(t)
-            assert u == {"cold": n, "warm": 0, "one": 1}[mode]
+            # Newer runs read all definitions in every mode.
+            assert u in ({"cold": n, "warm": 0, "one": 1}[mode], n)
             # Runs before 25 December 2026 have the first set. Newer ones have no
             # separate preparation.
             a, h, d, w = [marks[k] for k in (

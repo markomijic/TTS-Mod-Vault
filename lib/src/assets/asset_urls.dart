@@ -3,8 +3,8 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 /// The asset URLs of one entry as text: `MeshURL"61"https://…URL"58"https://…`.
 /// The number is the length of the URL, so that readers can skip it.
 ///
-/// A library has over a million URLs. As one text for each entry they load
-/// from the cache quickly, and workers can read them without copying them.
+/// A large library has over a million URLs. As one text for each entry they need
+/// little memory, and workers can read them without copying them.
 String packAssetUrls(Map<String, String> urls) {
   final packed = StringBuffer();
   for (final MapEntry(key: url, value: name) in urls.entries) {
@@ -73,18 +73,11 @@ final _typeByKey = {
 /// The asset type for a JSON key such as `MeshURL`.
 AssetTypeEnum? assetTypeOfKey(String key) => _typeByKey[key];
 
-/// One cache entry: the revision of the file it came from, then its URLs.
-///
-/// Both are in one value, so that no URLs can be taken for those of another
-/// revision after an interrupted write. A revision contains no quote.
-extension type CachedUrls(String text) {
-  factory CachedUrls.of(String revision, Map<String, String> urls) =>
-      CachedUrls('$revision"${packAssetUrls(urls)}');
-
-  bool isFor(String revision) =>
-      text.startsWith(revision) &&
-      text.length > revision.length &&
-      text.codeUnitAt(revision.length) == 0x22;
+/// The revision of a definition, then its asset URLs. The revision is empty for
+/// URLs that didn't come from the file as it was scanned. It contains no quote.
+extension type EntryUrls(String text) {
+  factory EntryUrls.of(String revision, Map<String, String> urls) =>
+      EntryUrls('$revision"${packAssetUrls(urls)}');
 
   int get _start => text.indexOf('"') + 1;
 

@@ -8,6 +8,7 @@ import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
     show FilterAssetsEnum, SortAndFilterState, SortOptionEnum;
 import 'package:tts_mod_vault/src/library/library.dart' show ModsStateNotifier;
 import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
+import 'package:tts_mod_vault/src/library/library_urls.dart' show LibraryUrls;
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum, Mod;
 
 final multiModsProvider = StateProvider<Set<String>>((ref) => {});
@@ -54,6 +55,8 @@ final selectedModsListProvider = Provider<List<Mod>>((ref) {
   final modsByPath = {for (final mod in list) mod.jsonFilePath: mod};
   return paths.map((p) => modsByPath[p]).whereType<Mod>().toList();
 });
+
+final libraryUrlsProvider = Provider((ref) => LibraryUrls());
 
 final modsSearchQueryProvider = StateProvider<String>((ref) => '');
 

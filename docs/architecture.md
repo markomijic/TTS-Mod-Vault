@@ -38,7 +38,7 @@ flowchart TD
     Catalog --> Index[Scan local asset files]
     Index --> Loader[loadLibrary]
     JSON[Entry JSON files] --> Loader
-    Prefs[Preferences and cached URLs] --> Loader
+    Prefs[Preferences and URL checks] --> Loader
     Loader --> Snapshot[Library snapshot]
     Snapshot --> State[Library state and folder filters]
     State --> Views[Selection and filtered views]
@@ -48,21 +48,18 @@ flowchart TD
 ```
 
 The [loader](../lib/src/library/loading/library_loader.dart) discovers paths,
-reads headers, binds legacy audio choices and reuses fresh URL records.
+reads headers, binds legacy audio choices and reads the asset URLs of every
+definition. Nothing about them is kept between starts.
 On every refresh the header isolate reads up to 1 KiB first. A complete
 title (filename for Saved Objects) and terminated numeric EpochTime in
 the first ten lines let it stop there. Otherwise it feeds the prefix and
 the remainder of the same handle through the ten-line parser, preserving
-Date fallback and split UTF-8 characters. The URL revision still combines
-modification time, byte count and embedded timestamp. An edit preserving all three can still reuse
-cached URLs. Preview discovery and title extraction run even on a hit.
-Entries that aren't in the cache are split among workers by the byte size from
-the same file stat as the cache revision. The path isn't checked again. A cached entry changed after that
-snapshot can remain visible until the next refresh. On a cache miss the
-worker still reads the definition and reports missing or truncated files.
-Empty definitions make the scan incomplete so cache pruning stays disabled.
+Date fallback and split UTF-8 characters.
+Entries are split among workers by the byte size from the header's file stat.
+These read the whole definition and report missing or truncated files, which
+make the scan incomplete. Empty definitions do too.
 [Worker code](../lib/src/library/loading/library_isolates.dart) handles file
-processing. Inspect timestamps **and** file lengths when debugging stale URLs.
+processing.
 A missing configured root is a load error. A partial scan can produce warnings
 and incomplete results. Preserve retry behavior and avoid pruning unseen entries
 on incomplete evidence. Backup scan failure can surface as a warning while
@@ -76,6 +73,19 @@ workers would copy it for each of them.
 [Listing](../lib/src/assets/folder_listing.dart) calls `readdir` on macOS and
 Linux and falls back to Dart, which Windows always uses.
 
+[LibraryUrls](../lib/src/library/library_urls.dart) holds the URLs of all loaded
+entries in memory. Cleanup, deletion, sharing and URL checks rely on it. A load
+replaces it only at its end, except for entries that changed meanwhile. An entry
+that is missing there is unknown, not without assets. Cleanup and deletion then
+refuse to run, and deleting a single file warns. The same goes for an incomplete
+scan. Wrap changes to the URLs in a definition in `beginEdit` and `endEdit`, which
+keep the entry unknown meanwhile, and after an error. After a failed load, the
+entries from before can't be changed until the next one succeeds.
+
+The revision of a definition combines modification time, byte count and embedded
+timestamp. Saved URL checks have the revision of the file they were made for, and
+don't count for another. An edit preserving all three goes unnoticed there.
+
 After a load, an entry has its counts, but its
 [assets](../lib/src/assets/asset_lists.dart) are only created when read. They
 use the file map of that load, so they always agree with the counts. Use
@@ -86,13 +96,15 @@ use the file map of that load, so they always agree with the counts. Use
 | Question | Authority | Derived or cached data |
 | --- | --- | --- |
 | Which entry is this? | JSON kind and canonical path, encoded by [libraryEntryKey](../lib/src/library/mod.dart) | Title, stem, selection and filtered position can collide or change |
-| Which assets does it reference? | Entry JSON | Parsed URLs and metadata in [storage](../lib/src/storage/storage.dart) |
+| Which assets does it reference? | Entry JSON | Parsed URLs in [LibraryUrls](../lib/src/library/library_urls.dart), only in memory |
 | What is available locally? | Files on disk | [Asset index](../lib/src/assets/asset_index.dart) and per-entry counts |
 | Which archives exist? | Files in the backup location | [Catalog](../lib/src/backups/catalog/existing_backups.dart) and [count cache](../lib/src/backups/catalog/backup_cache.dart) keyed by path, modification time and size |
 | Which backup applies? | [Filename and precedence rules](../lib/src/backups/catalog/existing_backups_state.dart) | Stored `Mod.backup` and status, plus the reverse association in the backup view |
 | Which preferences survive restart? | Hive AppData through storage | Current settings and directories in Riverpod, including defaults |
 
-Clearing the Vault cache discards rebuildable data. An [audio override](adr/0001-entry-preferences.md)
+Clearing the Vault cache discards rebuildable data, and the URLs that earlier
+releases stored in `ModUrlsV2`. Without that they stay for a return to one, which
+checks them against the files. An [audio override](adr/0001-entry-preferences.md)
 survives cache clearing and exclusion. Explicitly returning to the global setting
 removes the override. Check migrations against both old and current data.
 

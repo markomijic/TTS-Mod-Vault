@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart';
-import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/assets/asset_name.dart';
 import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
@@ -21,12 +21,10 @@ import 'package:tts_mod_vault/src/app/app_providers.dart'
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider, deleteAssetsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider;
+    show libraryUrlsProvider, modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
-import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show storageProvider;
-import 'package:tts_mod_vault/src/storage/storage.dart';
+import 'package:tts_mod_vault/src/library/library_urls.dart';
 
 const _url = 'https://example.org/shared.png';
 
@@ -70,25 +68,17 @@ class _Library extends ModsStateNotifier {
 String _key(String stem) =>
     libraryEntryKey(ModTypeEnum.mod, 'Workshop/$stem.json');
 
-class _Storage extends Storage {
+class _Urls extends LibraryUrls {
   bool unavailable = false;
   bool incomplete = false;
   String otherUrl = _url;
 
   @override
-  Map<String, CachedUrls> getAllCachedUrls() =>
-      getCachedUrlsBulk([_key('A'), _key('B')]).cast<String, CachedUrls>();
-
-  @override
-  Map<String, CachedUrls?> getCachedUrlsBulk(Iterable<String> entryKeys) {
-    if (unavailable) throw StateError('Storage unavailable');
+  Map<String, EntryUrls> get all {
+    if (unavailable) throw StateError('URLs unavailable');
     return {
-      for (final name in entryKeys)
-        name: name == _key('B') && incomplete
-            ? null
-            : CachedUrls.of('', {
-                (name == _key('A') ? _url : otherUrl): 'FaceURL',
-              }),
+      _key('A'): EntryUrls.of('', {_url: 'FaceURL'}),
+      if (!incomplete) _key('B'): EntryUrls.of('', {otherUrl: 'FaceURL'}),
     };
   }
 }
@@ -103,13 +93,13 @@ void main() {
   });
 
   late ProviderContainer container;
-  late _Storage storage;
+  late _Urls urls;
   late Mod selected;
   late File image;
   late File bundle;
 
   setUp(() async {
-    storage = _Storage();
+    urls = _Urls();
     final root = await Directory.systemTemp.createTemp('vault-deletion-');
     addTearDown(() => root.delete(recursive: true));
     final mods = Directory('${root.path}/Mods');
@@ -120,7 +110,7 @@ void main() {
             .create(recursive: true);
     container = ProviderContainer(overrides: [
       modsProvider.overrideWith(() => _Library(image.path)),
-      storageProvider.overrideWithValue(storage),
+      libraryUrlsProvider.overrideWithValue(urls),
     ]);
     addTearDown(container.dispose);
     await container
@@ -146,7 +136,7 @@ void main() {
   });
 
   test('deleting an image never picks a same-stem bundle', () async {
-    storage.otherUrl = 'https://example.org/unrelated.png';
+    urls.otherUrl = 'https://example.org/unrelated.png';
     expect(await deleteUnshared(), ['httpsexampleorgsharedpng']);
     expect(await bundle.exists(), isTrue);
     expect(await image.exists(), isFalse);
@@ -154,7 +144,7 @@ void main() {
 
   test('case variants of an indexed file need shared deletion consent',
       () async {
-    storage.otherUrl = 'https://example.org/shared.PNG';
+    urls.otherUrl = 'https://example.org/shared.PNG';
     await container.read(deleteAssetsProvider.notifier).scanModAssets(selected);
     final scan = container.read(deleteAssetsProvider);
     expect(scan.status, DeleteAssetsStatusEnum.awaitingConfirmation);
@@ -164,7 +154,7 @@ void main() {
   });
 
   test('explicit shared deletion only removes the confirmed image', () async {
-    storage.otherUrl = 'https://example.org/shared.PNG';
+    urls.otherUrl = 'https://example.org/shared.PNG';
     final notifier = container.read(deleteAssetsProvider.notifier);
     await notifier.scanModAssets(selected);
     final deleted = await notifier.executeDelete(includeShared: true);
@@ -182,7 +172,7 @@ void main() {
 
   test('a second matching extension after confirmation prevents deletion',
       () async {
-    storage.otherUrl = 'https://example.org/unrelated.png';
+    urls.otherUrl = 'https://example.org/unrelated.png';
     final notifier = container.read(deleteAssetsProvider.notifier);
     await notifier.scanModAssets(selected);
     final duplicate = await File(p.setExtension(image.path, '.jpg')).create();
@@ -227,7 +217,7 @@ void main() {
   });
 
   test('missing ownership data cannot authorize deletion', () async {
-    storage.incomplete = true;
+    urls.incomplete = true;
     expect(await deleteUnshared(), isEmpty);
     expect(await image.exists(), isTrue);
     expect(container.read(actionInProgressProvider), isFalse);
@@ -243,10 +233,10 @@ void main() {
 
   test('a failed ownership scan releases the action gate and allows retry',
       () async {
-    storage.unavailable = true;
+    urls.unavailable = true;
     await expectLater(deleteUnshared(), throwsStateError);
     expect(container.read(actionInProgressProvider), isFalse);
-    storage.unavailable = false;
+    urls.unavailable = false;
     expect(await deleteUnshared(), isEmpty);
     expect(container.read(actionInProgressProvider), isFalse);
   });

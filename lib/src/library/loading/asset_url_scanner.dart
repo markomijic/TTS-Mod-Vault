@@ -1,5 +1,6 @@
 import 'dart:convert' show utf8;
-import 'dart:typed_data' show Uint64List, Uint8List;
+import 'dart:math' show max;
+import 'dart:typed_data' show Uint8List;
 
 import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 
@@ -7,19 +8,24 @@ const _quote = 0x22;
 const _backslash = 0x5c;
 
 /// The asset keys by their first byte.
-final List<List<Uint8List>?> _keysByFirstByte = () {
-  final table = List<List<Uint8List>?>.filled(256, null);
+final List<List<(Uint8List, String)>?> _keysByFirstByte = () {
+  final table = List<List<(Uint8List, String)>?>.filled(256, null);
   for (final type in AssetTypeEnum.values) {
     for (final key in type.subtypes) {
-      (table[key.codeUnitAt(0)] ??= []).add(utf8.encode(key));
+      assert(key.startsWith(RegExp('[A-Z]')), 'The scan only finds these');
+      (table[key.codeUnitAt(0)] ??= []).add((utf8.encode(key), key));
     }
   }
   return table;
 }();
 
+/// One for each byte that an asset key can start with. Faster than the above.
+final _isFirstByte = Uint8List.fromList(
+    [for (final keys in _keysByFirstByte) keys == null ? 0 : 1]);
+
 /// Finds asset URLs in the bytes of a definition in one pass. This is much
-/// faster than decoding the file and running a pattern over it, and that's most
-/// of the work of a first load.
+/// faster than decoding the file and running a pattern over it, and every load
+/// does it for the whole library.
 ///
 /// Returns the same as the pattern in `library_isolates.dart`, from URL to JSON
 /// key. Returns null for a file it doesn't handle: one with other than ASCII
@@ -47,66 +53,84 @@ Map<String, String>? scanAssetUrls(Uint8List bytes) {
   final length = bytes.length;
   // All bytes together. Shows whether any was outside ASCII.
   var seen = 0;
-  var inWords = 0;
-  var i = 0;
-  // Most of a definition is far from any quote, so look at eight bytes at once.
+  // Where to go on. A value that was read is before it.
+  var next = 0;
+
+  // Eight bytes at once, because only a quote before a capital letter matters.
+  // That's how all asset keys start.
   final offset = bytes.offsetInBytes;
   final words = offset % 8 == 0
       ? bytes.buffer.asUint64List(offset, length ~/ 8)
-      : Uint64List(0);
-  while (i < length) {
-    if (i % 8 == 0) {
-      var at = i ~/ 8;
-      while (at < words.length) {
-        final word = words[at];
-        // A byte is zero here where the word has a quote.
-        final quotes = word ^ 0x2222222222222222;
-        if ((quotes - 0x0101010101010101) & ~quotes & 0x8080808080808080 != 0) {
-          break;
-        }
-        inWords |= word;
-        at++;
-      }
-      i = at * 8;
-      if (i >= length) break;
-    }
-    final byte = bytes[i++];
-    seen |= byte;
-    if (byte != _quote || i == length) continue;
-    final keys = _keysByFirstByte[bytes[i]];
-    if (keys == null) continue;
-
-    for (final key in keys) {
-      var at = _skipKey(bytes, i, key);
-      if (at < 0) continue;
-      // The key ends with a quote. Lua scripts escape it, sometimes repeatedly.
-      at = _skipEscapedQuote(bytes, at);
-      if (at < 0) break;
-      at = _skipSpaces(bytes, at);
-      if (at == length || bytes[at] != 0x3a) {
-        if (at < length && bytes[at] >= 0x80) return null;
-        break;
-      }
-      at = _skipSpaces(bytes, at + 1);
-      if (at < length && bytes[at] >= 0x80) return null;
-      at = _skipEscapedQuote(bytes, at);
-      if (at < 0) break;
-      final start = at;
-      while (at < length && bytes[at] != _quote && bytes[at] != _backslash) {
-        if (bytes[at] >= 0x80) return null;
-        at++;
-      }
-      if (at > start) {
-        urls[String.fromCharCodes(bytes, start, at)] =
-            String.fromCharCodes(key);
-      }
-      // The closing quote may also open the next key.
-      i = at;
-      break;
+      : Uint8List(0).buffer.asUint64List();
+  final isFirst = _isFirstByte;
+  var quoteBefore = 0;
+  for (var at = 0; at < words.length; at++) {
+    final word = words[at];
+    seen |= word;
+    // The highest bit of each byte that is a quote, and only of those.
+    final others = word ^ 0x2222222222222222;
+    final quotes = ~(((others & 0x7f7f7f7f7f7f7f7f) + 0x7f7f7f7f7f7f7f7f) |
+        others |
+        0x7f7f7f7f7f7f7f7f);
+    if (quotes | quoteBefore == 0) continue;
+    // The same for each byte after a quote that is between 0x40 and 0x5f. Later
+    // bytes are higher in the word on every system that the Vault runs on.
+    var starts = (quotes << 8 | quoteBefore) &
+        (word << 1) &
+        ~(word << 2) &
+        ~word;
+    quoteBefore = quotes >>> 56;
+    while (starts != 0) {
+      // The lowest bit that is set. For the highest of all, the length of the
+      // negative number is 63 instead of 64, which makes no difference here.
+      final start = at * 8 + (((starts & -starts).bitLength - 1) >> 3);
+      starts &= starts - 1;
+      if (start <= next || isFirst[bytes[start]] == 0) continue;
+      next = _readValue(bytes, start, urls);
+      if (next < 0) return null;
     }
   }
-  if (seen >= 0x80 || inWords & 0x8080808080808080 != 0) utf8.decode(bytes);
+  // The rest, and a quote at the end of the last word.
+  for (var at = max(words.length * 8 - 1, 0); at < length; at++) {
+    seen |= bytes[at];
+    if (bytes[at] != _quote || at < next || at + 1 == length) continue;
+    next = _readValue(bytes, at + 1, urls);
+    if (next < 0) return null;
+  }
+  if (seen & 0x8080808080808080 != 0) utf8.decode(bytes);
   return urls;
+}
+
+/// Adds the URL if an asset key starts at [start], just after a quote. Returns
+/// where to go on, or -1 for text that needs the pattern.
+int _readValue(Uint8List bytes, int start, Map<String, String> urls) {
+  final keys = _keysByFirstByte[bytes[start]];
+  if (keys == null) return start;
+  final length = bytes.length;
+  for (final (key, name) in keys) {
+    var at = _skipKey(bytes, start, key);
+    if (at < 0) continue;
+    // The key ends with a quote. Lua scripts escape it, sometimes repeatedly.
+    at = _skipEscapedQuote(bytes, at);
+    if (at < 0) return start;
+    at = _skipSpaces(bytes, at);
+    if (at == length || bytes[at] != 0x3a) {
+      return at < length && bytes[at] >= 0x80 ? -1 : start;
+    }
+    at = _skipSpaces(bytes, at + 1);
+    if (at < length && bytes[at] >= 0x80) return -1;
+    at = _skipEscapedQuote(bytes, at);
+    if (at < 0) return start;
+    final from = at;
+    while (at < length && bytes[at] != _quote && bytes[at] != _backslash) {
+      if (bytes[at] >= 0x80) return -1;
+      at++;
+    }
+    if (at > from) urls[String.fromCharCodes(bytes, from, at)] = name;
+    // The closing quote may also open the next key.
+    return at;
+  }
+  return start;
 }
 
 /// ASCII white space, as both `\s` and `trim` see it.

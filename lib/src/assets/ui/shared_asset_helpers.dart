@@ -3,6 +3,9 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
 
+const sharingUnknown =
+    'Not every mod could be read, so this file may also be used by another one. Refresh to check again.';
+
 /// Returns "This asset is shared with X mods, Y saves."
 String buildSharedAssetSummary(Map<ModTypeEnum, List<String>> sharingMods) {
   final summaryParts = <String>[];

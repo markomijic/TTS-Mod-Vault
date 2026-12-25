@@ -4,25 +4,28 @@ import 'dart:math' show max;
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:tts_mod_vault/src/assets/asset_index.dart' show AssetSummary;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart' show AssetLists;
-import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
 import 'package:tts_mod_vault/src/storage/storage.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart';
 import 'package:tts_mod_vault/src/library/library_state.dart';
+import 'package:tts_mod_vault/src/library/library_urls.dart';
 
 /// Builds one library snapshot. File-level omissions are recoverable.
 /// Storage and worker failures propagate to the caller with the original stack.
 Future<ModsState> loadLibrary({
   required DirectoriesState directories,
   required SettingsState settings,
-  required Future<AssetSummary> Function(List<CachedUrls> entries) findAssets,
+  required Future<AssetSummary> Function(List<EntryUrls> entries) findAssets,
   required Storage storage,
+  required LibraryUrls urls,
   required Mod Function(Mod) attachBackup,
   required void Function(String) reportProgress,
   required List<String> initialWarnings,
 }) async {
+  final started = urls.time;
   for (final root in [directories.modsDir, directories.savesDir]) {
     if (root.isEmpty || !await Directory(root).exists()) {
       throw FileSystemException('Library folder unavailable', root);
@@ -94,35 +97,21 @@ Future<ModsState> loadLibrary({
       for (final path in paths)
         if (!headers.contains(path)) path: 'Could not read entry metadata',
   };
-  final cachedUrls = storage.getFreshModUrls(initialMods);
   final audioPreferences = storage.getAllModAudioPreferences();
 
   reportProgress(showSavedObjects
       ? 'Loading ${jsonPaths[0].length} mods, ${jsonPaths[1].length} saves and ${jsonPaths[2].length} saved objects'
       : 'Loading ${jsonPaths[0].length} mods and ${jsonPaths[1].length} saves');
 
-  Future<void>? saved;
-  final changed = [
+  final readable = [
     for (final entry in initialMods)
-      if (entry.sizeBytes > 0 && !cachedUrls.containsKey(entry.entryKey)) entry,
+      if (entry.sizeBytes > 0) entry,
   ];
-  if (changed.isNotEmpty) {
-    debugPrint('Reading ${changed.length} entries');
-    final updates = <ModStorageUpdate>[];
-    for (final result in await Future.wait(
-        splitBySize(changed, _workers).map(_extractUrls))) {
-      skipped.addAll(result.skippedPaths);
-      updates.addAll(result.updates);
-    }
-    for (final update in updates) {
-      cachedUrls[update.entryKey] = update.urls;
-    }
-    if (updates.isNotEmpty) {
-      debugPrint('Applying ${updates.length} storage updates...');
-      reportProgress('Updating cached data');
-      // The workers look for the assets meanwhile. Awaited below.
-      saved = storage.saveModCache(updates)..ignore();
-    }
+  final entryUrls = <String, EntryUrls>{};
+  for (final result in await Future.wait(
+      splitBySize(readable, _workers).map(_extractUrls))) {
+    skipped.addAll(result.skippedPaths);
+    entryUrls.addAll(result.urls);
   }
 
   reportProgress('Loading existing asset files');
@@ -134,11 +123,10 @@ Future<ModsState> loadLibrary({
       };
   final loaded = [
     for (final entry in initialMods)
-      if (entry.sizeBytes > 0 && cachedUrls.containsKey(entry.entryKey)) entry,
+      if (entryUrls.containsKey(entry.entryKey)) entry,
   ];
   final assets = await findAssets(
-      [for (final entry in loaded) cachedUrls[entry.entryKey]!]);
-  await saved;
+      [for (final entry in loaded) entryUrls[entry.entryKey]!]);
 
   final allInvalidUrlResults = storage.getAllModInvalidUrlResults();
   final mods = <Mod>[];
@@ -151,7 +139,7 @@ Future<ModsState> loadLibrary({
     final mod = attachBackup(Mod.fromInitial(
       entry,
       assetLists: AssetLists.onDemand(
-        cachedUrls[entry.entryKey]!,
+        entryUrls[entry.entryKey]!,
         assets.files,
         ignoreAudio: ignoreAudio(entry),
         filledTypes: summary.filledTypes,
@@ -162,7 +150,9 @@ Future<ModsState> loadLibrary({
       hasAudioAssets: summary.hasAudio,
       audioVisibility: audioPreferences[entry.entryKey] ??
           AudioAssetVisibility.useGlobalSetting,
-      invalidUrls: invalid?.lastModifiedTimestamp == entry.lastModifiedTimestamp
+      invalidUrls: invalid?.lastModifiedTimestamp ==
+                  entry.lastModifiedTimestamp &&
+              (invalid?.revision ?? entry.revision) == entry.revision
           ? invalid?.invalidUrls
           : null,
     ));
@@ -184,6 +174,7 @@ Future<ModsState> loadLibrary({
     await storage
         .pruneOrphanedModData(loaded.map((entry) => entry.entryKey).toSet());
   }
+  urls.replaceAll(entryUrls, since: started);
   return ModsState(
       mods: mods,
       saves: saves,

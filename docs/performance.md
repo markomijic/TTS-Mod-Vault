@@ -3,6 +3,13 @@
 Use this protocol to compare a baseline and a candidate. Historical measurements
 apply only to the recorded fixture and builds. They set no performance budget.
 
+## Loading without cached URLs, 25 December 2026
+
+The stored URLs were removed after the measurements below, so every start now
+reads all definitions. This version hasn't been measured with this protocol. The
+"Later" rows below don't apply to it. Include large definitions that aren't in
+the system's cache, because these should be affected most.
+
 ## Loading a large library, 25 December 2026
 
 10,000 entries with 2.9 GB of JSON, each with 100 asset files of its own and 10

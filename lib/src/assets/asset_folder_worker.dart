@@ -6,7 +6,7 @@ import 'package:tts_mod_vault/src/assets/asset_file_map.dart'
     show AssetFileMap;
 import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 import 'package:tts_mod_vault/src/assets/asset_urls.dart'
-    show CachedUrls, assetTypeOfKey;
+    show EntryUrls, assetTypeOfKey;
 import 'package:tts_mod_vault/src/assets/folder_listing.dart'
     show listFileNames;
 
@@ -78,7 +78,7 @@ class AssetFolderWorker {
   }
 
   /// Call this once, also without entries. The worker waits for it.
-  Future<AssetFolderResult> find(List<CachedUrls> entries) async {
+  Future<AssetFolderResult> find(List<EntryUrls> entries) async {
     (await _inbox.future).send(entries);
     return _result.future;
   }
@@ -89,7 +89,7 @@ Future<void> _work((SendPort, AssetTypeEnum, String) start) async {
   final inbox = ReceivePort();
   replies.send(inbox.sendPort);
   final files = AssetFileMap.of(await listFileNames(folder));
-  final entries = await inbox.first as List<CachedUrls>;
+  final entries = await inbox.first as List<EntryUrls>;
   final AssetFolderResult result = countAssets(type, files, entries);
   Isolate.exit(replies, result);
 }
@@ -97,7 +97,7 @@ Future<void> _work((SendPort, AssetTypeEnum, String) start) async {
 AssetFolderResult countAssets(
   AssetTypeEnum type,
   AssetFileMap files,
-  List<CachedUrls> entries,
+  List<EntryUrls> entries,
 ) {
   final used = Int32List(entries.length);
   final existing = Int32List(entries.length);

@@ -10,6 +10,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:path/path.dart' as path;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart'
     show AssetLists;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
@@ -19,7 +20,7 @@ import 'package:tts_mod_vault/src/library/loading/asset_url_scanner.dart'
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/mod.dart'
-    show AudioAssetVisibility, ModTypeEnum, InitialMod, ModStorageUpdate;
+    show AudioAssetVisibility, ModTypeEnum, InitialMod;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 
@@ -41,9 +42,11 @@ final _epochRegex = RegExp(r'"EpochTime"\s*:\s*(\d+)');
 
 class ExtractedUrls {
   final Map<String, String> skippedPaths;
-  final List<ModStorageUpdate> updates;
 
-  ExtractedUrls({required this.skippedPaths, required this.updates});
+  /// By entry key
+  final Map<String, EntryUrls> urls;
+
+  ExtractedUrls({required this.skippedPaths, required this.urls});
 }
 
 class UpdateUrlPrefixesParams {
@@ -109,10 +112,10 @@ Future<bool> renameModSaveNameIsolate(RenameModParams params) async {
   return true;
 }
 
-/// Reads the asset URLs of entries that aren't in the cache.
+/// Reads the asset URLs of entries.
 ExtractedUrls extractUrlsInIsolate(List<InitialMod> batch) {
   final skippedPaths = <String, String>{};
-  final updates = <ModStorageUpdate>[];
+  final urls = <String, EntryUrls>{};
   // One buffer for all, because a new one for each file costs as much as reading.
   var buffer = Uint8List(1024 * 1024);
   for (final mod in batch) {
@@ -127,12 +130,13 @@ ExtractedUrls extractUrlsInIsolate(List<InitialMod> batch) {
         file.closeSync();
       }
       final bytes = Uint8List.sublistView(buffer, 0, length);
-      updates.add(mod.cacheUpdate(extractUrlsFromJsonBytes(bytes)));
+      urls[mod.entryKey] =
+          EntryUrls.of(mod.revision, extractUrlsFromJsonBytes(bytes));
     } catch (e) {
       skippedPaths[mod.jsonFilePath] = e.toString();
     }
   }
-  return ExtractedUrls(skippedPaths: skippedPaths, updates: updates);
+  return ExtractedUrls(skippedPaths: skippedPaths, urls: urls);
 }
 
 /// One read may return less than asked for, for example from a network folder.
@@ -185,6 +189,14 @@ Map<String, String> extractUrlsFromJsonString(String jsonString) {
 }
 
 Map<String, String> _cleanUrls(Map<String, String> urls) {
+  // The usual case, in which a copy would only take time.
+  if (!urls.keys.any((url) =>
+      url.startsWith('file:/') ||
+      !_isPlainUrl(url) ||
+      url.contains(oldCloudUrl))) {
+    return urls;
+  }
+
   Map<String, String> finalUrls = {};
 
   for (final url in urls.entries) {
@@ -390,6 +402,7 @@ Future<UpdateUrlPrefixesResult> updateUrlPrefixesFilesIsolate(
   UpdateUrlPrefixesParams params,
 ) async {
   bool updatedFiles = false;
+  final renames = <(String, String)>[];
   String jsonString = await File(params.modJsonFilePath).readAsString();
 
   for (final asset in params.assets.entries) {
@@ -411,7 +424,7 @@ Future<UpdateUrlPrefixesResult> updateUrlPrefixesFilesIsolate(
         updatedFiles = true;
 
         if (params.renameFile && filePath != null) {
-          await renameAssetFile(filePath, newUrl);
+          renames.add((filePath, newUrl));
         }
       }
     }
@@ -419,6 +432,10 @@ Future<UpdateUrlPrefixesResult> updateUrlPrefixesFilesIsolate(
 
   if (updatedFiles) {
     await File(params.modJsonFilePath).writeAsString(jsonString);
+  }
+  // After the definition, so that no file loses its entry if writing fails.
+  for (final (filePath, newUrl) in renames) {
+    await renameAssetFile(filePath, newUrl);
   }
 
   return UpdateUrlPrefixesResult(

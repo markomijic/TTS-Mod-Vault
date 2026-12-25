@@ -120,7 +120,7 @@ class Sidebar extends HookConsumerWidget {
                         .read(modsProvider.notifier)
                         .loadModsData(clearCache: checkboxValue),
                     checkboxInfoMessage:
-                        "This option reloads everything from your files instead of using saved information from cache\n\nIt will take longer depending on number of items to load\n\nYour asset files won't be affected",
+                        "This option also discards saved information about your backups and the results of URL checks\n\nBackups are read again, which takes longer if you have many\n\nYour asset files won't be affected",
                     checkboxLabel: "Clear Vault cache",
                   ),
                 ),

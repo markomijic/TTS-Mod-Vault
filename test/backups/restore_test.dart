@@ -282,10 +282,10 @@ void main() {
   });
 
   test(
-      'a cache failure after restore keeps the file and reports a needed refresh',
+      'a storage failure after restore keeps the file and reports a needed refresh',
       () async {
     await pack({'Saves/Game.json': older, 'Mods/Images/card.png': 'asset'});
-    await Hive.box<String>(Storage.urlsBox).close();
+    await Hive.box<String>(Storage.appDataBox).close();
     final files = await importer.importBackupFromPath(archive.path);
     final target = p.join(saves.path, 'Game.json');
     expect(await File(target).readAsString(), older);

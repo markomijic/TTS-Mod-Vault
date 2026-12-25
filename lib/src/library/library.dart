@@ -1,12 +1,14 @@
+import 'dart:convert' show utf8;
 import 'dart:io' show Directory, File;
 import 'dart:isolate' show Isolate;
+import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncNotifier, AsyncValue, AsyncValueExtensions;
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/assets/asset_index.dart' show AssetFoldersScan;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetStemKey, assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
@@ -23,14 +25,15 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
 import 'package:tts_mod_vault/src/library/loading/library_loader.dart'
     show loadLibrary;
 import 'package:tts_mod_vault/src/library/mod.dart'
-    show AudioAssetVisibility, Mod, ModTypeEnum;
+    show AudioAssetVisibility, InitialMod, Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
     show
         InitialModsIsolateData,
         RenameModParams,
         UpdateUrlPrefixesParams,
         extractUrlsFromJson,
-        extractUrlsFromJsonString,
+        extractUrlsInIsolate,
+        extractUrlsFromJsonBytes,
         processInitialModsInIsolate,
         renameAssetFile,
         renameModSaveNameIsolate,
@@ -43,6 +46,7 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider, existingBackupsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show
+        libraryUrlsProvider,
         loadingMessageProvider,
         sortAndFilterProvider,
         refreshingSharedAssetsProvider,
@@ -59,6 +63,10 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   Future<ModsState> build() async {
     return ModsState(mods: [], saves: [], savedObjects: []);
   }
+
+  /// After a failed load, the state still has the entries from before. Changing
+  /// them would publish them as a complete library, which allows cleanup.
+  bool get _isLoaded => state.asData != null;
 
   List<Mod> getAllMods() {
     return state.maybeWhen(
@@ -77,6 +85,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     progress('Loading');
     state = const AsyncValue.loading();
     AssetFoldersScan? assets;
+    _notIndexed.clear();
     try {
       if (persistDirectories) {
         await ref.read(directoriesProvider.notifier).saveDirectories();
@@ -102,6 +111,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         settings: ref.read(settingsProvider),
         findAssets: assets.finish,
         storage: ref.read(storageProvider),
+        urls: ref.read(libraryUrlsProvider),
         attachBackup: _getModWithBackup,
         reportProgress: progress,
         initialWarnings: warnings,
@@ -115,7 +125,9 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       ref.read(sortAndFilterProvider.notifier).resetState();
       ref.read(sortAndFilterProvider.notifier).setFolders(allProcessedMods);
 
-      state = AsyncValue.data(snapshot);
+      state = AsyncValue.data(_notIndexed.isEmpty
+          ? snapshot
+          : _withSkippedPaths(snapshot, _notIndexed));
       final multiMods = ref.read(multiModsProvider);
 
       if (multiMods.length != 1 ||
@@ -138,14 +150,14 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       return await extractUrlsFromJson(mod.jsonFilePath);
     }
 
-    return ref.read(storageProvider).getModUrls(mod.entryKey) ??
+    return ref.read(libraryUrlsProvider)[mod.entryKey]?.toMap() ??
         await extractUrlsFromJson(mod.jsonFilePath);
   }
 
   // TODO remove & replace with getCompleteMod + updateMod?
   Future<Mod> updateSelectedMod(Mod selectedMod) async {
     try {
-      if (!state.hasValue) return selectedMod;
+      if (!_isLoaded) return selectedMod;
 
       final modList = switch (selectedMod.modType) {
         ModTypeEnum.mod => state.value!.mods,
@@ -160,28 +172,12 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       if (modIndex == -1) return selectedMod;
 
       final urls =
-          ref.read(storageProvider).getModUrls(selectedMod.entryKey) ??
+          ref.read(libraryUrlsProvider)[selectedMod.entryKey]?.toMap() ??
           await extractUrlsFromJson(selectedMod.jsonFilePath);
 
       final updatedMod = await getCompleteMod(selectedMod, urls);
-
-      final updatedList = [...modList];
-      updatedList[modIndex] = updatedMod;
-
-      switch (selectedMod.modType) {
-        case ModTypeEnum.mod:
-          state = AsyncValue.data(state.value!.copyWith(mods: updatedList));
-          break;
-        case ModTypeEnum.save:
-          state = AsyncValue.data(state.value!.copyWith(saves: updatedList));
-          break;
-        case ModTypeEnum.savedObject:
-          state = AsyncValue.data(
-            state.value!.copyWith(savedObjects: updatedList),
-          );
-          break;
-      }
-
+      // Checks the state again. A load may have ended meanwhile.
+      updateMod(updatedMod);
       return updatedMod;
     } catch (e, stack) {
       debugPrint('updateSelectedMod error: $e');
@@ -193,7 +189,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
   void updateMod(Mod mod) {
     try {
-      if (!state.hasValue) return;
+      if (!_isLoaded) return;
 
       final modList = switch (mod.modType) {
         ModTypeEnum.mod => state.value!.mods,
@@ -242,7 +238,10 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   /// Returns the published entry, or null when the library or file is unavailable.
   /// Workshop batches can report an indexing error without losing other entries.
   Future<Mod?> indexSingleMod(String jsonFilePath, ModTypeEnum modType) async {
-    if (!state.hasValue) return null;
+    if (!_isLoaded) {
+      _notIndexed.add(jsonFilePath);
+      return null;
+    }
     try {
       final indexed = await _indexEntry(jsonFilePath, modType);
       if (indexed == null) _recordSkippedPath(jsonFilePath);
@@ -255,16 +254,29 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
   void _recordSkippedPath(String path) {
     final snapshot = state.asData?.value;
-    if (snapshot == null) return;
-    state = AsyncValue.data(ModsState(
-      mods: snapshot.mods,
-      saves: snapshot.saves,
-      savedObjects: snapshot.savedObjects,
-      loadWarnings: snapshot.loadWarnings,
-      skippedPaths: {...snapshot.skippedPaths, path: 'Refresh to retry indexing'},
-      scanIncomplete: true,
-    ));
+    if (snapshot == null) {
+      _notIndexed.add(path);
+      return;
+    }
+    state = AsyncValue.data(_withSkippedPaths(snapshot, [path]));
   }
+
+  /// Entries that were added while a load was running, which may have missed
+  /// them.
+  final _notIndexed = <String>{};
+
+  ModsState _withSkippedPaths(ModsState snapshot, Iterable<String> paths) =>
+      ModsState(
+        mods: snapshot.mods,
+        saves: snapshot.saves,
+        savedObjects: snapshot.savedObjects,
+        loadWarnings: snapshot.loadWarnings,
+        skippedPaths: {
+          ...snapshot.skippedPaths,
+          for (final path in paths) path: 'Refresh to retry indexing',
+        },
+        scanIncomplete: true,
+      );
 
   Future<Mod?> _indexEntry(String jsonFilePath, ModTypeEnum modType) async {
 
@@ -284,8 +296,11 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
     final newMod = initialMod.first;
 
-    // Get URLs and complete mod data
-    final urls = await extractUrlsFromJson(newMod.jsonFilePath);
+    // Reads it like a load does. A definition that can't be read, or is cut off,
+    // counts as skipped, because its files would look unused.
+    final read = await _readUrls(newMod);
+    if (read == null) return null;
+    final urls = read.toMap();
     final tempMod = Mod.fromInitial(
       newMod,
       assetLists: AssetLists(
@@ -305,7 +320,9 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     );
     final completeMod = await getCompleteMod(tempMod, urls);
 
-    await ref.read(storageProvider).saveModCache([newMod.cacheUpdate(urls)]);
+    // A load may have started meanwhile, or failed.
+    if (!_isLoaded) return null;
+    ref.read(libraryUrlsProvider).setScanned(newMod.entryKey, read);
 
     // Add to appropriate list or replace if already exists
     final currentState = state.value!;
@@ -530,12 +547,12 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     Set<String> affectedFilenames, {
     String? excludeEntryKey,
   }) async {
-    if (!state.hasValue || affectedFilenames.isEmpty) return;
+    if (!_isLoaded || affectedFilenames.isEmpty) return;
 
     ref.read(refreshingSharedAssetsProvider.notifier).state = true;
     try {
       // 1. Read all data on UI thread (fast provider reads)
-      final allModUrls = ref.read(storageProvider).getAllCachedUrls();
+      final allModUrls = ref.read(libraryUrlsProvider).all;
       final existingAssets = ref.read(existingAssetListsProvider);
       final ignoreAudioGlobal = ref.read(settingsProvider).ignoreAudioAssets;
       final allMods = getAllMods();
@@ -617,7 +634,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   /// Finds which mod entryKeys reference any of the affected filenames.
   /// Runs in an isolate.
   static Set<String> _findAffectedModsStatic(
-    Map<String, CachedUrls> allModUrls,
+    Map<String, EntryUrls> allModUrls,
     Set<String> affectedFilenames,
     String? excludeEntryKey,
   ) {
@@ -643,7 +660,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   static List<(String, AssetLists, int, int, bool)>
   _recomputeAffectedModAssetsStatic({
     required Set<String> affectedEntryKeys,
-    required Map<String, CachedUrls> allModUrls,
+    required Map<String, EntryUrls> allModUrls,
     required Map<String, String> assetBundles,
     required Map<String, String> audio,
     required Map<String, String> images,
@@ -684,7 +701,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
   /// Updates multiple mods in a single state mutation, triggering only one rebuild.
   void updateModsBatch(List<Mod> updatedMods) {
-    if (!state.hasValue || updatedMods.isEmpty) return;
+    if (!_isLoaded || updatedMods.isEmpty) return;
 
     try {
       final updatedByPath = <String, Mod>{};
@@ -798,6 +815,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
           mod.entryKey,
           mod.lastModifiedTimestamp,
           invalidUrls,
+          revision: ref.read(libraryUrlsProvider)[mod.entryKey]?.revision ?? '',
         );
   }
 
@@ -812,7 +830,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     final entry = currentEntry();
     if (entry == null || entry.audioVisibility == visibility) return;
     final storage = ref.read(storageProvider);
-    final urls = storage.getModUrls(entry.entryKey) ??
+    final urls = ref.read(libraryUrlsProvider)[entry.entryKey]?.toMap() ??
         await extractUrlsFromJson(entry.jsonFilePath);
     await storage.setModAudioPreference(entry.entryKey, visibility);
 
@@ -947,7 +965,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
   Future<void> deleteMod(Mod mod) async {
     try {
-      if (!state.hasValue) return;
+      if (!_isLoaded) return;
 
       // Delete JSON file
       final jsonFile = File(mod.jsonFilePath);
@@ -965,6 +983,9 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
       // Clean up cached storage data
       await ref.read(storageProvider).deleteMod(mod.entryKey);
+      ref.read(libraryUrlsProvider).remove(mod.entryKey);
+      // A load may have started meanwhile, or failed.
+      if (!_isLoaded) return;
 
       // Remove from state
       final currentState = state.value!;
@@ -1000,6 +1021,17 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     }
   }
 
+  /// Null for a definition that is cut off, which then counts as skipped. Its
+  /// files would look unused.
+  Map<String, String>? _urlsOfComplete(String path, Uint8List bytes) {
+    try {
+      return extractUrlsFromJsonBytes(bytes);
+    } on FormatException {
+      _recordSkippedPath(path);
+      return null;
+    }
+  }
+
   Future<void> updateModAsset({
     required Mod selectedMod,
     required Asset oldAsset,
@@ -1008,33 +1040,40 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     required bool renameFile,
   }) async {
     try {
-      if (!state.hasValue) {
+      if (!_isLoaded) {
         return;
       }
 
-      await _replaceUrlInJsonFile(
-        selectedMod.jsonFilePath,
-        oldAsset.url,
-        newAssetUrl,
-      );
+      final libraryUrls = ref.read(libraryUrlsProvider);
+      final Mod completeMod;
+      Map<String, String>? urls;
+      libraryUrls.beginEdit(selectedMod.entryKey);
+      try {
+        await _replaceUrlInJsonFile(
+          selectedMod.jsonFilePath,
+          oldAsset.url,
+          newAssetUrl,
+        );
 
-      if (renameFile && oldAsset.filePath != null) {
-        await renameAssetFile(oldAsset.filePath!, newAssetUrl);
-        await ref
-            .read(existingAssetListsProvider.notifier)
-            .setExistingAssetsListByType(assetType);
+        if (renameFile && oldAsset.filePath != null) {
+          await renameAssetFile(oldAsset.filePath!, newAssetUrl);
+          await ref
+              .read(existingAssetListsProvider.notifier)
+              .setExistingAssetsListByType(assetType);
+        }
+
+        final jsonURLs = _urlsOfComplete(selectedMod.jsonFilePath,
+            await File(selectedMod.jsonFilePath).readAsBytes());
+        if (jsonURLs == null) return;
+        completeMod = await getCompleteMod(
+          selectedMod,
+          jsonURLs,
+          refreshLastModified: true,
+        );
+        urls = jsonURLs;
+      } finally {
+        libraryUrls.endEdit(selectedMod.entryKey, urls);
       }
-
-      final jsonURLs = await getUrlsByMod(selectedMod, true);
-      final completeMod = await getCompleteMod(
-        selectedMod,
-        jsonURLs,
-        refreshLastModified: true,
-      );
-
-      await ref
-          .read(storageProvider)
-          .updateModUrls(selectedMod.entryKey, jsonURLs);
 
       updateMod(completeMod);
     } catch (e) {
@@ -1060,6 +1099,11 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       );
 
       if (!renamed) return false;
+
+      // The same URLs, but no longer from the file as it was scanned.
+      final libraryUrls = ref.read(libraryUrlsProvider);
+      final urls = libraryUrls[mod.entryKey];
+      if (urls != null) libraryUrls.setEdited(mod.entryKey, urls.toMap());
 
       final fileStat = await File(mod.jsonFilePath).stat();
 
@@ -1150,32 +1194,44 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     );
     final modJsonFilePath = mod.jsonFilePath;
 
-    final result = await compute(
-      updateUrlPrefixesFilesIsolate,
-      UpdateUrlPrefixesParams(
-        modJsonFilePath,
-        oldPrefixes,
-        newPrefix,
-        renameFile,
-        assets,
-      ),
-    );
-
-    if (result.updated) {
-      await ref
-          .read(existingAssetListsProvider.notifier)
-          .loadExistingAssetsLists();
-
-      final jsonURLs = extractUrlsFromJsonString(result.jsonString);
-      final completeMod = await getCompleteMod(
-        mod,
-        jsonURLs,
-        refreshLastModified: true,
+    final libraryUrls = ref.read(libraryUrlsProvider);
+    Mod? completeMod;
+    Map<String, String>? urls;
+    libraryUrls.beginEdit(mod.entryKey);
+    try {
+      final result = await compute(
+        updateUrlPrefixesFilesIsolate,
+        UpdateUrlPrefixesParams(
+          modJsonFilePath,
+          oldPrefixes,
+          newPrefix,
+          renameFile,
+          assets,
+        ),
       );
+      final jsonURLs =
+          _urlsOfComplete(modJsonFilePath, utf8.encode(result.jsonString));
+      if (jsonURLs == null) return;
 
-      await ref.read(storageProvider).updateModUrls(mod.entryKey, jsonURLs);
-
-      updateMod(completeMod);
+      if (result.updated) {
+        await ref
+            .read(existingAssetListsProvider.notifier)
+            .loadExistingAssetsLists();
+        completeMod = await getCompleteMod(
+          mod,
+          jsonURLs,
+          refreshLastModified: true,
+        );
+      }
+      urls = jsonURLs;
+    } finally {
+      libraryUrls.endEdit(mod.entryKey, urls);
     }
+
+    if (completeMod != null) updateMod(completeMod);
   }
 }
+
+// On its own, so that the closure carries nothing but [entry] along.
+Future<EntryUrls?> _readUrls(InitialMod entry) => Isolate.run(
+    () => extractUrlsInIsolate([entry]).urls[entry.entryKey]);

@@ -31,12 +31,10 @@ import 'package:tts_mod_vault/src/library/mod.dart'
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider;
+    show libraryUrlsProvider, modsProvider;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
-import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show storageProvider;
 import 'package:tts_mod_vault/src/assets/asset_extension.dart'
     show getExtensionByType;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
@@ -693,8 +691,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       ...modsState.mods,
       ...modsState.saves,
     }.map((mod) => mod.entryKey).toSet();
-    final allCachedUrls = ref.read(storageProvider).getAllCachedUrls();
-    final urls = allCachedUrls.entries
+    final urls = ref.read(libraryUrlsProvider).all.entries
         .where((entry) => includedEntryKeys.contains(entry.key))
         .expand((entry) => entry.value.toMap().keys);
     return checkDomainsForUrls(urls, forceRefresh: true);

@@ -6,7 +6,7 @@ import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as path;
 import 'package:tts_mod_vault/src/assets/asset_folder_worker.dart'
     show AssetFolderResult, AssetFolderWorker;
-import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/assets/asset_file_map.dart'
     show AssetFileMap;
 import 'package:tts_mod_vault/src/assets/asset_name.dart' show assetStemKey;
@@ -59,7 +59,7 @@ class AssetFoldersScan {
   final void Function(ExistingAssetsListsState) _publish;
 
   /// Publishes the files, and counts those that each of [entries] uses.
-  Future<AssetSummary> finish(List<CachedUrls> entries) async {
+  Future<AssetSummary> finish(List<EntryUrls> entries) async {
     final results = await Future.wait(
         [for (final worker in _workers) worker.find(entries)]);
     final [assetBundles, audio, images, models, pdf] = results;

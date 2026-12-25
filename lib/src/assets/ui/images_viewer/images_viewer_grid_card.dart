@@ -10,7 +10,7 @@ import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
 import 'package:tts_mod_vault/src/library/ui/dialogs/replace_url_dialog.dart'
     show showReplaceUrlDialog;
 import 'package:tts_mod_vault/src/assets/ui/shared_asset_helpers.dart'
-    show buildSharedAssetSummary, showSharedAssetDialog;
+    show buildSharedAssetSummary, sharingUnknown, showSharedAssetDialog;
 import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
     show ContextMenuActionEnum;
 import 'package:tts_mod_vault/src/assets/asset.dart'
@@ -216,7 +216,11 @@ class ImagesViewerGridCard extends HookConsumerWidget {
 
               if (!context.mounted) break;
               if (sharingMods.isEmpty) {
-                showSnackBar(context, 'Asset is not shared with other mods');
+                showSnackBar(
+                context,
+                ref.read(deleteAssetsProvider.notifier).canCheckSharing
+                    ? 'Asset is not shared with other mods'
+                    : sharingUnknown);
               } else {
                 showSharedAssetDialog(context, sharingMods);
               }
@@ -231,6 +235,10 @@ class ImagesViewerGridCard extends HookConsumerWidget {
                   .getModsSharingAsset(asset.url, selectedMod.entryKey);
 
               final isShared = sharingMods.isNotEmpty;
+              final warning =
+                  ref.read(deleteAssetsProvider.notifier).canCheckSharing
+                      ? ''
+                      : '$sharingUnknown\n\n';
               if (!context.mounted) break;
               final confirmed = await showDialog<bool>(
                 context: context,
@@ -242,7 +250,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
                         : 'Delete asset file'),
                     content: Text(isShared
                         ? '${buildSharedAssetSummary(sharingMods)}\n\nDelete anyway?'
-                        : 'Are you sure you want to delete this file?\n\n${getFileNameFromURL(asset.url)}'),
+                        : '${warning}Are you sure you want to delete this file?\n\n${getFileNameFromURL(asset.url)}'),
                     actions: [
                       if (isShared)
                         ElevatedButton(

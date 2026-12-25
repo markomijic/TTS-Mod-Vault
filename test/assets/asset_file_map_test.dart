@@ -80,7 +80,7 @@ void main() {
     expect(find(mapOf(['$path.png']), url), isNull);
   });
 
-  test('cached URLs keep their keys, order and revision', () {
+  test('packed URLs keep their keys, order and revision', () {
     final urls = {
       'https://example.org/é.png': 'FaceURL',
       'www.example.org': 'URL',
@@ -89,15 +89,12 @@ void main() {
       'https://example.org/d': 'URL',
       '': 'ImageURL',
     };
-    final cached = CachedUrls.of('12:34:', urls);
-    expect(cached.toMap().entries.map((e) => '$e'),
+    final packed = EntryUrls.of('12:34:', urls);
+    expect(packed.toMap().entries.map((e) => '$e'),
         urls.entries.map((e) => '$e'));
-    expect(cached.revision, '12:34:');
-    expect(cached.isFor('12:34:'), isTrue);
-    expect(cached.isFor('12:34'), isFalse);
-    expect(cached.isFor('12:34:5'), isFalse);
-    expect(CachedUrls.of('1', {}).toMap(), isEmpty);
-    expect(() => CachedUrls.of('1', {'a': 'U"RL'}), throwsArgumentError);
+    expect(packed.revision, '12:34:');
+    expect(EntryUrls.of('1', {}).toMap(), isEmpty);
+    expect(() => EntryUrls.of('1', {'a': 'U"RL'}), throwsArgumentError);
   });
 
   test('lists files and links to files, as Dart does', () async {

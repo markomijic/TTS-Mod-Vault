@@ -3,7 +3,7 @@ import 'package:tts_mod_vault/src/assets/asset_index_state.dart'
     show ExistingAssetsListsState;
 import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 import 'package:tts_mod_vault/src/assets/asset_urls.dart'
-    show CachedUrls, assetTypeOfKey;
+    show EntryUrls, assetTypeOfKey;
 
 class AssetLists {
   AssetLists({
@@ -30,14 +30,14 @@ class AssetLists {
   /// the same [files]. Pass finished lists after a change to a single entry,
   /// otherwise every such change would keep one more index in memory.
   AssetLists.onDemand(
-    CachedUrls urls,
+    EntryUrls urls,
     ExistingAssetsListsState files, {
     required bool ignoreAudio,
     required int this._filledTypes,
   })  : _build = (urls: urls, files: files, ignoreAudio: ignoreAudio),
         _finished = null;
 
-  final ({CachedUrls urls, ExistingAssetsListsState files, bool ignoreAudio})?
+  final ({EntryUrls urls, ExistingAssetsListsState files, bool ignoreAudio})?
       _build;
 
   /// One bit for each [AssetTypeEnum.index] with assets.

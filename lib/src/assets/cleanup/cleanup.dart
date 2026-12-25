@@ -10,11 +10,9 @@ import 'package:tts_mod_vault/src/assets/cleanup/cleanup_state.dart'
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider;
+    show libraryUrlsProvider, modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
-import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show storageProvider;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetUrlKey, assetStemKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 
@@ -45,9 +43,8 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
       final allEntryKeys = await Isolate.run(
           () => allMods.map((mod) => mod.entryKey).toList());
 
-      final bulkUrls =
-          ref.read(storageProvider).getCachedUrlsBulk(allEntryKeys);
-      if (allEntryKeys.any((key) => bulkUrls[key] == null)) {
+      final libraryUrls = ref.read(libraryUrlsProvider).all;
+      if (allEntryKeys.any((key) => libraryUrls[key] == null)) {
         throw StateError('Asset references incomplete. Refresh before cleanup.');
       }
 
@@ -56,7 +53,7 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
           final Set<String> files = {};
 
           for (final mod in allMods) {
-            final urls = bulkUrls[mod.entryKey]?.toMap();
+            final urls = libraryUrls[mod.entryKey]?.toMap();
             if (urls == null) continue;
 
             for (final url in urls.entries) {

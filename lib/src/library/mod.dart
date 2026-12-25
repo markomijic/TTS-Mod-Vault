@@ -7,7 +7,6 @@ import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
-import 'package:tts_mod_vault/src/assets/asset_urls.dart' show CachedUrls;
 
 enum ModTypeEnum {
   mod('mod'),
@@ -144,22 +143,10 @@ class Mod {
   }
 }
 
-typedef ModStorageUpdate = ({
-  String entryKey,
-  String revision,
-  CachedUrls urls,
-});
-
 class InitialMod {
+  /// Changes with the time, size or embedded time of the file.
   final String revision;
   final int sizeBytes;
-
-  ModStorageUpdate cacheUpdate(Map<String, String> urls) =>
-      (
-        entryKey: entryKey,
-        revision: revision,
-        urls: CachedUrls.of(revision, urls),
-      );
 
   late final String entryKey = libraryEntryKey(modType, jsonFilePath);
   final ModTypeEnum modType;

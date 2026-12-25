@@ -14,6 +14,7 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
 import 'package:tts_mod_vault/src/storage/storage.dart';
+import 'package:tts_mod_vault/src/library/library_urls.dart';
 import 'package:tts_mod_vault/src/library/loading/library_loader.dart';
 
 void main() {
@@ -78,13 +79,11 @@ void main() {
                 base.replaceFirst('Game 0', 'Changed 0 $trial $n'),
               );
             }
-            int updates = 0;
+            // Since the URLs aren't cached anymore, every load reads all files.
+            final updates = n;
             final marks = <String, int>{};
             final watch = Stopwatch();
             debugPrint = (String? s, {int? wrapWidth}) {
-              if (s?.startsWith("Applying ") ?? false) {
-                updates = int.parse(s!.split(" ")[1]);
-              }
               if (s?.contains('getting initial') ?? false) {
                 marks['scanned'] = watch.elapsedMicroseconds;
               }
@@ -103,6 +102,7 @@ void main() {
                 ],
               ),
               storage: storage,
+              urls: LibraryUrls(),
               attachBackup: (m) => m,
               reportProgress: (text) {
                 final mark = switch (text) {
@@ -121,14 +121,6 @@ void main() {
             debugPrint = original;
             final items = [...state.mods, ...state.saves];
             final refs = items.fold<int>(0, (v, m) => v + m.assetCount);
-            if (updates !=
-                (mode == "cold"
-                    ? n
-                    : mode == "one"
-                    ? 1
-                    : 0)) {
-              throw StateError("updates $updates $mode");
-            }
             if (items.length != n ||
                 state.skippedPaths.isNotEmpty ||
                 state.loadWarnings.isNotEmpty ||

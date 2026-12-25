@@ -53,15 +53,22 @@ class AssetSummary {
 
 /// A scan of all asset folders. End it with either [finish] or [cancel].
 class AssetFoldersScan {
-  AssetFoldersScan._(this._workers, this._publish);
+  AssetFoldersScan(this._workers, this._publish);
 
   final List<AssetFolderWorker> _workers;
   final void Function(ExistingAssetsListsState) _publish;
 
-  /// Publishes the files, and counts those that each of [entries] uses.
-  Future<AssetSummary> finish(List<EntryUrls> entries) async {
-    final results = await Future.wait(
-        [for (final worker in _workers) worker.find(entries)]);
+  /// Counts the files that each of [entries] uses, once the folders are listed.
+  void add(List<EntryUrls> entries) {
+    for (final worker in _workers) {
+      worker.add(entries);
+    }
+  }
+
+  /// Publishes the files. The summary has the entries in the order of [add].
+  Future<AssetSummary> finish() async {
+    final results =
+        await Future.wait([for (final worker in _workers) worker.finish()]);
     final [assetBundles, audio, images, models, pdf] = results;
     final files = ExistingAssetsListsState(
       assetBundles: assetBundles.files,
@@ -88,13 +95,13 @@ class ExistingAssetsNotifier extends StateNotifier<ExistingAssetsListsState> {
   ExistingAssetsNotifier(this.ref) : super(ExistingAssetsListsState.empty());
 
   /// Lists all asset folders.
-  Future<void> loadExistingAssetsLists() => startLoading().finish(const []);
+  Future<void> loadExistingAssetsLists() => startLoading().finish();
 
   /// Starts to list all asset folders in workers.
   AssetFoldersScan startLoading() {
     debugPrint('loadExistingAssetsLists - started at ${DateTime.now()}');
     final directories = ref.read(directoriesProvider.notifier);
-    return AssetFoldersScan._([
+    return AssetFoldersScan([
       for (final type in AssetTypeEnum.values)
         AssetFolderWorker(type, directories.getDirectoryByType(type))
     ], (files) {

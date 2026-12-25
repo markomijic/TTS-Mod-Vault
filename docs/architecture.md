@@ -66,8 +66,10 @@ on incomplete evidence. Backup scan failure can surface as a warning while
 library loading continues.
 
 One [worker for each asset folder](../lib/src/assets/asset_folder_worker.dart)
-starts before the entries are known. It lists the folder, then counts which
-URLs of the library have a file there, and hands over its
+starts before the entries are known. It lists the folder, and counts which URLs
+have a file there while other definitions are still being read. Each worker gets
+the entries in the same order, which is how the loader finds their counts. At the
+end it hands over its
 [file map](../lib/src/assets/asset_file_map.dart). Sending that map to other
 workers would copy it for each of them.
 [Listing](../lib/src/assets/folder_listing.dart) calls `readdir` on macOS and

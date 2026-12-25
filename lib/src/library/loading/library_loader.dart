@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' show max;
 import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:tts_mod_vault/src/assets/asset_index.dart' show AssetSummary;
+import 'package:tts_mod_vault/src/assets/asset_index.dart' show AssetFoldersScan;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart' show AssetLists;
 import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
@@ -18,7 +18,7 @@ import 'package:tts_mod_vault/src/library/library_urls.dart';
 Future<ModsState> loadLibrary({
   required DirectoriesState directories,
   required SettingsState settings,
-  required Future<AssetSummary> Function(List<EntryUrls> entries) findAssets,
+  required AssetFoldersScan assetFolders,
   required Storage storage,
   required LibraryUrls urls,
   required Mod Function(Mod) attachBackup,
@@ -37,35 +37,14 @@ Future<ModsState> loadLibrary({
   final savedObjectsDir = directories.savedObjectsDir;
   final ignoredSubfolders = settings.ignoredSubfolders;
 
-  final jsonPathsFutures = [
-    Isolate.run(
-      () => getJsonFilesInDirectory(
-        directoryPath: workshopDir,
-        recoverWorkshop: true,
-        optional: true,
-        ignoredSubfolders: ignoredSubfolders,
-      ),
-    ),
-    Isolate.run(
-      () => getJsonFilesInDirectory(
-        directoryPath: savesDir,
-        ignoredSubfolders: ["Saved Objects", ...ignoredSubfolders],
-      ),
-    ),
-  ];
-
   final showSavedObjects = settings.showSavedObjects;
-  if (showSavedObjects) {
-    jsonPathsFutures.add(
-      Isolate.run(
-        () => getJsonFilesInDirectory(
-          directoryPath: savedObjectsDir,
-          optional: true,
-          ignoredSubfolders: ignoredSubfolders,
-        ),
-      ),
-    );
-  }
+  final jsonPathsFutures = [
+    _listDefinitions(workshopDir, ignoredSubfolders,
+        optional: true, recoverWorkshop: true),
+    _listDefinitions(savesDir, ["Saved Objects", ...ignoredSubfolders]),
+    if (showSavedObjects)
+      _listDefinitions(savedObjectsDir, ignoredSubfolders, optional: true),
+  ];
 
   final scans = await Future.wait(jsonPathsFutures);
   final warnings = [
@@ -108,11 +87,25 @@ Future<ModsState> loadLibrary({
       if (entry.sizeBytes > 0) entry,
   ];
   final entryUrls = <String, EntryUrls>{};
-  for (final result in await Future.wait(
-      splitBySize(readable, _workers).map(_extractUrls))) {
-    skipped.addAll(result.skippedPaths);
-    entryUrls.addAll(result.urls);
+  // Where the counts for an entry are
+  final positions = <String, int>{};
+  var added = 0;
+  // In more parts than workers, so that the workers for the asset folders get
+  // the first ones early.
+  final parts = splitBySize(readable, _workers * 4).iterator;
+  Future<void> extract() async {
+    while (parts.moveNext()) {
+      final result = await _extractUrls(parts.current);
+      skipped.addAll(result.skippedPaths);
+      entryUrls.addAll(result.urls);
+      for (final key in result.urls.keys) {
+        positions[key] = added++;
+      }
+      assetFolders.add(result.urls.values.toList());
+    }
   }
+
+  await Future.wait([for (var i = 0; i < _workers; i++) extract()]);
 
   reportProgress('Loading existing asset files');
   bool ignoreAudio(InitialMod entry) =>
@@ -125,16 +118,16 @@ Future<ModsState> loadLibrary({
     for (final entry in initialMods)
       if (entryUrls.containsKey(entry.entryKey)) entry,
   ];
-  final assets = await findAssets(
-      [for (final entry in loaded) entryUrls[entry.entryKey]!]);
+  final assets = await assetFolders.finish();
 
   final allInvalidUrlResults = storage.getAllModInvalidUrlResults();
   final mods = <Mod>[];
   final saves = <Mod>[];
   final savedObjects = <Mod>[];
 
-  for (final (index, entry) in loaded.indexed) {
-    final summary = assets.of(index, ignoreAudio: ignoreAudio(entry));
+  for (final entry in loaded) {
+    final summary = assets.of(positions[entry.entryKey]!,
+        ignoreAudio: ignoreAudio(entry));
     final invalid = allInvalidUrlResults[entry.entryKey];
     final mod = attachBackup(Mod.fromInitial(
       entry,
@@ -253,6 +246,20 @@ Future<List<InitialMod>> _getInitialMods(
 
 final _workers = max(Platform.numberOfProcessors, 2);
 
-// On its own, so that the closure carries nothing but [mods] along.
+// These are on their own, so that the closures carry nothing but the arguments
+// along. The rest of a load can't be sent to a worker.
+Future<JsonScan> _listDefinitions(
+  String folder,
+  List<String> ignoredSubfolders, {
+  bool optional = false,
+  bool recoverWorkshop = false,
+}) =>
+    Isolate.run(() => getJsonFilesInDirectory(
+          directoryPath: folder,
+          recoverWorkshop: recoverWorkshop,
+          optional: optional,
+          ignoredSubfolders: ignoredSubfolders,
+        ));
+
 Future<ExtractedUrls> _extractUrls(List<InitialMod> mods) =>
     Isolate.run(() => extractUrlsInIsolate(mods));

@@ -109,7 +109,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       final snapshot = await loadLibrary(
         directories: ref.read(directoriesProvider),
         settings: ref.read(settingsProvider),
-        findAssets: assets.finish,
+        assetFolders: assets,
         storage: ref.read(storageProvider),
         urls: ref.read(libraryUrlsProvider),
         attachBackup: _getModWithBackup,

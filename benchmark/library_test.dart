@@ -6,10 +6,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
-import 'package:tts_mod_vault/src/assets/asset_file_map.dart';
 import 'package:tts_mod_vault/src/assets/asset_folder_worker.dart';
 import 'package:tts_mod_vault/src/assets/asset_index.dart';
-import 'package:tts_mod_vault/src/assets/asset_index_state.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
@@ -94,13 +92,11 @@ void main() {
             final state = await loadLibrary(
               directories: dirs,
               settings: SettingsState.defaultState(),
-              findAssets: (entries) async => AssetSummary(
-                ExistingAssetsListsState.empty(),
-                [
-                  for (final type in AssetTypeEnum.values)
-                    countAssets(type, AssetFileMap.empty(), entries),
-                ],
-              ),
+              // Folders that don't exist, so only the URLs are counted.
+              assetFolders: AssetFoldersScan([
+                for (final type in AssetTypeEnum.values)
+                  AssetFolderWorker(type, '${root.path}/no assets'),
+              ], (_) {}),
               storage: storage,
               urls: LibraryUrls(),
               attachBackup: (m) => m,

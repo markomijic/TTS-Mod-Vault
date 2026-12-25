@@ -218,3 +218,10 @@ void main() {
 
 Future<BackupSources> _resolve(FilepathsIsolateData request) =>
     Isolate.run(() => resolveBackupSources(request));
+
+extension on AssetFolderWorker {
+  Future<AssetFolderResult> find(List<EntryUrls> entries) {
+    add(entries);
+    return finish();
+  }
+}

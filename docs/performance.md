@@ -6,9 +6,16 @@ apply only to the recorded fixture and builds. They set no performance budget.
 ## Loading without cached URLs, 25 December 2026
 
 The stored URLs were removed after the measurements below, so every start now
-reads all definitions. This version hasn't been measured with this protocol. The
-"Later" rows below don't apply to it. Include large definitions that aren't in
-the system's cache, because these should be affected most.
+reads all definitions. The "Later" rows below don't apply to it. On an M2 Mac,
+release builds, files in the system's cache, medians of 10 starts:
+
+| Library | `main` | Stored URLs | Without | Without, asset files looked up during reading |
+|---|---:|---:|---:|---:|
+| 10,000 mods | 6.97 s | 3.37 s | 3.44 s | 3.24 s |
+| 1,000 mods with 2.9 MB each | 4.66 s | 2.89 s | 3.07 s | 2.96 s |
+
+The last column is the current one. Starts with definitions that aren't in the
+system's cache weren't measured. Large ones should be affected most.
 
 ## Loading a large library, 25 December 2026
 

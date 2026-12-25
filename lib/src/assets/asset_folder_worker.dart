@@ -14,7 +14,7 @@ import 'package:tts_mod_vault/src/assets/folder_listing.dart'
 typedef AssetFolderResult = ({
   AssetFileMap files,
 
-  /// For each entry, how many URLs it has of this type.
+  /// For each entry in the order of [AssetFolderWorker.add], how many URLs it has of this type.
   Int32List used,
 
   /// How many of those have a file.
@@ -24,8 +24,9 @@ typedef AssetFolderResult = ({
 /// A worker that lists one asset folder, and then looks for the assets of the
 /// whole library in it.
 ///
-/// It starts before the entries are known, so that both take place at once. The
-/// list of files goes to the interface at the end, which costs nothing. Sending
+/// It starts before the entries are known, and gets them in parts while others
+/// are still being read, so that all of that takes place at once. The list of
+/// files goes to the interface at the end, which costs nothing. Sending
 /// it to other workers to look up assets there would copy it for each.
 class AssetFolderWorker {
   AssetFolderWorker(AssetTypeEnum type, String folder) {
@@ -69,7 +70,7 @@ class AssetFolderWorker {
     if (!_result.isCompleted) _result.completeError(error, stack);
   }
 
-  /// Ends the worker if it still runs. A pending [find] then fails. A folder
+  /// Ends the worker if it still runs. A pending [finish] then fails. A folder
   /// that is being listed is finished first, because an immediate end would
   /// leave it open.
   void cancel() {
@@ -77,11 +78,18 @@ class AssetFolderWorker {
     _isolate?.kill(priority: Isolate.beforeNextEvent);
   }
 
-  /// Call this once, also without entries. The worker waits for it.
-  Future<AssetFolderResult> find(List<EntryUrls> entries) async {
-    (await _inbox.future).send(entries);
+  void add(List<EntryUrls> entries) => _send(entries);
+
+  /// The result for all entries. Call this once, also without entries. The
+  /// worker waits for it.
+  Future<AssetFolderResult> finish() {
+    _send(null);
     return _result.future;
   }
+
+  // An error also ends up in the result.
+  void _send(List<EntryUrls>? message) =>
+      _inbox.future.then((inbox) => inbox.send(message)).ignore();
 }
 
 Future<void> _work((SendPort, AssetTypeEnum, String) start) async {
@@ -89,24 +97,30 @@ Future<void> _work((SendPort, AssetTypeEnum, String) start) async {
   final inbox = ReceivePort();
   replies.send(inbox.sendPort);
   final files = AssetFileMap.of(await listFileNames(folder));
-  final entries = await inbox.first as List<EntryUrls>;
-  final AssetFolderResult result = countAssets(type, files, entries);
+  final used = <int>[], existing = <int>[];
+  await for (final entries in inbox) {
+    if (entries == null) break;
+    for (final urls in entries as List<EntryUrls>) {
+      final counts = _countAssets(type, files, urls);
+      used.add(counts.used);
+      existing.add(counts.existing);
+    }
+  }
+  final AssetFolderResult result = (
+    files: files,
+    used: Int32List.fromList(used),
+    existing: Int32List.fromList(existing),
+  );
   Isolate.exit(replies, result);
 }
 
-AssetFolderResult countAssets(
-  AssetTypeEnum type,
-  AssetFileMap files,
-  List<EntryUrls> entries,
-) {
-  final used = Int32List(entries.length);
-  final existing = Int32List(entries.length);
-  for (final (index, urls) in entries.indexed) {
-    urls.visit((name, from, to) {
-      if (assetTypeOfKey(name) != type) return;
-      used[index]++;
-      if (files.hasFileForUrl(urls.text, from, to)) existing[index]++;
-    });
-  }
-  return (files: files, used: used, existing: existing);
+({int used, int existing}) _countAssets(
+    AssetTypeEnum type, AssetFileMap files, EntryUrls urls) {
+  var used = 0, existing = 0;
+  urls.visit((name, from, to) {
+    if (assetTypeOfKey(name) != type) return;
+    used++;
+    if (files.hasFileForUrl(urls.text, from, to)) existing++;
+  });
+  return (used: used, existing: existing);
 }

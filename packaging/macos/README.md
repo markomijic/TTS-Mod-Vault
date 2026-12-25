@@ -44,7 +44,7 @@ stale seal still runs on the build machine, but a **downloaded** copy fails to
 launch on another Mac. The script runs `flutter clean` first (override with
 `SKIP_CLEAN=1`) and then runs `codesign --verify --deep --strict` — a broken
 seal **fails the build** instead of shipping. It also checks that
-`pdfium.framework` is bundled, since a missing pdfium native asset crashes the
+`pdfium_dart.framework` is bundled, since a missing pdfium native asset crashes the
 app at startup. Keep the [explicit framework load](../../docs/adr/0004-pdfium-loading.md)
 in sync with the script's path check. Signature and file checks cannot
 confirm that the running app resolves the PDFium symbols.
@@ -91,7 +91,7 @@ check_dir=$(mktemp -d)
 unzip "build/macOS.TTS.Mod.Vault.$version.zip" -d "$check_dir"
 hdiutil attach "$check_dir/TTSModVault.dmg" -nobrowse
 trap 'hdiutil detach "/Volumes/TTS Mod Vault"' EXIT
-test -f "/Volumes/TTS Mod Vault/TTS Mod Vault.app/Contents/Frameworks/pdfium.framework/pdfium"
+test -f "/Volumes/TTS Mod Vault/TTS Mod Vault.app/Contents/Frameworks/pdfium_dart.framework/pdfium_dart"
 codesign --verify --deep --strict "/Volumes/TTS Mod Vault/TTS Mod Vault.app"   # exit 0
 )
 ```

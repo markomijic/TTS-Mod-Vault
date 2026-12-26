@@ -13,6 +13,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class SelectDirectoriesWidget extends HookConsumerWidget {
   final Future<void> Function() onLoad;
@@ -49,7 +50,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
       spacing: 16,
       children: [
         Text(
-          "Mods and/or Saves folders have not been found, please locate them manually.\nTabletop Simulator data folder usually contains folders: DLC, Mods, Saves, Screenshots.\nOnly Mods and Saves folders are required.",
+          appText.foldersNotFound,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 18),
         ),
@@ -67,7 +68,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
             ),
             Flexible(
               child: Text(
-                'I have separate Mods and Saves folders',
+                appText.separateFolders,
                 style: TextStyle(fontSize: 18),
               ),
             ),
@@ -75,12 +76,12 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
         ),
         if (modsDirExists.value && separateSavesDir.value)
           Text(
-            'Mods folder path: ${directories.modsDir}',
+            appText.modsFolderPath(directories.modsDir),
             style: TextStyle(fontSize: 18),
           ),
         if (savesDirExists.value && separateSavesDir.value)
           Text(
-            'Saves folder path: ${directories.savesDir}',
+            appText.savesFolderPath(directories.savesDir),
             style: TextStyle(fontSize: 18),
           ),
         Wrap(
@@ -91,7 +92,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
             if (!separateSavesDir.value)
               ElevatedButton(
                 child: Text(
-                  'Select TTS data folder',
+                  appText.selectTtsDataFolder,
                   style: TextStyle(fontSize: 16),
                 ),
                 onPressed: () async {
@@ -101,7 +102,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
-                      showSnackBar(context, "Failed to open file picker");
+                      showSnackBar(context, appText.failedToOpenFilePicker);
                       Navigator.pop(context);
                     }
                     return;
@@ -116,8 +117,8 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                       showSnackBar(
                         context,
                         separateSavesDir.value
-                            ? 'Invalid Mods folder'
-                            : 'Invalid Tabletop Simulator data folder',
+                            ? appText.invalidModsFolder
+                            : appText.invalidTabletopSimulatorDataFolder,
                       );
                     }
                   } else {
@@ -129,7 +130,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
             if (separateSavesDir.value) ...[
               ElevatedButton(
                 child: Text(
-                  'Select Mods folder',
+                  appText.selectModsFolder,
                   style: TextStyle(fontSize: 16),
                 ),
                 onPressed: () async {
@@ -139,7 +140,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
-                      showSnackBar(context, "Failed to open file picker");
+                      showSnackBar(context, appText.failedToOpenFilePicker);
                       Navigator.pop(context);
                     }
                     return;
@@ -149,7 +150,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
 
                   if (!await directoriesNotifier.isModsDirectoryValid(ttsDir)) {
                     if (context.mounted) {
-                      showSnackBar(context, 'Invalid Mods folder');
+                      showSnackBar(context, appText.invalidModsFolder);
                     }
                   } else {
                     modsDirExists.value = true;
@@ -158,7 +159,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
               ),
               ElevatedButton(
                 child: Text(
-                  'Select Saves folder',
+                  appText.selectSavesFolder,
                   style: TextStyle(fontSize: 16),
                 ),
                 onPressed: () async {
@@ -168,7 +169,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
-                      showSnackBar(context, "Failed to open file picker");
+                      showSnackBar(context, appText.failedToOpenFilePicker);
                       Navigator.pop(context);
                     }
                     return;
@@ -179,7 +180,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                   if (!await directoriesNotifier
                       .isSavesDirectoryValid(ttsDir)) {
                     if (context.mounted) {
-                      showSnackBar(context, 'Invalid Saves folder');
+                      showSnackBar(context, appText.invalidSavesFolder);
                     }
                   } else {
                     savesDirExists.value = true;
@@ -190,7 +191,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
             ElevatedButton(
               onPressed: () => exit(0),
               child: Text(
-                'Exit',
+                appText.exit,
                 style: TextStyle(fontSize: 16),
               ),
             ),
@@ -201,7 +202,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
               ? null
               : onLoad,
           child: Text(
-            'Load',
+            appText.load,
             style: TextStyle(fontSize: 16),
           ),
         ),

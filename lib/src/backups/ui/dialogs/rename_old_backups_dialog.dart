@@ -13,6 +13,7 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class RenameOldBackupsDialog extends HookConsumerWidget {
   const RenameOldBackupsDialog({super.key});
@@ -71,15 +72,10 @@ class RenameOldBackupsDialog extends HookConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                        'Rename mod backups created by TTS Mod Vault versions 1.0.0 - 1.1.0 to match backup naming format in 1.2.0 to work with Backup State feature'),
+                        appText.renameOldBackupsIntro),
                     CustomTooltip(
                       message:
-                          'TTS Mod Vault versions 1.0.0 - 1.1.0 used a mod backup name format that did not fully match the one used by TTS Mod Backup.\n\n'
-                          'In version 1.2.0 the Backup State feature has been added and made to work with mod backups created by TTS Mod Backup.\n'
-                          'This tool can rename mod backups made with TTS Mod Vault 1.0.0 - 1.1.0 to use the new mod backup name format and therefore work with the new Backup State feature.\n\n'
-                          'Note that this applies only to backups of mods and no other types (saves & saved objects)!\n'
-                          'If you find any issue where the new format does not match what TTS Mod Backup would have created, please let me know (Help -> Help & Feedback).\n'
-                          'Apologies for any inconvenience this may have caused, and thank you for your understanding.',
+                          appText.renameOldBackupsHelp,
                       child: Icon(
                         Icons.info_outline,
                         size: 30,
@@ -95,11 +91,11 @@ class RenameOldBackupsDialog extends HookConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
                           Text(
-                            'Current Name',
+                            appText.currentName,
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           Text(
-                            'Fixed Name',
+                            appText.fixedName,
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ],
@@ -109,8 +105,8 @@ class RenameOldBackupsDialog extends HookConsumerWidget {
                             ? Center(
                                 child: Text(
                                   backupsDir.isEmpty
-                                      ? "Set your backups folder in Settings first!"
-                                      : 'All files are correctly named!',
+                                      ? appText.backupFolderMissing
+                                      : appText.allFilesAreCorrectlyNamed,
                                   style: Theme.of(context).textTheme.bodyLarge,
                                 ),
                               )
@@ -204,26 +200,29 @@ class RenameOldBackupsDialog extends HookConsumerWidget {
                         selectedIndices.value =
                             Set.from(renamingData.map((d) => d.index));
                       },
-                      child: const Text('Select All'),
+                      child: Text(appText.selectAll),
                     ),
                     ElevatedButton(
                       onPressed: () {
                         selectedIndices.value = {};
                       },
-                      child: const Text('Deselect All'),
+                      child: Text(appText.deselectAll),
                     ),
                     Text(
-                      '${selectedIndices.value.length} of ${renamingData.length} selected',
+                      appText.selectedOf(
+                        selectedIndices.value.length,
+                        renamingData.length,
+                      ),
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     Spacer(),
                     ElevatedButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancel'),
+                      child: Text(appText.cancel),
                     ),
                     CustomTooltip(
                       message:
-                          'Data will be refreshed after renaming files.\nIf a file under new name already exists it will be skipped.',
+                          appText.renameOldBackupsAfter,
                       child: ElevatedButton.icon(
                         onPressed: selectedIndices.value.isEmpty
                             ? null
@@ -264,8 +263,10 @@ class RenameOldBackupsDialog extends HookConsumerWidget {
                         icon: const Icon(Icons.edit),
                         label: Text(
                           selectedIndices.value.isEmpty
-                              ? 'Select files to rename'
-                              : 'Rename ${selectedIndices.value.length} file${selectedIndices.value.length == 1 ? '' : 's'}',
+                              ? appText.selectFilesToRename
+                              : appText.renameFiles(
+                                  selectedIndices.value.length,
+                                ),
                         ),
                       ),
                     ),

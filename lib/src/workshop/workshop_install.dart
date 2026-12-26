@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/workshop/workshop_file.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum InstallStatus { installed, current, needsReindex, failed }
 
@@ -36,7 +37,7 @@ Future<InstallResult> installWorkshopItem({
   final target = File(p.join(directory, '$id.json'));
   try {
     if (!RegExp(r'^[0-9]+$').hasMatch(id)) {
-      throw const FormatException('Invalid Workshop ID');
+      throw FormatException(appText.invalidWorkshopId);
     }
     progress(0.25);
     final response = await dio.postUri<String>(
@@ -49,7 +50,7 @@ Future<InstallResult> installWorkshopItem({
       ),
     );
     if (response.statusCode != 200) {
-      throw HttpException('Workshop returned HTTP ${response.statusCode}');
+      throw HttpException(appText.workshopHttpError('${response.statusCode}'));
     }
     final data = jsonDecode(response.data ?? '');
     if (data
@@ -57,11 +58,11 @@ Future<InstallResult> installWorkshopItem({
       if (details['consumer_app_id'] != 286160 ||
           (details['publishedfileid'] ?? id).toString() != id ||
           (details['result'] ?? 1) != 1) {
-        throw const FormatException('Not an available Tabletop Simulator mod');
+        throw FormatException(appText.notATabletopMod);
       }
       final epoch = details['time_updated'];
       if (epoch is! int || epoch <= 0) {
-        throw const FormatException('Workshop update time unavailable');
+        throw FormatException(appText.workshopUpdateTimeUnavailable);
       }
       // TTS Date and EpochTime may differ slightly.
       if (localEpoch != null && epoch - localEpoch <= 60) {
@@ -70,7 +71,7 @@ Future<InstallResult> installWorkshopItem({
       progress(0.5);
       final fileUrl = details['file_url'];
       if (fileUrl is! String || fileUrl.isEmpty) {
-        throw const FormatException('Workshop file unavailable');
+        throw FormatException(appText.workshopFileUnavailable);
       }
       final content =
           await _convert(dio, fileUrl, epoch, details['title'] as String?);
@@ -84,7 +85,7 @@ Future<InstallResult> installWorkshopItem({
         }
       }
     } else {
-      throw const FormatException('Mod is not available on the Workshop');
+      throw FormatException(appText.notOnWorkshop);
     }
   } catch (error) {
     return InstallResult(InstallStatus.failed, error: failureReason(error));
@@ -94,10 +95,10 @@ Future<InstallResult> installWorkshopItem({
     if (name != null) return InstallResult(InstallStatus.installed, name: name);
   } catch (error) {
     return InstallResult(InstallStatus.needsReindex,
-        error: 'JSON saved. Refresh the library: ${failureReason(error)}');
+        error: appText.savedRefreshReason(failureReason(error)));
   }
-  return const InstallResult(InstallStatus.needsReindex,
-      error: 'JSON saved. Refresh the library to finish indexing.');
+  return InstallResult(InstallStatus.needsReindex,
+      error: appText.savedRefreshToFinish);
 }
 
 Future<String> _convert(
@@ -112,11 +113,11 @@ Future<String> _convert(
   );
   final bytes = response.data;
   if (response.statusCode != 200 || bytes == null) {
-    throw HttpException('Failed to download BSON from $fileUrl');
+    throw HttpException(appText.bsonDownloadFailed(fileUrl));
   }
   final decodedData = BsonCodec.deserialize(BsonBinary.from(bytes));
   decodedData.removeWhere((key, value) => value is BsonBinary);
-  if (decodedData.isEmpty) throw const FormatException('Empty Workshop data');
+  if (decodedData.isEmpty) throw FormatException(appText.emptyWorkshopData);
   if (title != null && title.isNotEmpty) decodedData['SaveName'] = title;
   // Keep the timestamp near the start for the library header reader.
   final entries = decodedData.entries;

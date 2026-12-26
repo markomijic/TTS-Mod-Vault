@@ -1,6 +1,7 @@
 import 'dart:io' show FileSystemException, HttpException;
 
 import 'package:dio/dio.dart' show DioException, DioExceptionType;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Why something failed, in a few words for the log.
 String failureReason(Object error) {
@@ -8,23 +9,25 @@ String failureReason(Object error) {
     case DioException(:final response?):
       final code = response.statusCode;
       final meaning = switch (code) {
-        401 || 403 => 'access denied',
-        404 || 410 => 'not found',
-        429 => 'too many requests',
-        final code? when code >= 500 => 'server error',
+        401 || 403 => appText.accessDenied,
+        404 || 410 => appText.notFound,
+        429 => appText.tooManyRequests,
+        final code? when code >= 500 => appText.serverError,
         _ => response.statusMessage ?? '',
       };
-      return meaning.isEmpty ? 'HTTP $code' : 'HTTP $code, $meaning';
+      return meaning.isEmpty
+          ? appText.httpCode('$code')
+          : appText.httpCodeMeaning('$code', meaning);
     case DioException(:final type, error: final cause):
       return switch (type) {
         DioExceptionType.connectionTimeout ||
         DioExceptionType.sendTimeout ||
         DioExceptionType.receiveTimeout =>
-          'the server took too long to answer',
-        DioExceptionType.connectionError => 'could not connect to the server',
-        DioExceptionType.badCertificate => 'the server is not trusted',
-        DioExceptionType.cancel => 'cancelled',
-        _ => cause == null ? 'the download failed' : failureReason(cause),
+          appText.serverTooSlow,
+        DioExceptionType.connectionError => appText.serverUnreachable,
+        DioExceptionType.badCertificate => appText.theServerIsNotTrusted,
+        DioExceptionType.cancel => appText.statusCancelled,
+        _ => cause == null ? appText.theDownloadFailed : failureReason(cause),
       };
     case FileSystemException(:final message, :final osError, :final path):
       final reason = osError?.message ?? '';

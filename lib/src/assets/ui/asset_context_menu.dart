@@ -32,6 +32,7 @@ import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show getFileNameFromURL;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Shows the shared asset context menu (Open File, Open in Explorer, Open URL,
 /// Check if invalid/shared, Copy, Download, Delete, Replace URL) at [position].
@@ -69,7 +70,7 @@ void showAssetContextMenu(
           value: ContextMenuActionEnum.openFile,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.file_open), Text('Open File')],
+            children: [Icon(Icons.file_open), Text(appText.openFile)],
           ),
         ),
       if (asset.fileExists)
@@ -77,39 +78,48 @@ void showAssetContextMenu(
           value: ContextMenuActionEnum.openInExplorer,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.folder_open), Text('Open in File Explorer')],
+            children: [
+              Icon(Icons.folder_open),
+              Text(appText.openInFileExplorer),
+            ],
           ),
         ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.openInBrowser,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.open_in_browser), Text('Open URL in Browser')],
+          children: [
+            Icon(Icons.open_in_browser),
+            Text(appText.openUrlInBrowser),
+          ],
         ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.checkUrl,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.link), Text('Check if invalid')],
+          children: [Icon(Icons.link), Text(appText.checkIfInvalid)],
         ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.checkShared,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.share), Text('Check if shared')],
+          children: [Icon(Icons.share), Text(appText.checkIfShared)],
         ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.copyUrl,
-        child: Row(spacing: 8, children: [Icon(Icons.copy), Text('Copy URL')]),
+        child: Row(
+          spacing: 8,
+          children: [Icon(Icons.copy), Text(appText.copyUrl)],
+        ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.copyFilename,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.file_copy), Text('Copy Filename')],
+          children: [Icon(Icons.file_copy), Text(appText.copyFilename)],
         ),
       ),
       if (!asset.fileExists)
@@ -117,7 +127,7 @@ void showAssetContextMenu(
           value: ContextMenuActionEnum.download,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.download), Text('Download')],
+            children: [Icon(Icons.download), Text(appText.download)],
           ),
         ),
       if (asset.fileExists)
@@ -125,14 +135,14 @@ void showAssetContextMenu(
           value: ContextMenuActionEnum.deleteAsset,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.delete), Text('Delete asset file')],
+            children: [Icon(Icons.delete), Text(appText.deleteAssetFile)],
           ),
         ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.replaceUrl,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.find_replace), Text('Replace URL')],
+          children: [Icon(Icons.find_replace), Text(appText.replaceUrl)],
         ),
       ),
     ],
@@ -154,7 +164,7 @@ void showAssetContextMenu(
         case ContextMenuActionEnum.openInBrowser:
           final result = await openUrl(asset.url);
           if (!result && context.mounted) {
-            showSnackBar(context, "Failed to open: ${asset.url}");
+            showSnackBar(context, appText.failedToOpen(asset.url));
           }
           break;
 
@@ -208,7 +218,10 @@ void showAssetContextMenu(
               .isUrlLive(asset.url);
 
           if (!context.mounted) break;
-          showSnackBar(context, isLive ? 'URL is valid' : 'URL is not valid');
+          showSnackBar(
+            context,
+            isLive ? appText.urlIsValid : appText.urlIsNotValid,
+          );
           break;
 
         case ContextMenuActionEnum.checkShared:
@@ -224,7 +237,7 @@ void showAssetContextMenu(
             showSnackBar(
                 context,
                 ref.read(deleteAssetsProvider.notifier).canCheckSharing
-                    ? 'Asset is not shared with other mods'
+                    ? appText.assetNotShared
                     : sharingUnknown);
           } else {
             showSharedAssetDialog(context, sharingMods);
@@ -251,28 +264,35 @@ void showAssetContextMenu(
               filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
               child: AlertDialog(
                 title: Text(
-                  isShared ? 'Delete shared asset file' : 'Delete asset file',
+                  isShared
+                      ? appText.deleteSharedAssetFile
+                      : appText.deleteAssetFile,
                 ),
                 content: Text(
                   isShared
-                      ? '${buildSharedAssetSummary(sharingMods)}\n\nDelete anyway?'
-                      : '${warning}Are you sure you want to delete this file?\n\n${getFileNameFromURL(asset.url)}',
+                      ? appText.deleteAnywayConfirm(
+                          buildSharedAssetSummary(sharingMods),
+                        )
+                      : appText.deleteFileConfirm(
+                          warning,
+                          getFileNameFromURL(asset.url),
+                        ),
                 ),
                 actions: [
                   if (isShared)
                     ElevatedButton(
                       onPressed: () =>
                           showSharedAssetDialog(dialogContext, sharingMods),
-                      child: const Text('View Details'),
+                      child: Text(appText.viewDetails),
                     ),
                   ElevatedButton(
                     onPressed: () => Navigator.of(dialogContext).pop(false),
-                    child: const Text('Cancel'),
+                    child: Text(appText.cancel),
                   ),
                   ElevatedButton.icon(
                     onPressed: () => Navigator.of(dialogContext).pop(true),
                     icon: Icon(Icons.delete),
-                    label: const Text('Delete'),
+                    label: Text(appText.delete),
                   ),
                 ],
               ),

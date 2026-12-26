@@ -35,6 +35,7 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
         modsProvider,
         modsSearchQueryProvider,
         selectedModTypeProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ModsPage extends HookConsumerWidget {
   const ModsPage({super.key});
@@ -57,12 +58,12 @@ class ModsPage extends HookConsumerWidget {
             ListTile(
               leading: const Icon(Icons.warning_amber),
               title: Text(
-                  'Library partially loaded · ${data.skippedPaths.length} skipped'),
-              trailing: const Text('View details'),
+                  appText.libraryPartlyLoadedNotice(data.skippedPaths.length)),
+              trailing: Text(appText.viewLoadIssues),
               onTap: () => showDialog<void>(
                   context: context,
                   builder: (dialog) => AlertDialog(
-                        title: const Text('Library load issues'),
+                        title: Text(appText.libraryLoadIssues),
                         content: SizedBox(
                             width: 600,
                             height: 320,
@@ -74,7 +75,7 @@ class ModsPage extends HookConsumerWidget {
                         actions: [
                           TextButton(
                               onPressed: () => Navigator.pop(dialog),
-                              child: const Text('Close'))
+                              child: Text(appText.close))
                         ],
                       )),
             ),
@@ -129,13 +130,11 @@ class ModsColumn extends ConsumerWidget {
         FilterButton(),
         BulkActionsMenu(),
         CustomTooltip(
-          message:
-              """• Left-click a ${type.label} to see assets and actions
-• Right-click a ${type.label} to see additional actions
-• Left-click while holding ${Platform.isMacOS ? 'command' : 'control button'} to select multiple ${type.label}s
-• Hovering over the backup icon on ${type.label}s shows times and file count mismatches
-• Hovering over the Mods/Saves selector shows the number of Mods and Saves
-• Bulk actions are affected by search and filters""",
+          message: appText.modsHelp(
+            type.label,
+            Platform.isMacOS ? appText.command : appText.controlButton,
+            type.pluralLabel,
+          ),
           messageTextStyle: TextStyle(fontSize: 16, height: 2),
           child: Icon(
             Icons.info_outline,

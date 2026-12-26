@@ -3,6 +3,7 @@ import 'dart:math' show max;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 const _quote = 0x22;
 const _backslash = 0x5c;
@@ -46,7 +47,7 @@ Map<String, String>? scanAssetUrls(Uint8List bytes) {
     return null;
   }
   if (first >= bytes.length || bytes[first] != 0x7b || bytes[last] != 0x7d) {
-    throw const FormatException('Expected a complete JSON object');
+    throw FormatException(appText.expectedACompleteJsonObject);
   }
 
   final urls = <String, String>{};

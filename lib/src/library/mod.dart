@@ -7,14 +7,39 @@ import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum ModTypeEnum {
-  mod('mod'),
-  save('save'),
-  savedObject('saved object');
+  mod,
+  save,
+  savedObject;
 
-  final String label;
-  const ModTypeEnum(this.label);
+  String get label => switch (this) {
+    mod => appText.modSingular,
+    save => appText.saveSingular,
+    savedObject => appText.savedObjectSingular,
+  };
+
+  /// Such as "1 mod" and "2 mods".
+  String countLabel(int count) => switch (this) {
+    mod => appText.modCount(count),
+    save => appText.saveCount(count),
+    savedObject => appText.savedObjectCount(count),
+  };
+
+  /// For several, as a title.
+  String get titleLabel => switch (this) {
+    mod => appText.modsTitle,
+    save => appText.savesTitle,
+    savedObject => appText.savedObjectsGroup,
+  };
+
+  /// For several.
+  String get pluralLabel => switch (this) {
+    mod => appText.modPlural,
+    save => appText.savePlural,
+    savedObject => appText.savedObjectPlural,
+  };
 }
 
 enum AudioAssetVisibility { useGlobalSetting, alwaysShow, alwaysHide }

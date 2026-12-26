@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
     show DownloadValidationResult, DomainReachabilityResult;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 Future<void> showDownloadValidationResultsDialog(
   BuildContext context,
@@ -41,19 +42,19 @@ class _DownloadValidationResultsDialog extends StatelessWidget {
         results.where((result) => result.invalidUrls.isNotEmpty).toList();
 
     return AlertDialog(
-      title: const Text('Download check results'),
+      title: Text(appText.downloadCheckResults),
       content: SizedBox(
         width: 650,
         height: 420,
         child: ListView(
           children: [
             if (unreachable.isNotEmpty) ...[
-              const _ResultHeading(
+              _ResultHeading(
                 icon: Icons.cloud_off,
                 color: Colors.orange,
-                title: 'Domains unreachable',
+                title: appText.domainsUnreachable,
                 description:
-                    'These domains could not be reached from the current network. Their resources were not marked invalid.',
+                    appText.domainsUnreachableHelp,
               ),
               ...unreachable.map(
                 (result) => _GroupedResult(
@@ -65,12 +66,12 @@ class _DownloadValidationResultsDialog extends StatelessWidget {
             if (unreachable.isNotEmpty && invalid.isNotEmpty)
               const Divider(height: 32),
             if (invalid.isNotEmpty) ...[
-              const _ResultHeading(
+              _ResultHeading(
                 icon: Icons.link_off,
                 color: Colors.redAccent,
-                title: 'Invalid resources',
+                title: appText.invalidResources,
                 description:
-                    'The domains are reachable, but these resource URLs are invalid.',
+                    appText.invalidResourcesHelp,
               ),
               ...invalid.map(
                 (result) => _GroupedResult(
@@ -85,7 +86,7 @@ class _DownloadValidationResultsDialog extends StatelessWidget {
       actions: [
         ElevatedButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(appText.close),
         ),
       ],
     );
@@ -109,7 +110,7 @@ class _DomainReachabilityResultsDialog extends StatelessWidget {
       });
 
     return AlertDialog(
-      title: const Text('Domain reachability results'),
+      title: Text(appText.domainReachabilityResults),
       content: SizedBox(
         width: 560,
         height: 420,
@@ -118,8 +119,12 @@ class _DomainReachabilityResultsDialog extends StatelessWidget {
           children: [
             Text(
               results.isEmpty
-                  ? 'No domains were found in Mods or Saves.'
-                  : '$reachableCount reachable, ${results.length - reachableCount} unreachable (${results.length} total)',
+                  ? appText.noDomainsFound
+                  : appText.reachabilitySummary(
+                      reachableCount,
+                      results.length - reachableCount,
+                      results.length,
+                    ),
             ),
             const SizedBox(height: 12),
             if (sorted.isNotEmpty)
@@ -137,8 +142,11 @@ class _DomainReachabilityResultsDialog extends StatelessWidget {
                             : Colors.redAccent,
                       ),
                       title: SelectableText(result.domain),
-                      trailing:
-                          Text(result.isReachable ? 'Reachable' : 'Unreachable'),
+                      trailing: Text(
+                        result.isReachable
+                            ? appText.reachable
+                            : appText.unreachable,
+                      ),
                     );
                   },
                 ),
@@ -149,7 +157,7 @@ class _DomainReachabilityResultsDialog extends StatelessWidget {
       actions: [
         ElevatedButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(appText.close),
         ),
       ],
     );
@@ -228,17 +236,20 @@ Future<bool> confirmBackupAfterCancellation(BuildContext context, String name,
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: const Text('Download cancelled'),
+      title: Text(appText.downloadCancelled),
       content: Text(
-          'Back up the files available for "$name"? Missing files will be left out.'
-          '${cleanup ? " The selected cleanup will still run for archived files." : ""}'),
+        appText.backupAfterCancelQuestion(
+          name,
+          cleanup ? appText.cleanupStillRuns : "",
+        ),
+      ),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Stop')),
+            child: Text(appText.stop)),
         FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Back up available files')),
+            child: Text(appText.backUpAvailableFiles)),
       ],
     ),
   );

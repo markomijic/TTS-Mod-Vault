@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class UrlCheckProgressBar extends ConsumerWidget {
   const UrlCheckProgressBar({super.key});
@@ -32,7 +33,7 @@ class UrlCheckProgressBar extends ConsumerWidget {
                 ),
               if (canceling)
                 Text(
-                  'Cancelling URL check',
+                  appText.cancellingUrlCheck,
                   style: TextStyle(fontSize: 18),
                 ),
               if (!canceling)
@@ -45,7 +46,7 @@ class UrlCheckProgressBar extends ConsumerWidget {
                           .cancelAllDownloads();
                     },
                     child: Text(
-                      'Cancel',
+                      appText.cancel,
                       style: TextStyle(fontSize: 16),
                     ),
                   ),

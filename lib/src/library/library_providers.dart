@@ -10,6 +10,7 @@ import 'package:tts_mod_vault/src/library/library.dart' show ModsStateNotifier;
 import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
 import 'package:tts_mod_vault/src/library/library_urls.dart' show LibraryUrls;
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum, Mod;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 final multiModsProvider = StateProvider<Set<String>>((ref) => {});
 
@@ -64,7 +65,7 @@ final selectedModTypeProvider = StateProvider<ModTypeEnum>(
   (ref) => ModTypeEnum.mod,
 );
 
-final loadingMessageProvider = StateProvider<String>((ref) => 'Loading');
+final loadingMessageProvider = StateProvider<String>((ref) => appText.loading);
 
 final modsProvider = AsyncNotifierProvider<ModsStateNotifier, ModsState>(
   () => ModsStateNotifier(),

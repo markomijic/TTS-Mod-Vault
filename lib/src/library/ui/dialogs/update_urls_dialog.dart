@@ -15,6 +15,7 @@ import 'package:tts_mod_vault/src/library/editing/url_help.dart'
     show updateUrlsHelp, updateUrlsInstruction;
 import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
     show copyToClipboard;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 void showUpdateUrlsDialog(
   BuildContext context,
@@ -65,10 +66,12 @@ class UpdateUrlsDialog extends HookConsumerWidget {
             contentPadding: EdgeInsets.symmetric(horizontal: 24),
             title: Row(
               children: [
-                Text('Update URLs'),
+                Text(appText.updateUrls),
                 Spacer(),
                 CustomTooltip(
-                  message: showExample.value ? 'Hide example' : 'Show example',
+                  message: showExample.value
+                      ? appText.hideExample
+                      : appText.showExample,
                   child: IconButton(
                     icon: Icon(
                       showExample.value ? Icons.help : Icons.help_outline,
@@ -80,7 +83,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                   ),
                 ),
                 CustomTooltip(
-                  message: 'Copy | pipe symbol to clipboard',
+                  message: appText.copyPipeSymbolToClipboard,
                   child: IconButton(
                     padding: EdgeInsets.zero,
                     onPressed: () => copyToClipboard(
@@ -142,7 +145,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                     SizedBox(height: 16),
                   ],
                   Text(
-                    'Old prefix',
+                    appText.oldPrefix,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 8),
@@ -155,12 +158,12 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                     decoration: InputDecoration(
                       fillColor: Colors.white,
                       border: OutlineInputBorder(),
-                      hintText: 'Enter new URL',
+                      hintText: appText.enterNewUrl,
                     ),
                   ),
                   SizedBox(height: 16),
                   Text(
-                    'New prefix',
+                    appText.newPrefix,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -176,7 +179,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                     decoration: InputDecoration(
                       fillColor: Colors.white,
                       border: OutlineInputBorder(),
-                      hintText: 'Enter new URL',
+                      hintText: appText.enterNewUrl,
                     ),
                   ),
                   SizedBox(height: 8),
@@ -193,7 +196,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                         },
                       ),
                       Text(
-                        'Rename existing asset files',
+                        appText.renameExistingAssetFiles,
                         style: TextStyle(fontSize: 16),
                       ),
                     ],
@@ -206,13 +209,13 @@ class UpdateUrlsDialog extends HookConsumerWidget {
             actions: [
               Icon(Icons.warning_amber_rounded, size: 32),
               Text(
-                'This action will edit your ${ref.read(selectedModTypeProvider).label} JSON files',
+                appText.editsJsonFiles(ref.read(selectedModTypeProvider).label),
                 style: TextStyle(fontSize: 16),
               ),
               SizedBox(width: 406),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('Cancel'),
+                child: Text(appText.cancel),
               ),
               ElevatedButton.icon(
                 onPressed: () {
@@ -225,7 +228,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                   Navigator.pop(context);
                 },
                 icon: Icon(Icons.edit),
-                label: Text('Apply'),
+                label: Text(appText.apply),
               ),
             ],
           ),

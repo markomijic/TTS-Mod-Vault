@@ -18,6 +18,7 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum BackupLocationChoice { replace, selectNew }
 
@@ -97,7 +98,7 @@ class SingleModBackupDialog extends HookConsumerWidget {
 
     final showWarning = showBackupState && backupsDir.isEmpty;
     final setBackupFolderMessage =
-        "Set a backup folder in Settings to show backup state after a restart or data refresh\nOr disable Backup State feature in Settings to hide this warning";
+        appText.backupStateHint;
 
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
@@ -118,18 +119,18 @@ class SingleModBackupDialog extends HookConsumerWidget {
                     }
                   },
                   icon: Icon(Icons.folder),
-                  label: const Text('Select folder'),
+                  label: Text(appText.selectFolder),
                 ),
               const Spacer(),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+                child: Text(appText.cancel),
               ),
               ElevatedButton(
                 onPressed: effectiveFolder == null || effectiveFolder.isEmpty
                     ? null
                     : () => confirm(effectiveFolder),
-                child: const Text('Confirm'),
+                child: Text(appText.confirm),
               ),
             ],
           ),
@@ -142,7 +143,7 @@ class SingleModBackupDialog extends HookConsumerWidget {
             SizedBox(
               width: 500,
               child: Text(
-                'Backup ${mod.saveName}',
+                appText.backupEntryTitle(mod.saveName),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style:
@@ -154,8 +155,8 @@ class SingleModBackupDialog extends HookConsumerWidget {
               Row(
                 spacing: 8,
                 children: [
-                  const Expanded(
-                    child: Text('Backup location:'),
+                  Expanded(
+                    child: Text(appText.backupLocation),
                   ),
                   DropdownButton<BackupLocationChoice>(
                     mouseCursor: SystemMouseCursors.click,
@@ -172,14 +173,14 @@ class SingleModBackupDialog extends HookConsumerWidget {
                         Container(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'Replace existing',
+                            appText.replaceExisting,
                             style: TextStyle(color: Colors.white),
                           ),
                         ),
                         Container(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'Select new folder',
+                            appText.selectNewFolder,
                             style: TextStyle(color: Colors.white),
                           ),
                         ),
@@ -189,14 +190,14 @@ class SingleModBackupDialog extends HookConsumerWidget {
                       DropdownMenuItem<BackupLocationChoice>(
                         value: BackupLocationChoice.replace,
                         child: Text(
-                          'Replace existing',
+                          appText.replaceExisting,
                           style: const TextStyle(color: Colors.black),
                         ),
                       ),
                       DropdownMenuItem<BackupLocationChoice>(
                         value: BackupLocationChoice.selectNew,
                         child: Text(
-                          'Select new folder',
+                          appText.selectNewFolder,
                           style: const TextStyle(color: Colors.black),
                         ),
                       ),
@@ -224,7 +225,7 @@ class SingleModBackupDialog extends HookConsumerWidget {
                     activeColor: Colors.white,
                   ),
                   Text(
-                    'Download missing assets first',
+                    appText.downloadMissingAssetsFirst,
                     style: TextStyle(
                       color: Colors.white,
                     ),
@@ -235,8 +236,8 @@ class SingleModBackupDialog extends HookConsumerWidget {
             Row(
               spacing: 8,
               children: [
-                const Expanded(
-                  child: Text('After backup:'),
+                Expanded(
+                  child: Text(appText.afterBackup),
                 ),
                 DropdownButton<PostBackupDeletionEnum>(
                   mouseCursor: SystemMouseCursors.click,
@@ -300,13 +301,13 @@ class SingleModBackupDialog extends HookConsumerWidget {
                     checkColor: Colors.black,
                     activeColor: Colors.white,
                   ),
-                  const Text(
-                    'Set as default backup folder',
+                  Text(
+                    appText.setAsDefaultBackupFolder,
                     style: TextStyle(color: Colors.white),
                   ),
-                  const CustomTooltip(
+                  CustomTooltip(
                     message:
-                        'After the backup finishes, this folder will be saved as your default backup folder and a full data reload will run.',
+                        appText.defaultFolderHint,
                     child: Icon(Icons.info_outline),
                   ),
                 ],
@@ -314,10 +315,15 @@ class SingleModBackupDialog extends HookConsumerWidget {
             // Show current backup path
             if (hasExistingBackup &&
                 locationChoice.value == BackupLocationChoice.replace)
-              Text('Backup to: $existingBackupFolder')
+              Text(appText.backupTo('$existingBackupFolder'))
             else
               Text(
-                  'Backup to: ${selectedFolder.value.isEmpty ? "(select folder)" : selectedFolder.value}'),
+                appText.backupTo(
+                  selectedFolder.value.isEmpty
+                      ? appText.noFolderSelected
+                      : selectedFolder.value,
+                ),
+              ),
           ],
         ),
       ),
@@ -329,17 +335,16 @@ Future<bool> _confirmReplacing(BuildContext context, String target) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: const Text('Backup already exists'),
+      title: Text(appText.backupAlreadyExists),
       content: Text(
-          'Replace this file? It can hold assets that are no longer on this '
-          'computer.\n\n$target'),
+          appText.replaceUnknownBackup(target)),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Keep it')),
+            child: Text(appText.keepIt)),
         FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Replace')),
+            child: Text(appText.replace)),
       ],
     ),
   );

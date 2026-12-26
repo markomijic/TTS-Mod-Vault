@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:tts_mod_vault/src/storage/data_folder.dart' show DataFolder;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Written out, because the names that path_provider uses come from the build.
 /// They changed between 2.0 and 2.1.
@@ -39,13 +40,13 @@ Future<void> checkDocuments(String documents, String? home) async {
     folder = p.dirname(folder);
   }
   if (home != null && p.equals(home, folder)) return;
-  throw FileSystemException('The folder is not there', documents);
+  throw FileSystemException(appText.theFolderIsNotThere, documents);
 }
 
 String supportFolder(String system, Map<String, String> environment) {
   String folder(String variable) {
     final value = environment[variable] ?? '';
-    if (value.isEmpty) throw StateError('$variable is not set');
+    if (value.isEmpty) throw StateError(appText.variableNotSet(variable));
     return value;
   }
 

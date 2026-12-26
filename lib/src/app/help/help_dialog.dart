@@ -13,6 +13,7 @@ import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
     show openUrl;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 Future<void> showHelpDialog(
     BuildContext context, Future<String?> Function() checkForUpdates) async {
@@ -23,7 +24,7 @@ Future<void> showHelpDialog(
         filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
         child: AlertDialog(
           title: Text(
-            'TTS Mod Vault v$currentVersion',
+            appText.versionTitle(currentVersion),
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           content: SizedBox(
@@ -34,19 +35,19 @@ Future<void> showHelpDialog(
               children: [
                 _HelpListTile(
                   icon: Icons.forum_outlined,
-                  title: 'Help & Feedback',
+                  title: appText.helpFeedback,
                   onTap: () async {
                     final result = await openUrl(steamDiscussionUrl);
                     if (!result && context.mounted) {
                       showSnackBar(
-                          context, "Failed to open: $steamDiscussionUrl");
+                          context, appText.failedToOpen(steamDiscussionUrl));
                       Navigator.of(context).pop();
                     }
                   },
                 ),
                 _HelpListTile(
                   icon: Icons.update,
-                  title: 'Check for updates',
+                  title: appText.checkForUpdates,
                   onTap: () async {
                     final releaseTag = await checkForUpdates();
                     if (releaseTag == null) return;
@@ -57,7 +58,7 @@ Future<void> showHelpDialog(
                       await showDownloadLatestVersionDialog(context, releaseTag);
                     } else {
                       if (context.mounted) {
-                        showSnackBar(context, 'No new updates found');
+                        showSnackBar(context, appText.noNewUpdatesFound);
                         Navigator.of(context).pop();
                       }
                     }
@@ -65,30 +66,32 @@ Future<void> showHelpDialog(
                 ),
                 _HelpListTile(
                   icon: Icons.article_outlined,
-                  title: 'Changelog',
+                  title: appText.changelog,
                   onTap: () {
                     showChangelogDialog(context);
                   },
                 ),
                 _HelpListTile(
                   icon: Icons.thumb_up_outlined,
-                  title: 'Endorse on NexusMods',
+                  title: appText.endorseOnNexusmods,
                   onTap: () async {
                     final result = await openUrl(nexusModsDownloadPageUrl);
                     if (!result && context.mounted) {
                       showSnackBar(
-                          context, "Failed to open: $nexusModsDownloadPageUrl");
+                        context,
+                        appText.failedToOpen(nexusModsDownloadPageUrl),
+                      );
                       Navigator.of(context).pop();
                     }
                   },
                 ),
                 _HelpListTile(
                   icon: Icons.favorite,
-                  title: 'Support on Ko-fi',
+                  title: appText.supportOnKoFi,
                   onTap: () async {
                     final result = await openUrl(kofiUrl);
                     if (!result && context.mounted) {
-                      showSnackBar(context, "Failed to open: $kofiUrl");
+                      showSnackBar(context, appText.failedToOpen(kofiUrl));
                       Navigator.of(context).pop();
                     }
                   },
@@ -99,7 +102,7 @@ Future<void> showHelpDialog(
           actions: [
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
+              child: Text(appText.close),
             ),
           ],
         ),

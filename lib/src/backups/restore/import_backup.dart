@@ -17,6 +17,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
 import 'package:tts_mod_vault/src/backups/restore/backup_restore.dart';
 import 'package:tts_mod_vault/src/backups/restore/import_backup_state.dart'
     show ImportBackupState;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 export 'package:tts_mod_vault/src/backups/restore/backup_restore.dart' show JsonConflictChoice, JsonImportConflict;
 
@@ -32,7 +33,7 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
     String? pngSourcePath,
   ) async {
     final log = ref.read(logProvider.notifier);
-    log.info('JSON import started: ${p.basename(sourcePath)}');
+    log.info(appText.jsonImportStarted(p.basename(sourcePath)));
     try {
       state = const ImportBackupState();
 
@@ -51,20 +52,20 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
           await File(pngSourcePath).copy(pngTargetPath);
         } catch (e) {
           // PNG failure doesn't prevent JSON import from succeeding
-          log.warning('Image not imported: ${failureReason(e)}',
-              details: {'Image': pngSourcePath});
+          log.warning(appText.imageNotImported(failureReason(e)),
+              details: {appText.detailImage: pngSourcePath});
         }
       }
 
       // Add the mod to the app state
       if (await _indexImport(targetPath, modType)) {
-        log.success('JSON import finished: $fileName',
-            details: {'Saved to': targetPath});
+        log.success(appText.jsonImportFinished(fileName),
+            details: {appText.detailSavedTo: targetPath});
       }
     } catch (e) {
       log.error(
-          'JSON import failed: ${p.basename(sourcePath)}, ${failureReason(e)}',
-          details: {'File': sourcePath});
+          appText.jsonImportFailed(p.basename(sourcePath), failureReason(e)),
+          details: {appText.detailFile: sourcePath});
     }
   }
 
@@ -78,11 +79,15 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
     } catch (error) {
       reason = failureReason(error);
     }
-    ref.read(logProvider.notifier).warning(
-      'Imported, but not in the library yet: ${p.basename(path)}. '
-      'Refresh to add it.',
-      details: {'Saved to': path, if (reason.isNotEmpty) 'Reason': reason},
-    );
+    ref
+        .read(logProvider.notifier)
+        .warning(
+          appText.importedNotInLibrary(p.basename(path)),
+          details: {
+            appText.detailSavedTo: path,
+            if (reason.isNotEmpty) appText.detailReason: reason,
+          },
+        );
     state = state.copyWith(unindexedPath: path);
     return false;
   }
@@ -118,11 +123,19 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
         state = state.copyWith(failedPaths: result.failed.keys.toList());
         for (final MapEntry(key: path, value: reason)
             in result.failed.entries) {
-          ref.read(logProvider.notifier).error(
-            '${p.basename(filePath)}: could not restore '
-            '${p.basename(path)}, $reason',
-            details: {'File': path, 'Backup': filePath},
-          );
+          ref
+              .read(logProvider.notifier)
+              .error(
+                appText.fileNotRestored(
+                  p.basename(filePath),
+                  p.basename(path),
+                  reason,
+                ),
+                details: {
+                  appText.detailFile: path,
+                  appText.detailBackup: filePath,
+                },
+              );
         }
       }
       await _indexImport(result.jsonPath, result.kind);
@@ -130,8 +143,8 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
     } catch (error) {
       state = state.copyWith(failedPaths: [filePath]);
       ref.read(logProvider.notifier).error(
-        'Import failed: ${p.basename(filePath)}, ${failureReason(error)}',
-        details: {'Backup': filePath},
+        appText.importFailed(p.basename(filePath), failureReason(error)),
+        details: {appText.detailBackup: filePath},
       );
       return {};
     }

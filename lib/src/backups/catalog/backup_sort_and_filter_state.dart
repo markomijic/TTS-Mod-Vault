@@ -1,3 +1,5 @@
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+
 enum BackupSortOptionEnum {
   nameAsc('A-Z'),
   nameDesc('Z-A'),
@@ -6,23 +8,36 @@ enum BackupSortOptionEnum {
   dateDesc('Newest'),
   dateAsc('Oldest');
 
-  const BackupSortOptionEnum(this.label);
-  final String label;
+  const BackupSortOptionEnum(this.storedName);
 
-  static BackupSortOptionEnum fromLabel(String label) {
+  /// In the settings file. It stays the same in every language.
+  final String storedName;
+
+  String get label => switch (this) {
+    nameAsc => appText.nameAscending,
+    nameDesc => appText.nameDescending,
+    sizeDesc => appText.largest,
+    sizeAsc => appText.smallest,
+    dateDesc => appText.newest,
+    dateAsc => appText.oldest,
+  };
+
+  static BackupSortOptionEnum fromStoredName(String name) {
     for (BackupSortOptionEnum option in BackupSortOptionEnum.values) {
-      if (option.label == label) return option;
+      if (option.storedName == name) return option;
     }
     return nameAsc;
   }
 }
 
 enum BackupMatchStatusEnum {
-  hasMatchingMod('Has matching mod'),
-  noMatchingMod('No matching mod');
+  hasMatchingMod,
+  noMatchingMod;
 
-  const BackupMatchStatusEnum(this.label);
-  final String label;
+  String get label => switch (this) {
+    hasMatchingMod => appText.hasMatchingMod,
+    noMatchingMod => appText.noMatchingMod,
+  };
 }
 
 class BackupSortAndFilterState {

@@ -12,6 +12,7 @@ import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
     show openUrl;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class HelpMenu extends ConsumerWidget {
   const HelpMenu({super.key});
@@ -29,8 +30,10 @@ class HelpMenu extends ConsumerWidget {
             foregroundColor: Colors.black,
           ),
           leadingIcon: Icon(Icons.update, color: Colors.black),
-          child:
-              Text('Check for updates', style: TextStyle(color: Colors.black)),
+          child: Text(
+            appText.checkForUpdates,
+            style: TextStyle(color: Colors.black),
+          ),
           onPressed: () async {
             final releaseTag =
                 await ref.read(updateChecksProvider.notifier).manual();
@@ -39,7 +42,7 @@ class HelpMenu extends ConsumerWidget {
             if (releaseTag.isNotEmpty) {
               await showDownloadLatestVersionDialog(context, releaseTag);
             } else {
-              showSnackBar(context, 'No new updates found');
+              showSnackBar(context, appText.noNewUpdatesFound);
             }
           },
         ),
@@ -50,7 +53,7 @@ class HelpMenu extends ConsumerWidget {
           ),
           onPressed: () => showChangelogDialog(context),
           leadingIcon: Icon(Icons.article, color: Colors.black),
-          child: Text('Changelog', style: TextStyle(color: Colors.black)),
+          child: Text(appText.changelog, style: TextStyle(color: Colors.black)),
         ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
@@ -58,11 +61,14 @@ class HelpMenu extends ConsumerWidget {
             foregroundColor: Colors.black,
           ),
           leadingIcon: Icon(Icons.help_outline, color: Colors.black),
-          child: Text('Help & Feedback', style: TextStyle(color: Colors.black)),
+          child: Text(
+            appText.helpFeedback,
+            style: TextStyle(color: Colors.black),
+          ),
           onPressed: () async {
             final result = await openUrl(steamDiscussionUrl);
             if (!result && context.mounted) {
-              showSnackBar(context, "Failed to open: $steamDiscussionUrl");
+              showSnackBar(context, appText.failedToOpen(steamDiscussionUrl));
             }
           },
         ),
@@ -80,7 +86,7 @@ class HelpMenu extends ConsumerWidget {
               controller.open();
             }
           },
-          label: Text('Help'),
+          label: Text(appText.help),
           icon: Icon(Icons.help_outline),
         );
       },

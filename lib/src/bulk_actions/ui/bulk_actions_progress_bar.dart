@@ -10,6 +10,7 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkActionsStatusEnum;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
     show bulkActionsProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkActionsProgressBar extends HookConsumerWidget {
   const BulkActionsProgressBar({super.key});
@@ -44,8 +45,10 @@ class BulkActionsProgressBar extends HookConsumerWidget {
               Expanded(
                 child: Text(
                   verifying && !bulkActionsState.cancelledBulkAction
-                      ? 'Verifying backup (${bulkActionsState.currentModNumber}/'
-                          '${bulkActionsState.totalModNumber})'
+                      ? appText.verifyingBackupProgress(
+                          bulkActionsState.currentModNumber,
+                          bulkActionsState.totalModNumber,
+                        )
                       : bulkActionsState.statusMessage,
                   maxLines: 4,
                   style: TextStyle(fontSize: 20),
@@ -60,7 +63,7 @@ class BulkActionsProgressBar extends HookConsumerWidget {
                     }
                   },
                   child: Text(
-                    'Cancel all',
+                    appText.cancelAll,
                     style: TextStyle(fontSize: 16),
                   ),
                 ),

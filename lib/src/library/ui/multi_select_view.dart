@@ -21,6 +21,7 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
     show selectedModsListProvider, selectedModTypeProvider;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show showConfirmDialog, showConfirmDialogWithCheckbox;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class MultiSelectView extends HookConsumerWidget {
   const MultiSelectView({super.key});
@@ -63,7 +64,7 @@ class MultiSelectView extends HookConsumerWidget {
           alignment: Alignment.topLeft,
           padding: EdgeInsets.only(top: 8),
           child: Text(
-            '${selectedMods.length} ${modType.label}s selected',
+            appText.entriesSelected(selectedMods.length, modType.pluralLabel),
             style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
         ),
@@ -96,7 +97,7 @@ class MultiSelectView extends HookConsumerWidget {
             children: [
               ElevatedButton.icon(
                 icon: const Icon(Icons.download, size: 18),
-                label: const Text('Download'),
+                label: Text(appText.download),
                 onPressed: () async {
                   if (actionInProgress) return;
 
@@ -109,14 +110,14 @@ class MultiSelectView extends HookConsumerWidget {
               ),
               ElevatedButton.icon(
                 icon: const Icon(Icons.archive, size: 18),
-                label: const Text('Backup'),
+                label: Text(appText.backupButton),
                 onPressed: () {
                   if (actionInProgress) return;
 
                   showDialog(
                     context: context,
                     builder: (context) => BulkBackupDialog(
-                      title: 'Backup all',
+                      title: appText.backupAll,
                       initialBehavior:
                           BulkBackupBehaviorEnum.replaceIfOutOfDate,
                       onConfirm:
@@ -140,14 +141,14 @@ class MultiSelectView extends HookConsumerWidget {
                     const Icon(Icons.archive),
                   ],
                 ),
-                label: const Text('Download & Backup'),
+                label: Text(appText.downloadBackup),
                 onPressed: () {
                   if (actionInProgress) return;
 
                   showDialog(
                     context: context,
                     builder: (context) => BulkBackupDialog(
-                      title: 'Download & backup all',
+                      title: appText.downloadBackupAll,
                       initialBehavior:
                           BulkBackupBehaviorEnum.replaceIfOutOfDate,
                       onConfirm: (
@@ -175,18 +176,18 @@ class MultiSelectView extends HookConsumerWidget {
               if (allModsAreMod)
                 ElevatedButton.icon(
                   icon: const Icon(Icons.update),
-                  label: const Text('Update mods'),
+                  label: Text(appText.updateMods),
                   onPressed: () {
                     if (actionInProgress) return;
 
                     showConfirmDialogWithCheckbox(
                       context,
-                      title: 'Update all mods',
+                      title: appText.updateAllMods,
                       message:
-                          'Check for updates and download newer versions from Steam Workshop',
-                      checkboxLabel: 'Force update',
+                          appText.workshopUpdateHint,
+                      checkboxLabel: appText.forceUpdate,
                       checkboxInfoMessage:
-                          'Re-download all mods even if already up to date',
+                          appText.forceUpdateHint,
                       onConfirm: (forceUpdate) {
                         presentUpdates(
                             context,
@@ -200,14 +201,14 @@ class MultiSelectView extends HookConsumerWidget {
                 ),
               ElevatedButton.icon(
                 icon: const Icon(Icons.delete, size: 18),
-                label: const Text('Delete assets'),
+                label: Text(appText.deleteAssets),
                 onPressed: () {
                   if (actionInProgress) return;
 
                   showDialog(
                     context: context,
                     builder: (context) => BulkDeleteDialog(
-                      title: 'Delete assets',
+                      title: appText.deleteAssets,
                       onConfirm: (deletionOption) {
                         ref
                             .read(bulkActionsProvider.notifier)
@@ -222,15 +223,13 @@ class MultiSelectView extends HookConsumerWidget {
               ),
               ElevatedButton.icon(
                 icon: const Icon(Icons.link),
-                label: const Text('Check for all invalid URLs'),
+                label: Text(appText.checkForAllInvalidUrls),
                 onPressed: () {
                   if (actionInProgress) return;
 
                   showConfirmDialog(
                     context,
-                    'This checks every asset URL across all selected mods with a '
-                    'network request per asset, which may take a while.\n\n'
-                    'Continue?',
+                    appText.checkSelectedUrlsConfirm,
                     () {
                       presentUrlChecks(
                           context,
@@ -243,7 +242,7 @@ class MultiSelectView extends HookConsumerWidget {
               ),
               ElevatedButton.icon(
                 icon: const Icon(Icons.edit),
-                label: const Text('Update URLs'),
+                label: Text(appText.updateUrls),
                 onPressed: () {
                   if (actionInProgress) return;
 

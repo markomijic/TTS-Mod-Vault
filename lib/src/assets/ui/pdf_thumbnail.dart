@@ -17,6 +17,7 @@ import 'package:tts_mod_vault/src/assets/previews/pdf_thumbnail_renderer.dart'
 import 'package:tts_mod_vault/src/shared/platform/files.dart' show openFile;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show getFileNameFromURL;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Renders the first page of a downloaded PDF as a thumbnail.
 ///
@@ -76,7 +77,7 @@ class PdfThumbnail extends HookConsumerWidget {
       content = _PlaceholderTile(
         fileName: fileName,
         icon: Icons.picture_as_pdf,
-        label: 'Not downloaded',
+        label: appText.notDownloadedYet,
         iconColor: Colors.red,
       );
     } else if (imageProvider != null) {
@@ -87,7 +88,7 @@ class PdfThumbnail extends HookConsumerWidget {
         errorBuilder: (context, error, stackTrace) => _PlaceholderTile(
           fileName: fileName,
           icon: Icons.broken_image,
-          label: 'Failed to load PDF',
+          label: appText.failedToLoadPdf,
           iconColor: Colors.orange,
         ),
       );
@@ -96,7 +97,7 @@ class PdfThumbnail extends HookConsumerWidget {
       content = _PlaceholderTile(
         fileName: fileName,
         icon: Icons.broken_image,
-        label: 'Failed to load PDF',
+        label: appText.failedToLoadPdf,
         iconColor: Colors.orange,
       );
     } else {

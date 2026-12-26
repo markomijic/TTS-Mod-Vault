@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
+import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
@@ -79,6 +80,25 @@ void main() {
       'showTitleOnCards': !container.read(settingsProvider).showTitleOnCards,
     }));
     expect(container.read(modsProvider), same(loaded));
+  });
+
+  test('stored and compared names stay the same whatever their text', () {
+    for (final (key, names) in [
+      (
+        'defaultSortOption',
+        ['A-Z', 'Newest', 'Recently updated', 'Missing assets']
+      ),
+      (
+        'defaultBackupSortOption',
+        ['A-Z', 'Z-A', 'Largest', 'Smallest', 'Newest', 'Oldest']
+      ),
+    ]) {
+      expect([
+        for (final name in names) SettingsState.fromJson({key: name}).toJson()[key],
+      ], names);
+    }
+    expect([for (final type in AssetTypeEnum.values) type.folderName],
+        ['AssetBundles', 'Audio', 'Images', 'Models', 'PDF']);
   });
 
   test('malformed preferences survive startup and failed writes stay private',

@@ -9,6 +9,7 @@ import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
     show openUrl;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 Future<void> showDownloadLatestVersionDialog(
   BuildContext context,
@@ -21,21 +22,19 @@ Future<void> showDownloadLatestVersionDialog(
       return BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
         child: AlertDialog(
-          content: Text(
-            "Your version: $currentVersion\nLatest version: $latestVersion\n\nA new application version is available.\nWould you like to open the download page?",
-          ),
+          content: Text(appText.updateAvailable(currentVersion, latestVersion)),
           actions: [
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop('cancel'),
-              child: const Text('Cancel'),
+              child: Text(appText.cancel),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop('nexusmods'),
-              child: const Text('Nexus Mods'),
+              child: Text(appText.nexusMods),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop('github'),
-              child: const Text('GitHub'),
+              child: Text(appText.github),
             ),
           ],
         ),
@@ -48,7 +47,7 @@ Future<void> showDownloadLatestVersionDialog(
       Future.delayed(kThemeChangeDuration, () async {
         final result = await openUrl(nexusModsDownloadPageUrl);
         if (!result && context.mounted) {
-          showSnackBar(context, "Failed to open: $nexusModsDownloadPageUrl");
+          showSnackBar(context, appText.failedToOpen(nexusModsDownloadPageUrl));
         }
       });
       break;
@@ -58,7 +57,7 @@ Future<void> showDownloadLatestVersionDialog(
         final url = getGitHubReleaseUrl(releaseTag);
         final result = await openUrl(url);
         if (!result && context.mounted) {
-          showSnackBar(context, "Failed to open: $url");
+          showSnackBar(context, appText.failedToOpen(url));
         }
       });
       break;

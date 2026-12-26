@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 String? formatTimestamp(String? timestamp) {
   if (timestamp == null) return null;
@@ -13,16 +14,13 @@ String? formatTimestamp(String? timestamp) {
   }
 }
 
-/// Such as "1 file" and "2 files".
-String countOf(int count, String noun) => '$count $noun${count == 1 ? '' : 's'}';
-
 /// Such as "512 B", "3.4 MB" and "12.0 GB".
 String formatSize(int bytes) {
-  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024) return appText.sizeBytes(bytes);
   var size = bytes / 1024;
-  for (final unit in ['KB', 'MB']) {
+  for (final unit in [appText.unitKilobytes, appText.unitMegabytes]) {
     if (size < 1024) return '${size.toStringAsFixed(1)} $unit';
     size /= 1024;
   }
-  return '${size.toStringAsFixed(1)} GB';
+  return appText.sizeGigabytes(size.toStringAsFixed(1));
 }

@@ -35,6 +35,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/backups/archive/zip_asset_counter.dart'
     show ZipAssetCounter;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
   final Ref ref;
@@ -63,7 +64,8 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
       return;
     }
 
-    ref.read(loadingMessageProvider.notifier).state = 'Loading backup files';
+    ref.read(loadingMessageProvider.notifier).state =
+        appText.loadingBackupFiles;
 
     // Stat all files to get filesystem metadata
     final fileMetas = <_FileMeta>[];
@@ -284,13 +286,13 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
         }
       }
       if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
-        log.success('Backup deleted: ${backup.filename}',
-            details: {'Backup': backup.filepath});
+        log.success(appText.backupDeleted(backup.filename),
+            details: {appText.detailBackup: backup.filepath});
       }
       return true;
     } catch (error) {
-      log.error('Backup not deleted: ${backup.filename}, ${failureReason(error)}',
-          details: {'Backup': backup.filepath});
+      log.error(appText.backupNotDeleted(backup.filename, failureReason(error)),
+          details: {appText.detailBackup: backup.filepath});
       return false;
     } finally {
       state = state.copyWith(deletingBackup: false);

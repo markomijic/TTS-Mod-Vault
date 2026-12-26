@@ -13,11 +13,11 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
-import 'package:tts_mod_vault/src/shared/formatting.dart' show countOf;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetUrlKey, assetStemKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class CleanupNotifier extends StateNotifier<CleanUpState> {
   final Ref ref;
@@ -29,7 +29,7 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
     Function(int fileCount) onAwaitingConfirmation,
   ) async {
     final log = ref.read(logProvider.notifier);
-    log.info('Cleanup started: looking for unused files');
+    log.info(appText.cleanupStarted);
     try {
       state = CleanUpState(
         status: CleanUpStatusEnum.scanning,
@@ -38,12 +38,12 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
       );
 
       if (ref.read(modsProvider).asData?.value.scanIncomplete != false) {
-        throw StateError('Library scan incomplete. Resolve load issues and refresh before cleanup.');
+        throw StateError(appText.cleanupNeedsFullScan);
       }
       final allMods = ref.read(modsProvider.notifier).getAllMods();
 
       if (allMods.isEmpty) {
-        throw "no mods available, cancelling cleanup";
+        throw appText.noModsAvailableCancellingCleanup;
       }
 
       final allEntryKeys = await Isolate.run(
@@ -51,7 +51,7 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
 
       final libraryUrls = ref.read(libraryUrlsProvider).all;
       if (allEntryKeys.any((key) => libraryUrls[key] == null)) {
-        throw StateError('Asset references incomplete. Refresh before cleanup.');
+        throw StateError(appText.cleanupNeedsReferences);
       }
 
       final referencedFiles = await Isolate.run(
@@ -123,7 +123,7 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
         allFilesToDelete.addAll(unused);
         if (failure != null) {
           skipped++;
-          log.warning('Cleanup skipped a folder: $failure');
+          log.warning(appText.cleanupSkippedAFolder(failure));
         }
       }
 
@@ -135,10 +135,12 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
       );
 
       if (allFilesToDelete.isEmpty) {
-        const result = 'Cleanup finished: no unused files found';
+        final result = appText.cleanupFoundNothing;
         skipped == 0
             ? log.success(result)
-            : log.warning('$result, ${countOf(skipped, 'folder')} skipped');
+            : log.warning(
+                appText.resultWithSkipped(result, appText.folderCount(skipped)),
+              );
       } else {
         onAwaitingConfirmation(allFilesToDelete.length);
       }
@@ -159,14 +161,14 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
 
       final log = ref.read(logProvider.notifier);
       for (final MapEntry(key: path, value: reason) in failures.entries) {
-        log.error('Unused file not deleted: ${p.basename(path)}, $reason',
-            details: {'File': path});
+        log.error(appText.unusedFileNotDeleted(p.basename(path), reason),
+            details: {appText.detailFile: path});
       }
-      final result = 'Cleanup finished: ${countOf(deleted, 'file')} deleted';
+      final result = appText.cleanupFinished(appText.fileCount(deleted));
       if (failures.isEmpty) {
         log.success(result);
       } else {
-        log.warning('$result, ${failures.length} failed');
+        log.warning(appText.resultWithFailed(result, failures.length));
       }
       state = const CleanUpState();
     } catch (e) {
@@ -177,7 +179,7 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
   void _fail(Object error) {
     ref
         .read(logProvider.notifier)
-        .error('Cleanup failed: ${failureReason(error)}');
+        .error(appText.cleanupFailed(failureReason(error)));
     state = CleanUpState(errorMessage: '$error');
   }
 
@@ -203,7 +205,7 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
   void cancel() {
     ref
         .read(logProvider.notifier)
-        .info('Cleanup cancelled: no files were deleted');
+        .info(appText.cleanupCancelled);
     state = const CleanUpState();
   }
 }

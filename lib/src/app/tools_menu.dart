@@ -13,6 +13,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show settingsProvider;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show showConfirmDialog;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ToolsMenu extends ConsumerWidget {
   const ToolsMenu({super.key});
@@ -36,12 +37,12 @@ class ToolsMenu extends ConsumerWidget {
             await cleanupNotifier.startCleanup(
               (count) {
                 final itemTypes = ref.read(settingsProvider).showSavedObjects
-                    ? "mods, saves and saved objects"
-                    : "mods and saves";
+                    ? appText.modsSavesAndSavedObjects
+                    : appText.modsAndSaves;
 
                 showConfirmDialog(
                   context,
-                  '$count files found that are not used by any of your $itemTypes.\nAre you sure you want to delete them?',
+                  appText.cleanupConfirmShort(count, itemTypes),
                   () async {
                     await cleanupNotifier.executeDelete();
                   },
@@ -54,7 +55,7 @@ class ToolsMenu extends ConsumerWidget {
           },
           leadingIcon: Icon(Icons.delete_sweep, color: Colors.black),
           child: Text(
-            'Clean up unused files',
+            appText.cleanUpUnusedFiles,
             style: TextStyle(color: Colors.black),
           ),
         ),
@@ -66,7 +67,7 @@ class ToolsMenu extends ConsumerWidget {
           onPressed: () {
             showConfirmDialog(
               context,
-              'This will clear the Vault\'s cache and reload mod information from your files.\n\nYour downloaded asset files will not be affected.\n\nContinue?',
+              appText.clearCacheConfirm,
               () async => await ref.read(modsProvider.notifier).loadModsData(clearCache: true),
             );
           },
@@ -74,8 +75,8 @@ class ToolsMenu extends ConsumerWidget {
             Icons.refresh,
             color: Colors.black,
           ),
-          child: const Text(
-            'Clear Vault cache',
+          child: Text(
+            appText.clearVaultCache,
             style: TextStyle(color: Colors.black),
           ),
         ),
@@ -92,7 +93,7 @@ class ToolsMenu extends ConsumerWidget {
             Icons.download,
             color: Colors.black,
           ),
-          child: const Text('Download Workshop Mods',
+          child: Text(appText.downloadWorkshopMods,
               style: TextStyle(
                 color: Colors.black,
               )),
@@ -113,7 +114,7 @@ class ToolsMenu extends ConsumerWidget {
                     controller.open();
                   }
                 },
-          label: Text('Tools'),
+          label: Text(appText.tools),
           icon: Icon(Icons.build),
         );
       },

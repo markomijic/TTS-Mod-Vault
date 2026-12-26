@@ -2,12 +2,13 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Whether the user confirmed.
 Future<bool> askToConfirm(
   BuildContext context,
   String message, {
-  String confirmLabel = 'Confirm',
+  String? confirmLabel,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -18,11 +19,11 @@ Future<bool> askToConfirm(
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(appText.cancel),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(confirmLabel),
+            child: Text(confirmLabel ?? appText.confirm),
           ),
         ],
       ),
@@ -47,11 +48,11 @@ void showConfirmDialog(
           actions: [
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop('cancel'),
-              child: const Text('Cancel'),
+              child: Text(appText.cancel),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop('confirm'),
-              child: const Text('Confirm'),
+              child: Text(appText.confirm),
             ),
           ],
         ),
@@ -139,13 +140,13 @@ Future<void> showConfirmDialogWithCheckbox(
                   onPressed: () => Navigator.of(
                     context,
                   ).pop({'action': 'cancel', 'checkboxValue': checkboxValue}),
-                  child: const Text('Cancel'),
+                  child: Text(appText.cancel),
                 ),
                 ElevatedButton(
                   onPressed: () => Navigator.of(
                     context,
                   ).pop({'action': 'confirm', 'checkboxValue': checkboxValue}),
-                  child: const Text('Confirm'),
+                  child: Text(appText.confirm),
                 ),
               ],
             ),

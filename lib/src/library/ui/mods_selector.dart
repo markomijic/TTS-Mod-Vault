@@ -14,6 +14,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Chooses between the mods, saves, saved objects and backups.
 class ModsSelector extends ConsumerWidget {
@@ -36,15 +37,24 @@ class ModsSelector extends ConsumerWidget {
 
     // Without a type it's the backups.
     final sections = <({String label, int count, ModTypeEnum? type})>[
-      (label: 'Mods', count: data?.mods.length ?? 0, type: ModTypeEnum.mod),
-      (label: 'Saves', count: data?.saves.length ?? 0, type: ModTypeEnum.save),
+      (
+        label: appText.modsTitle,
+        count: data?.mods.length ?? 0,
+        type: ModTypeEnum.mod,
+      ),
+      (
+        label: appText.savesTitle,
+        count: data?.saves.length ?? 0,
+        type: ModTypeEnum.save,
+      ),
       if (showSavedObjects)
         (
-          label: 'Saved Objects',
+          label: appText.savedObjectsTitle,
           count: data?.savedObjects.length ?? 0,
           type: ModTypeEnum.savedObject,
         ),
-      if (hasBackupFolder) (label: 'Backups', count: backupCount, type: null),
+      if (hasBackupFolder)
+        (label: appText.backups, count: backupCount, type: null),
     ];
     final counts = [
       for (final section in sections)

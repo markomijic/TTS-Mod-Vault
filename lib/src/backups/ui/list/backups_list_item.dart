@@ -16,6 +16,7 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
 import 'package:tts_mod_vault/src/backups/ui/select_backup.dart'
     show onBackupPointerDown;
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 const _thumbnailSide = 64.0;
 
@@ -118,8 +119,15 @@ class BackupsListItem extends HookConsumerWidget {
                       ),
                     ),
                     CustomTooltip(
-                      message:
-                          "${hasMatchingMod ? "Imported" : "Not imported"}\n${backup.fileSizeMB}\n${backup.totalAssetCount} asset files\n${formatTimestamp(backup.lastModifiedTimestamp.toString())}",
+                      message: appText.backupSummary(
+                        hasMatchingMod ? appText.imported : appText.notImported,
+                        backup.fileSizeMB,
+                        backup.totalAssetCount,
+                        formatTimestamp(
+                              backup.lastModifiedTimestamp.toString(),
+                            ) ??
+                            '',
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

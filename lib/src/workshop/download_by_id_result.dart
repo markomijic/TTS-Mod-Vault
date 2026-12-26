@@ -1,3 +1,5 @@
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+
 class DownloadByIdResult {
   final String modId;
   final String? modName;
@@ -30,27 +32,30 @@ class DownloadByIdSummary {
     if (totalCount == 1) {
       final result = results.first;
       if (result.success) {
-        return 'Mod downloaded successfully: ${result.modName ?? result.modId}';
+        return appText.downloadedModSuccessfully(
+          result.modName ?? result.modId,
+        );
       } else {
-        return '[${result.modId}] ${result.errorMessage ?? "Unknown error"}';
+        return '[${result.modId}] ${result.errorMessage ?? appText.unknownError}';
       }
     }
 
     final buffer = StringBuffer();
-    buffer.writeln('Downloaded $successCount of $totalCount mods successfully');
+    buffer.writeln(appText.downloadedModsOf(successCount, totalCount));
 
     if (successful.isNotEmpty) {
-      buffer.writeln('\nSuccessfully downloaded:');
+      buffer.writeln(appText.downloadedList);
       for (final result in successful) {
         buffer.writeln('  • ${result.modName ?? result.modId}');
       }
     }
 
     if (failed.isNotEmpty) {
-      buffer.writeln('\nFailed:');
+      buffer.writeln(appText.failedList);
       for (final result in failed) {
         buffer.writeln(
-            '  • [${result.modId}] ${result.errorMessage ?? "Unknown error"}');
+          '  • [${result.modId}] ${result.errorMessage ?? appText.unknownError}',
+        );
       }
     }
 

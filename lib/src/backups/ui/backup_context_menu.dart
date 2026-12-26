@@ -10,6 +10,7 @@ import 'package:tts_mod_vault/src/shared/platform/files.dart'
     show openInFileExplorer;
 import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
     show ClickablePopupMenuItem;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 void showBackupContextMenu(
   BuildContext context,
@@ -34,26 +35,29 @@ void showBackupContextMenu(
         value: 'import',
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.unarchive), Text('Import Backup')],
+          children: [Icon(Icons.unarchive), Text(appText.importBackup)],
         ),
       ),
       ClickablePopupMenuItem(
         value: 'openInExplorer',
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.folder_open), Text('Open in File Explorer')],
+          children: [Icon(Icons.folder_open), Text(appText.openInFileExplorer)],
         ),
       ),
       ClickablePopupMenuItem(
         value: 'copyFilename',
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.file_copy), Text('Copy Filename')],
+          children: [Icon(Icons.file_copy), Text(appText.copyFilename)],
         ),
       ),
       ClickablePopupMenuItem(
         value: 'delete',
-        child: Row(spacing: 8, children: [Icon(Icons.delete), Text('Delete')]),
+        child: Row(
+          spacing: 8,
+          children: [Icon(Icons.delete), Text(appText.delete)],
+        ),
       ),
     ],
   ).then((value) async {

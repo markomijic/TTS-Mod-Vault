@@ -76,8 +76,8 @@ class SettingsState {
       'concurrentDownloads': concurrentDownloads,
       'showSavedObjects': showSavedObjects,
       'showBackupState': showBackupState,
-      'defaultSortOption': defaultSortOption.label,
-      'defaultBackupSortOption': defaultBackupSortOption.label,
+      'defaultSortOption': defaultSortOption.storedName,
+      'defaultBackupSortOption': defaultBackupSortOption.storedName,
       'forceBackupJsonFilename': forceBackupJsonFilename,
       'ignoreAudioAssets': ignoreAudioAssets,
       'allowCustomSavesFolder': allowCustomSavesFolder,
@@ -118,7 +118,7 @@ class SettingsState {
   static BackupSortOptionEnum _parseBackupSortOptionEnum(
       dynamic value, BackupSortOptionEnum defaultValue) {
     if (value == null) return defaultValue;
-    if (value is String) return BackupSortOptionEnum.fromLabel(value);
+    if (value is String) return BackupSortOptionEnum.fromStoredName(value);
     return defaultValue;
   }
 
@@ -126,7 +126,7 @@ class SettingsState {
       dynamic value, SortOptionEnum defaultValue) {
     if (value == null) return defaultValue;
     if (value is String) {
-      return SortOptionEnum.fromLabel(value);
+      return SortOptionEnum.fromStoredName(value);
     }
     return defaultValue;
   }

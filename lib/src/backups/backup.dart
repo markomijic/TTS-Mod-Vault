@@ -37,6 +37,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/backups/backup_filename.dart'
     show getBackupFilenameByMod;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BackupNotifier extends StateNotifier<BackupState> {
   final Ref ref;
@@ -72,7 +73,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
             );
       if (folder == null) return const BackupOutcome.cancelled();
       state = state.copyWith(status: BackupStatusEnum.backingUp);
-      if (!isBulk) log.info('Backup started: ${mod.saveName}', mod: mod);
+      if (!isBulk) log.info(appText.backupStarted(mod.saveName), mod: mod);
 
       final directories = ref.read(directoriesProvider);
       final notifier = ref.read(directoriesProvider.notifier);
@@ -114,7 +115,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
       final stat = await target.stat();
       if (stat.type != FileSystemEntityType.file || stat.size <= 0) {
         throw FileSystemException(
-          'Backup unavailable after writing',
+          appText.backupUnavailableAfterWriting,
           target.path,
         );
       }
@@ -129,18 +130,21 @@ class BackupNotifier extends StateNotifier<BackupState> {
 
       if (sources.missing > 0 || sources.ambiguous > 0) {
         log.warning(
-          'Backup finished without some assets: ${mod.saveName}, '
-          '${sources.missing} missing, ${sources.ambiguous} ambiguous',
-          details: {'Backup': target.path},
+          appText.backupFinishedIncomplete(
+            mod.saveName,
+            sources.missing,
+            sources.ambiguous,
+          ),
+          details: {appText.detailBackup: target.path},
           mod: mod,
         );
       } else if (!isBulk) {
-        log.success('Backup finished and verified: ${mod.saveName}',
-            details: {'Backup': target.path}, mod: mod);
+        log.success(appText.backupFinishedAndVerified(mod.saveName),
+            details: {appText.detailBackup: target.path}, mod: mod);
       }
       return BackupOutcome.created(sources.assets);
     } catch (error) {
-      log.error('Backup failed: ${mod.saveName}, ${failureReason(error)}',
+      log.error(appText.backupFailed(mod.saveName, failureReason(error)),
           mod: mod);
       return const BackupOutcome.failed();
     } finally {

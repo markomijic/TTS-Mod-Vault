@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkDeleteDialog extends HookConsumerWidget {
   final String title;
@@ -36,14 +37,14 @@ class BulkDeleteDialog extends HookConsumerWidget {
               const Spacer(),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+                child: Text(appText.cancel),
               ),
               ElevatedButton(
                 onPressed: () {
                   onConfirm.call(selectedDeletion.value);
                   Navigator.pop(context);
                 },
-                child: const Text('Confirm'),
+                child: Text(appText.confirm),
               ),
             ],
           ),
@@ -60,8 +61,8 @@ class BulkDeleteDialog extends HookConsumerWidget {
             Row(
               spacing: 8,
               children: [
-                const Expanded(
-                  child: Text('Shared assets:'),
+                Expanded(
+                  child: Text(appText.sharedAssets),
                 ),
                 DropdownButton<PostBackupDeletionEnum>(
                   mouseCursor: SystemMouseCursors.click,

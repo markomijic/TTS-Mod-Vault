@@ -28,6 +28,7 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
     show bulkActionsProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkActionsMenu extends HookConsumerWidget {
   const BulkActionsMenu({super.key});
@@ -59,7 +60,7 @@ class BulkActionsMenu extends HookConsumerWidget {
 
     return CustomTooltip(
       message: bulkActionLimited
-          ? 'Bulk actions will apply only to the current selection because of search and/or filters'
+          ? appText.bulkActionsLimitedHint
           : '',
       waitDuration: Duration(milliseconds: 750),
       child: Badge(
@@ -103,8 +104,8 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
 
     final bulkActionsButtonText = useMemoized(
       () => bulkActionLimited
-          ? 'Bulk actions (${'$filteredModsLength/$totalMods'})'
-          : 'Bulk actions',
+          ? appText.bulkActionsPart('$filteredModsLength/$totalMods')
+          : appText.bulkActions,
       [bulkActionLimited, filteredModsLength, totalMods],
     );
 
@@ -117,7 +118,10 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
             foregroundColor: Colors.black,
           ),
           leadingIcon: Icon(Icons.download, color: Colors.black),
-          child: Text('Download all', style: TextStyle(color: Colors.black)),
+          child: Text(
+            appText.downloadAll,
+            style: TextStyle(color: Colors.black),
+          ),
           onPressed: () async {
             if (actionInProgress) return;
 
@@ -134,14 +138,14 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
             foregroundColor: Colors.black,
           ),
           leadingIcon: Icon(Icons.archive, color: Colors.black),
-          child: Text('Backup all', style: TextStyle(color: Colors.black)),
+          child: Text(appText.backupAll, style: TextStyle(color: Colors.black)),
           onPressed: () {
             if (actionInProgress) return;
 
             showDialog(
               context: context,
               builder: (context) => BulkBackupDialog(
-                title: 'Backup all',
+                title: appText.backupAll,
                 initialBehavior: BulkBackupBehaviorEnum.replaceIfOutOfDate,
                 onConfirm:
                     (behavior, folder, postBackupDeletion, setAsDefault) {
@@ -165,7 +169,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
           leadingIcon: Icon(Icons.download, color: Colors.black),
           trailingIcon: Icon(Icons.archive, color: Colors.black),
           child: Text(
-            'Download & backup all',
+            appText.downloadBackupAll,
             style: TextStyle(color: Colors.black),
           ),
           onPressed: () {
@@ -174,7 +178,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
             showDialog(
               context: context,
               builder: (context) => BulkBackupDialog(
-                title: 'Download & backup all',
+                title: appText.downloadBackupAll,
                 initialBehavior: BulkBackupBehaviorEnum.replaceIfOutOfDate,
                 onConfirm:
                     (behavior, folder, postBackupDeletion, setAsDefault) async {
@@ -202,7 +206,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
             ),
             leadingIcon: Icon(Icons.update, color: Colors.black),
             child: Text(
-              'Update all mods',
+              appText.updateAllMods,
               style: TextStyle(color: Colors.black),
             ),
             onPressed: () {
@@ -210,15 +214,15 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
 
               showConfirmDialogWithCheckbox(
                 context,
-                title: 'Update all mods',
+                title: appText.updateAllMods,
                 message:
-                    'Check for updates and download newer versions from Steam Workshop',
-                checkboxLabel: 'Force update',
+                    appText.workshopUpdateHint,
+                checkboxLabel: appText.forceUpdate,
                 checkboxInfoMessage:
-                    'Re-download all mods even if already up to date',
+                    appText.forceUpdateHint,
                 showWarning: true,
                 warningText:
-                    "This feature has been tested with various mods, however it's recommended to let\nTabletop Simulator handle updates for subscribed mods to avoid unexpected issues.",
+                    appText.workshopUpdateWarning,
                 onConfirm: (forceUpdate) {
                   presentUpdates(
                       context,
@@ -235,7 +239,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
           ),
           leadingIcon: Icon(Icons.delete, color: Colors.black),
           child: Text(
-            'Delete all assets',
+            appText.deleteAllAssets,
             style: TextStyle(color: Colors.black),
           ),
           onPressed: () {
@@ -244,7 +248,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
             showDialog(
               context: context,
               builder: (context) => BulkDeleteDialog(
-                title: 'Delete all assets',
+                title: appText.deleteAllAssets,
                 onConfirm: (deletionOption) {
                   ref.read(bulkActionsProvider.notifier).deleteAssetsAllMods(
                         ref.read(filteredModsProvider),
@@ -262,7 +266,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
           ),
           leadingIcon: Icon(Icons.link, color: Colors.black),
           child: Text(
-            'Check for all invalid URLs',
+            appText.checkForAllInvalidUrls,
             style: TextStyle(color: Colors.black),
           ),
           onPressed: () {
@@ -270,8 +274,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
 
             showConfirmDialog(
               context,
-              'This checks every asset URL across all listed mods with a network '
-              'request per asset, which may take a while.\n\nContinue?',
+              appText.checkAllUrlsConfirm,
               () {
                 presentUrlChecks(
                     context,
@@ -288,7 +291,10 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
             foregroundColor: Colors.black,
           ),
           leadingIcon: Icon(Icons.edit, color: Colors.black),
-          child: Text('Update all URLs', style: TextStyle(color: Colors.black)),
+          child: Text(
+            appText.updateAllUrls,
+            style: TextStyle(color: Colors.black),
+          ),
           onPressed: () {
             if (actionInProgress) return;
 

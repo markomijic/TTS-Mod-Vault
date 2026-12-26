@@ -8,6 +8,7 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupSortAndFilterProvider;
 import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter_state.dart'
     show BackupMatchStatusEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BackupFilterButton extends HookConsumerWidget {
   const BackupFilterButton({super.key});
@@ -36,7 +37,9 @@ class BackupFilterButton extends HookConsumerWidget {
     }, [selectedFolders, selectedMatchStatuses]);
 
     final filtersText = useMemoized(() {
-      return totalFilters > 0 ? 'Filters ($totalFilters)' : 'Filters';
+      return totalFilters > 0
+          ? appText.filtersActive(totalFilters)
+          : appText.filters;
     }, [totalFilters]);
 
     return SizedBox(
@@ -82,7 +85,7 @@ class BackupFilterButton extends HookConsumerWidget {
                 Icon(Icons.clear),
                 Expanded(
                   child: Text(
-                    'Clear all',
+                    appText.clearAll,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -122,7 +125,7 @@ class BackupFilterButton extends HookConsumerWidget {
                       Icon(Icons.clear),
                       Expanded(
                         child: Text(
-                          'Clear all',
+                          appText.clearAll,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -169,8 +172,8 @@ class BackupFilterButton extends HookConsumerWidget {
                 width: 110,
                 child: Text(
                   selectedFolders.isEmpty
-                      ? 'Folders'
-                      : 'Folders (${selectedFolders.length})',
+                      ? appText.folders
+                      : appText.foldersActive(selectedFolders.length),
                 ),
               ),
             ),
@@ -205,7 +208,7 @@ class BackupFilterButton extends HookConsumerWidget {
                     Icon(Icons.clear),
                     Expanded(
                       child: Text(
-                        'Clear all',
+                        appText.clearAll,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -253,8 +256,8 @@ class BackupFilterButton extends HookConsumerWidget {
               width: 110,
               child: Text(
                 selectedMatchStatuses.isEmpty
-                    ? 'Matching mod'
-                    : 'Matching mod (${selectedMatchStatuses.length})',
+                    ? appText.matchingMod
+                    : appText.matchingModActive(selectedMatchStatuses.length),
               ),
             ),
           ),

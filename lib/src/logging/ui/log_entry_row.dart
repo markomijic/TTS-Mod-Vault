@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/logging/log_entry.dart' show LogEntry;
 import 'package:tts_mod_vault/src/logging/ui/log_style.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// One line of the log. Opened, it shows everything that is known.
 class LogEntryRow extends StatelessWidget {
@@ -64,9 +65,9 @@ class LogEntryRow extends StatelessWidget {
                 spacing: 4,
                 children: [
                   for (final MapEntry(:key, :value) in {
-                    if (mod != null) 'Mod': mod.name,
+                    if (mod != null) appText.detailMod: mod.name,
                     ...entry.details,
-                    if (mod != null) 'JSON': mod.path,
+                    if (mod != null) appText.detailJson: mod.path,
                   }.entries)
                     SelectableText.rich(TextSpan(children: [
                       TextSpan(
@@ -80,13 +81,13 @@ class LogEntryRow extends StatelessWidget {
                       TextButton.icon(
                         onPressed: onCopy,
                         icon: const Icon(Icons.copy, size: 16),
-                        label: const Text('Copy details'),
+                        label: Text(appText.copyDetails),
                       ),
                       if (mod != null)
                         TextButton.icon(
                           onPressed: onGoToMod,
                           icon: const Icon(Icons.arrow_forward, size: 16),
-                          label: Text('Go to ${mod.type.label}'),
+                          label: Text(appText.goToEntry(mod.type.label)),
                         ),
                     ],
                   ),

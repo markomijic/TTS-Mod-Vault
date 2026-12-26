@@ -5,6 +5,7 @@ import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/settings/ui/section_header.dart'
     show SectionHeader;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class EditableStringList extends StatelessWidget {
   final String title;
@@ -59,7 +60,11 @@ class EditableStringList extends StatelessWidget {
                   constraints: const BoxConstraints(),
                   icon: const Icon(Icons.edit_outlined, size: 24),
                   onPressed: () async {
-                    final result = await _editDialog(context, value, "Edit");
+                    final result = await _editDialog(
+                      context,
+                      value,
+                      appText.edit,
+                    );
                     if (result != null) {
                       final newList = List<String>.from(values);
                       newList[index] = result;
@@ -84,7 +89,7 @@ class EditableStringList extends StatelessWidget {
         }),
         ElevatedButton.icon(
           onPressed: () async {
-            final result = await _editDialog(context, '', 'Add');
+            final result = await _editDialog(context, '', appText.add);
             if (result != null) {
               onChanged([...values, result]);
             }
@@ -126,7 +131,7 @@ class EditableStringList extends StatelessWidget {
           actions: [
             ElevatedButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(appText.cancel),
             ),
             ElevatedButton.icon(
               onPressed: () {
@@ -135,7 +140,7 @@ class EditableStringList extends StatelessWidget {
                 Navigator.pop(context, text);
               },
               icon: Icon(Icons.save),
-              label: const Text('Save'),
+              label: Text(appText.save),
             ),
           ],
         ),

@@ -23,13 +23,14 @@ import 'package:tts_mod_vault/src/library/reveal_mod.dart' show revealMod;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/shared/formatting.dart'
-    show countOf, formatSize, formatTimestamp;
+    show formatSize, formatTimestamp;
 import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
     show copyToClipboard;
 import 'package:tts_mod_vault/src/shared/platform/files.dart'
     show openInFileExplorer;
 import 'package:tts_mod_vault/src/shared/widgets/grid_cover.dart'
     show GridCover;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// The selected backup, or the list of them when there are several.
 class SelectedBackupView extends ConsumerWidget {
@@ -39,9 +40,9 @@ class SelectedBackupView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(selectedBackupsProvider);
     return switch (selected) {
-      [] => const Align(
+      [] => Align(
           alignment: Alignment.topLeft,
-          child: _Title('Select a backup'),
+          child: _Title(appText.selectABackup),
         ),
       [final backup] =>
         _BackupDetails(key: ValueKey(backup.filepath), backup: backup),
@@ -81,7 +82,7 @@ class _SeveralBackups extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Title('${describeBackups(backups)} selected'),
+        _Title(appText.countSelected(describeBackups(backups))),
         Expanded(
           child: ListView.builder(
             itemCount: backups.length,
@@ -103,14 +104,14 @@ class _SeveralBackups extends ConsumerWidget {
             children: [
               ElevatedButton.icon(
                 icon: const Icon(Icons.unarchive),
-                label: const Text('Import'),
+                label: Text(appText.importButton),
                 onPressed: isBusy
                     ? null
                     : () => importSelectedBackups(context, backups),
               ),
               ElevatedButton.icon(
                 icon: const Icon(Icons.delete),
-                label: const Text('Delete'),
+                label: Text(appText.delete),
                 onPressed: isBusy
                     ? null
                     : () => deleteSelectedBackups(context, backups),
@@ -165,12 +166,11 @@ class _BackupDetails extends HookConsumerWidget {
       slivers: [
         SliverToBoxAdapter(child: _Summary(backup: backup)),
         if (contents.hasError)
-          _Message("This backup can't be read: "
-              '${failureReason(contents.error!)}')
+          _Message(appText.backupUnreadable(failureReason(contents.error!)))
         else if (contents.isLoading)
-          const _Message('Reading the backup...')
+          _Message(appText.readingTheBackup)
         else if (files.isEmpty)
-          const _Message('There are no files in this backup')
+          _Message(appText.backupEmpty)
         else ...[
           PinnedHeaderSliver(
             child: _FileFilters(
@@ -181,7 +181,7 @@ class _BackupDetails extends HookConsumerWidget {
               onSelected: (type) => onlyType.value = type,
             ),
           ),
-          if (groups.isEmpty) const _Message('No files match the search'),
+          if (groups.isEmpty) _Message(appText.noFilesMatchTheSearch),
           for (final (:type, :files) in groups) ...[
             SliverToBoxAdapter(
               child: _GroupHeader(type: type, files: files),
@@ -256,23 +256,23 @@ class _Summary extends ConsumerWidget {
                         Flexible(
                           child: Text(
                             path != null
-                                ? 'Imported'
+                                ? appText.imported
                                 : mod != null
-                                ? 'Older backup of an imported mod'
+                                ? appText.backupOfOlderVersion
                                 : fitsSeveral
-                                ? 'Imported, fits several entries'
-                                : 'Not imported',
+                                ? appText.importedFitsSeveralEntries
+                                : appText.notImported,
                           ),
                         ),
                       ],
                     ),
-                    Text(countOf(backup.totalAssetCount, 'asset file')),
+                    Text(appText.assetFileCount(backup.totalAssetCount)),
                     Text(formatSize(backup.fileSize)),
                     Text(formatTimestamp('${backup.lastModifiedTimestamp}') ??
                         ''),
                     Tooltip(
                       message: p.dirname(backup.filepath),
-                      child: Text('Folder: ${backup.parentFolderName}'),
+                      child: Text(appText.folderName(backup.parentFolderName)),
                     ),
                   ],
                 ),
@@ -288,31 +288,31 @@ class _Summary extends ConsumerWidget {
             children: [
               ElevatedButton.icon(
                 icon: const Icon(Icons.unarchive),
-                label: const Text('Import'),
+                label: Text(appText.importButton),
                 onPressed: isBusy ? null : () => importBackup(context, backup),
               ),
               if (mod != null)
                 ElevatedButton.icon(
                   icon: const Icon(Icons.extension),
-                  label: Text('Go to ${mod.modType.label}'),
+                  label: Text(appText.goToEntry(mod.modType.label)),
                   onPressed: isBusy
                       ? null
                       : () => revealMod(ref, mod.jsonFilePath, mod.modType),
                 ),
               ElevatedButton.icon(
                 icon: const Icon(Icons.folder_open),
-                label: const Text('Open in File Explorer'),
+                label: Text(appText.openInFileExplorer),
                 onPressed: () => openInFileExplorer(backup.filepath),
               ),
               ElevatedButton.icon(
                 icon: const Icon(Icons.file_copy),
-                label: const Text('Copy Filename'),
+                label: Text(appText.copyFilename),
                 onPressed: () => copyToClipboard(
                     context, p.basenameWithoutExtension(backup.filename)),
               ),
               ElevatedButton.icon(
                 icon: const Icon(Icons.delete),
-                label: const Text('Delete'),
+                label: Text(appText.delete),
                 onPressed: isBusy ? null : () => deleteBackup(context, backup),
               ),
             ],
@@ -386,7 +386,7 @@ class _FileFilters extends StatelessWidget {
                     onSearch('');
                   },
                 ),
-                hintText: 'Search files',
+                hintText: appText.searchFiles,
                 hintStyle: textStyle,
                 filled: true,
                 fillColor: Colors.white,
@@ -434,7 +434,7 @@ class _GroupHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              '${type?.label ?? 'Other'} (${files.length})',
+              '${type?.label ?? appText.other} (${files.length})',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),

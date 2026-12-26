@@ -13,6 +13,7 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
     show extractDateTimeStampFromString;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum JsonConflictChoice { keepCurrent, useBackup, cancel }
 
@@ -71,15 +72,17 @@ _Entry _locate(ArchiveFile file, DirectoriesState dirs) {
           s == '..' ||
           s.contains(':') ||
           (Platform.isWindows && (s.endsWith('.') || s.endsWith(' '))))) {
-    throw FormatException('Invalid archive entry', name);
+    throw FormatException(appText.invalidArchiveEntry, name);
   }
   final top = parts.first.toLowerCase();
   final inMods = top == 'mods';
   final inSaves =
       top == 'saves' || top == p.basename(dirs.savesDir).toLowerCase();
-  if (!inMods && !inSaves) throw FormatException('Unknown backup folder', name);
+  if (!inMods && !inSaves) {
+    throw FormatException(appText.unknownBackupFolder, name);
+  }
   final root = inMods ? dirs.modsDir : dirs.savesDir;
-  if (!p.isAbsolute(root)) throw StateError('Missing restore folder');
+  if (!p.isAbsolute(root)) throw StateError(appText.missingRestoreFolder);
   final relative = parts.sublist(1);
   final folder = relative.first.toLowerCase();
   final workshop = inMods && folder == 'workshop' && relative.length > 1;
@@ -89,10 +92,10 @@ _Entry _locate(ArchiveFile file, DirectoriesState dirs) {
   if (savedObject) relative[0] = 'Saved Objects';
   final asset = inMods && relative.length == 2
       ? AssetTypeEnum.values
-          .where((t) => t.label.toLowerCase() == folder)
+          .where((t) => t.folderName.toLowerCase() == folder)
           .firstOrNull
       : null;
-  if (asset != null) relative[0] = asset.label;
+  if (asset != null) relative[0] = asset.folderName;
   final isJson =
       (workshop || !inMods) && p.extension(name).toLowerCase() == '.json';
   final kind = !isJson
@@ -133,7 +136,7 @@ String _jsonDirectory(
           (p.equals(dirs.savedObjectsDir, directory) ||
               p.isWithin(dirs.savedObjectsDir, directory)))) {
     throw FormatException(
-        'Restore folder does not match the entry type', directory);
+        appText.restoreFolderMismatch, directory);
   }
   return directory;
 }
@@ -261,7 +264,7 @@ Future<RestoreResult?> _restore(
   final entries =
       archive.where((f) => f.isFile).map((f) => _locate(f, dirs)).toList();
   final primary = entries.where((e) => e.kind != null).singleOrNull;
-  if (primary == null) throw const FormatException('Expected one library JSON');
+  if (primary == null) throw FormatException(appText.expectedOneLibraryJson);
   final folder = _jsonDirectory(primary, library, targetJsonDir, dirs);
   final targets = <String>{};
   final checked = <String>{};
@@ -270,13 +273,13 @@ Future<RestoreResult?> _restore(
     final sibling = p.equals(p.dirname(entry.path), p.dirname(primary.path));
     final path = sibling ? p.join(folder, p.basename(entry.path)) : entry.path;
     if (!p.isWithin(entry.root, path) || !targets.add(p.canonicalize(path))) {
-      throw FormatException('Invalid or duplicate restore destination', path);
+      throw FormatException(appText.invalidOrDuplicateRestoreDestination, path);
     }
     // Existing links below the configured root must not redirect a write.
     var parent = p.dirname(path);
     while (p.isWithin(entry.root, parent) && checked.add(parent)) {
       if (await FileSystemEntity.isLink(parent)) {
-        throw FileSystemException('Linked restore folder', parent);
+        throw FileSystemException(appText.linkedRestoreFolder, parent);
       }
       parent = p.dirname(parent);
     }

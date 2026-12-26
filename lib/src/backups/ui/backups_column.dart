@@ -20,6 +20,7 @@ import 'package:tts_mod_vault/src/library/ui/mods_selector.dart'
 import 'package:tts_mod_vault/src/library/ui/search.dart' show Search;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BackupsColumn extends ConsumerWidget {
   const BackupsColumn({super.key});
@@ -34,12 +35,9 @@ class BackupsColumn extends ConsumerWidget {
         const BackupFilterButton(),
         const BackupBulkActionsMenu(),
         CustomTooltip(
-          message:
-              """• Left-click a backup to see what's inside and actions
-• Right-click a backup to see the actions here
-• Left-click while holding ${Platform.isMacOS ? 'command' : 'control button'} to select multiple backups
-• A green icon means that the mod, save or saved object is in your library
-• Bulk actions are affected by search and filters""",
+          message: appText.backupsHelp(
+            Platform.isMacOS ? appText.command : appText.controlButton,
+          ),
           messageTextStyle: const TextStyle(fontSize: 16, height: 2),
           child: const Icon(Icons.info_outline, size: 32),
         ),

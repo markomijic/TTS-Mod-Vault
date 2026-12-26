@@ -6,6 +6,7 @@ import 'package:tts_mod_vault/src/app/theme.dart' show darkTheme;
 import 'package:tts_mod_vault/src/app/updates/startup_update.dart'
     show StartupUpdatePrompt;
 import 'package:tts_mod_vault/src/app/vault.dart' show Vault;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -13,7 +14,7 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'TTS Mod Vault',
+      title: appText.appTitle,
       darkTheme: darkTheme,
       themeMode: ThemeMode.dark,
       initialRoute: '/',

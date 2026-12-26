@@ -17,7 +17,7 @@ feature can stay flat.
 | `logging/` | Log of actions and failures, its files and the panel |
 | `storage/` | Local persistence, its folder and migrations |
 | `shared/` | Reused widgets, dialogs, formatting, desktop integration and the shared Dio client |
-| `localization/` | Translation sources and generated localizations |
+| `localization/` | All text that users see, its generated code and `appText` to get it |
 
 ## Imports and ownership
 

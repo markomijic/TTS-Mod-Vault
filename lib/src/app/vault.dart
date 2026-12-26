@@ -9,6 +9,7 @@ import 'package:tts_mod_vault/src/library/ui/mods_page.dart' show ModsPage;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class Vault extends HookConsumerWidget {
   const Vault({super.key});
@@ -22,8 +23,8 @@ class Vault extends HookConsumerWidget {
       final log = ref.read(logProvider.notifier);
       final before = PlatformDispatcher.instance.onError;
       PlatformDispatcher.instance.onError = (error, stack) {
-        log.error('Unexpected error: ${failureReason(error)}',
-            details: {'Stack': '$stack'});
+        log.error(appText.unexpectedError(failureReason(error)),
+            details: {appText.detailStack: '$stack'});
         return before?.call(error, stack) ?? false;
       };
       return () => PlatformDispatcher.instance.onError = before;

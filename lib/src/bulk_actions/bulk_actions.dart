@@ -45,9 +45,9 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
-import 'package:tts_mod_vault/src/shared/formatting.dart' show countOf;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   final Ref ref;
@@ -73,11 +73,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final log = ref.read(logProvider.notifier);
     final result = results.join(', ');
     if (cancelled ?? state.cancelledBulkAction) {
-      log.warning('$action cancelled: $result');
+      log.warning(appText.actionCancelled(action, result));
     } else if (failed) {
-      log.warning('$action finished: $result');
+      log.warning(appText.actionFinished(action, result));
     } else {
-      log.success('$action finished: $result');
+      log.success(appText.actionFinished(action, result));
     }
   }
 
@@ -100,7 +100,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       } catch (error) {
         failed++;
         ref.read(logProvider.notifier).error(
-            '$title failed for ${mod.saveName}: ${failureReason(error)}',
+            appText.actionFailedFor(title, mod.saveName, failureReason(error)),
             mod: mod);
       }
     }
@@ -116,8 +116,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
           .refreshModsWithSharedAssets(filenames);
     } catch (error) {
       ref.read(logProvider.notifier).error(
-          'The file counts of other mods may be old, refresh the library: '
-          '${failureReason(error)}');
+          appText.fileCountsMayBeOld(failureReason(error)));
     }
   }
 
@@ -125,7 +124,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   Future<List<DownloadValidationResult>> downloadAllMods(List<Mod> mods) async {
     ref
         .read(logProvider.notifier)
-        .info('Bulk download started: ${countOf(mods.length, 'mod')}');
+        .info(appText.bulkDownloadStarted(appText.modCount(mods.length)));
 
     state = state.copyWith(
       status: BulkActionsStatusEnum.downloadAll,
@@ -139,13 +138,16 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     var files = 0;
     var failed = 0;
 
-    final modsFailed = await _forEach('Bulk download', mods, (i, mod) async {
+    final modsFailed = await _forEach(appText.bulkDownload, mods, (
+      i,
+      mod,
+    ) async {
       debugPrint('Downloading: ${mod.saveName}');
 
       state = state.copyWith(
         currentModNumber: i + 1,
         statusMessage:
-            'Downloading "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
+            appText.downloadingEntry(mod.saveName, i + 1, state.totalModNumber),
       );
 
       modsNotifier.setSelectedMod(mod);
@@ -167,11 +169,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     // Refresh other mods that share any of the downloaded assets
     await _refreshShared(allAffectedFilenames);
 
-    _logEnd('Bulk download', [
-      '${validationResults.length} of ${countOf(mods.length, 'mod')} done',
-      '${countOf(files, 'file')} downloaded',
-      if (failed > 0) '${countOf(failed, 'file')} failed',
-      if (modsFailed > 0) '${countOf(modsFailed, 'mod')} failed',
+    _logEnd(appText.bulkDownload, [
+      appText.doneOf(validationResults.length, appText.modCount(mods.length)),
+      appText.countDownloaded(appText.fileCount(files)),
+      if (failed > 0) appText.countFailed(appText.fileCount(failed)),
+      if (modsFailed > 0) appText.countFailed(appText.modCount(modsFailed)),
     ], failed: failed > 0 || modsFailed > 0);
 
     _resetState();
@@ -189,8 +191,9 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     state = state.copyWith(
       status: BulkActionsStatusEnum.backupAll,
       totalModNumber: mods.length,
-      statusMessage:
-          "Preparing backups for all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.preparingBackupsForAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
 
     if (selectedBackupFolder.isEmpty) {
@@ -200,7 +203,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
     ref
         .read(logProvider.notifier)
-        .info('Bulk backup started: ${countOf(mods.length, 'mod')}');
+        .info(appText.bulkBackupStarted(appText.modCount(mods.length)));
 
     final modsNotifier = ref.read(modsProvider.notifier);
     final backupNotifier = ref.read(backupProvider.notifier);
@@ -210,7 +213,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     var failed = 0;
     var kept = 0;
 
-    final modsFailed = await _forEach('Bulk backup', mods, (i, mod) async {
+    final modsFailed = await _forEach(appText.bulkBackup, mods, (i, mod) async {
       var currentMod = mod;
       final plan = await _planBackup(
         mod,
@@ -236,8 +239,16 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       state = state.copyWith(
         currentModNumber: i + 1,
         statusMessage: performBackup
-            ? 'Backing up "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})'
-            : 'Deleting assets for "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})',
+            ? appText.backingUpEntry(
+                currentMod.saveName,
+                i + 1,
+                state.totalModNumber,
+              )
+            : appText.deletingAssetsOfEntry(
+                currentMod.saveName,
+                i + 1,
+                state.totalModNumber,
+              ),
       );
 
       modsNotifier.setSelectedMod(currentMod);
@@ -264,8 +275,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         }
 
         state = state.copyWith(
-          statusMessage:
-              'Deleting assets for "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})',
+          statusMessage: appText.deletingAssetsOfEntry(
+            currentMod.saveName,
+            i + 1,
+            state.totalModNumber,
+          ),
         );
 
         final deletedFilenames = await ref
@@ -287,14 +301,16 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     await _refreshShared(allDeletedFilenames);
 
     final problems = _deletionProblems - problemsBefore;
-    _logEnd('Bulk backup', [
-      '$completed of ${countOf(mods.length, 'mod')} backed up',
-      if (kept > 0) '${countOf(kept, 'existing backup')} kept',
-      if (failed > 0) '$failed failed',
+    _logEnd(appText.bulkBackup, [
+      appText.backedUpOf(completed, appText.modCount(mods.length)),
+      if (kept > 0) appText.countKept(appText.existingBackupCount(kept)),
+      if (failed > 0) appText.countFailed(failed),
       if (allDeletedFilenames.isNotEmpty)
-        '${countOf(allDeletedFilenames.length, 'asset file')} deleted',
-      if (problems > 0) countOf(problems, 'deletion problem'),
-      if (modsFailed > 0) '${countOf(modsFailed, 'mod')} failed',
+        appText.countDeleted(
+          appText.assetFileCount(allDeletedFilenames.length),
+        ),
+      if (problems > 0) appText.deletionProblemCount(problems),
+      if (modsFailed > 0) appText.countFailed(appText.modCount(modsFailed)),
     ], failed: failed > 0 || problems > 0 || modsFailed > 0);
 
     final wasCancelled = state.cancelledBulkAction;
@@ -326,9 +342,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     );
     if (plan is KeepBackup && !plan.isKnown) {
       ref.read(logProvider.notifier).warning(
-            '${mod.saveName}: kept a backup that was found in its place. '
-            'No backup was made and no local files were deleted.',
-            details: {'Backup': plan.path},
+            appText.keptFoundBackup(mod.saveName),
+            details: {appText.detailBackup: plan.path},
             mod: mod,
           );
     }
@@ -346,8 +361,9 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     state = state.copyWith(
       status: BulkActionsStatusEnum.downloadAndBackupAll,
       totalModNumber: mods.length,
-      statusMessage:
-          "Preparing backups for all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.preparingBackupsForAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
 
     if (selectedBackupFolder.isEmpty) {
@@ -356,7 +372,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     }
 
     ref.read(logProvider.notifier).info(
-        'Bulk download and backup started: ${countOf(mods.length, 'mod')}');
+        appText.bulkDownloadAndBackupStarted(appText.modCount(mods.length)));
 
     final modsNotifier = ref.read(modsProvider.notifier);
     final downloadNotifier = ref.read(downloadProvider.notifier);
@@ -371,15 +387,18 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     var failed = 0;
     var deletedFiles = 0;
 
-    final modsFailed = await _forEach('Bulk download and backup', mods,
+    final modsFailed = await _forEach(appText.bulkDownloadAndBackup, mods,
         (i, mod) async {
       var currentMod = mod;
       debugPrint('Downloading & backing up: ${currentMod.saveName}');
 
       state = state.copyWith(
         currentModNumber: i + 1,
-        statusMessage:
-            'Downloading & backing up "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})',
+        statusMessage: appText.downloadAndBackupEntry(
+          currentMod.saveName,
+          i + 1,
+          state.totalModNumber,
+        ),
       );
 
       modsNotifier.setSelectedMod(currentMod);
@@ -430,8 +449,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         }
 
         state = state.copyWith(
-          statusMessage:
-              'Deleting assets for "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})',
+          statusMessage: appText.deletingAssetsOfEntry(
+            currentMod.saveName,
+            i + 1,
+            state.totalModNumber,
+          ),
         );
 
         final deletedFilenames = await ref
@@ -454,15 +476,16 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     await _refreshShared(allAffectedFilenames);
 
     final problems = _deletionProblems - problemsBefore;
-    _logEnd('Bulk download and backup', [
-      '${countOf(files, 'file')} downloaded',
-      if (failedFiles > 0) '${countOf(failedFiles, 'file')} failed',
-      '$completed of ${countOf(mods.length, 'mod')} backed up',
-      if (kept > 0) '${countOf(kept, 'existing backup')} kept',
-      if (failed > 0) '${countOf(failed, 'backup')} failed',
-      if (deletedFiles > 0) '${countOf(deletedFiles, 'asset file')} deleted',
-      if (problems > 0) countOf(problems, 'deletion problem'),
-      if (modsFailed > 0) '${countOf(modsFailed, 'mod')} failed',
+    _logEnd(appText.bulkDownloadAndBackup, [
+      appText.countDownloaded(appText.fileCount(files)),
+      if (failedFiles > 0) appText.countFailed(appText.fileCount(failedFiles)),
+      appText.backedUpOf(completed, appText.modCount(mods.length)),
+      if (kept > 0) appText.countKept(appText.existingBackupCount(kept)),
+      if (failed > 0) appText.countFailed(appText.backupCount(failed)),
+      if (deletedFiles > 0)
+        appText.countDeleted(appText.assetFileCount(deletedFiles)),
+      if (problems > 0) appText.deletionProblemCount(problems),
+      if (modsFailed > 0) appText.countFailed(appText.modCount(modsFailed)),
     ], failed: failedFiles > 0 || failed > 0 || problems > 0 || modsFailed > 0);
 
     final wasCancelled = state.cancelledBulkAction;
@@ -487,26 +510,29 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     if (mods.isEmpty) return;
 
     ref.read(logProvider.notifier).info(
-        'Bulk asset deletion started: ${countOf(mods.length, 'mod')}');
+        appText.bulkAssetDeletionStarted(appText.modCount(mods.length)));
     final problemsBefore = _deletionProblems;
 
     state = state.copyWith(
       status: BulkActionsStatusEnum.deleteAssetsAll,
       totalModNumber: mods.length,
-      statusMessage: 'Deleting assets...',
+      statusMessage: appText.deletingAssets,
     );
 
     final modsNotifier = ref.read(modsProvider.notifier);
     final Set<String> allDeletedFilenames = {};
 
-    final modsFailed = await _forEach('Bulk asset deletion', mods,
+    final modsFailed = await _forEach(appText.bulkAssetDeletion, mods,
         (i, mod) async {
       debugPrint('Deleting assets for: ${mod.saveName}');
 
       state = state.copyWith(
         currentModNumber: i + 1,
-        statusMessage:
-            'Deleting assets for "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
+        statusMessage: appText.deletingAssetsOfEntry(
+          mod.saveName,
+          i + 1,
+          state.totalModNumber,
+        ),
       );
 
       modsNotifier.setSelectedMod(mod);
@@ -525,11 +551,13 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     await _refreshShared(allDeletedFilenames);
 
     final problems = _deletionProblems - problemsBefore;
-    _logEnd('Bulk asset deletion', [
-      '${countOf(allDeletedFilenames.length, 'file')} of '
-          '${countOf(state.currentModNumber, 'mod')} deleted',
-      if (problems > 0) countOf(problems, 'problem'),
-      if (modsFailed > 0) '${countOf(modsFailed, 'mod')} failed',
+    _logEnd(appText.bulkAssetDeletion, [
+      appText.deletedOf(
+        appText.fileCount(allDeletedFilenames.length),
+        appText.modCount(state.currentModNumber),
+      ),
+      if (problems > 0) appText.problemCount(problems),
+      if (modsFailed > 0) appText.countFailed(appText.modCount(modsFailed)),
     ], failed: problems > 0 || modsFailed > 0);
 
     _resetState();
@@ -543,12 +571,12 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     try {
       ref
           .read(logProvider.notifier)
-          .info('Bulk URL check started: ${countOf(mods.length, 'mod')}');
+          .info(appText.bulkUrlCheckStarted(appText.modCount(mods.length)));
 
       state = state.copyWith(
         status: BulkActionsStatusEnum.checkUrlsAll,
         totalModNumber: mods.length,
-        statusMessage: 'Checking URLs...',
+        statusMessage: appText.checkingUrls,
       );
 
       final modsNotifier = ref.read(modsProvider.notifier);
@@ -570,8 +598,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
         state = state.copyWith(
           currentModNumber: i + 1,
-          statusMessage:
-              'Checking URLs for "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
+          statusMessage: appText.checkingUrlsOfEntry(
+            mod.saveName,
+            i + 1,
+            state.totalModNumber,
+          ),
         );
 
         modsNotifier.setSelectedMod(mod);
@@ -601,9 +632,9 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
               result.invalidUrls.isNotEmpty ||
               result.unreachableDomains.isNotEmpty)
           .length;
-      _logEnd('Bulk URL check', [
-        '${checked.length} of ${countOf(mods.length, 'mod')} checked',
-        '$withProblems with problems',
+      _logEnd(appText.bulkUrlCheck, [
+        appText.checkedOf(checked.length, appText.modCount(mods.length)),
+        appText.countWithProblems(withProblems),
       ], failed: withProblems > 0, cancelled: wasCancelled);
 
       return (results: results, wasCancelled: wasCancelled);
@@ -624,7 +655,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       totalModNumber: mods.length,
     );
     final log = ref.read(logProvider.notifier);
-    log.info('Bulk URL update started: ${countOf(mods.length, 'mod')}');
+    log.info(appText.bulkUrlUpdateStarted(appText.modCount(mods.length)));
     var updated = 0;
     var notRenamed = 0;
     Mod? current;
@@ -644,8 +675,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
         state = state.copyWith(
           currentModNumber: i + 1,
-          statusMessage:
-              'Updating URLs for "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
+          statusMessage: appText.updatingUrlsOfEntry(
+            mod.saveName,
+            i + 1,
+            state.totalModNumber,
+          ),
         );
 
         final assets = Map.fromEntries(
@@ -672,14 +706,18 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
             .read(modsProvider.notifier)
             .logFailedRenames(mod, result.failedRenames);
       }
-      _logEnd('Bulk URL update', [
-        '$updated of ${countOf(mods.length, 'mod')} changed',
-        if (notRenamed > 0) '${countOf(notRenamed, 'file')} not renamed',
+      _logEnd(appText.bulkUrlUpdate, [
+        appText.changedOf(updated, appText.modCount(mods.length)),
+        if (notRenamed > 0)
+          appText.countNotRenamed(appText.fileCount(notRenamed)),
       ], failed: notRenamed > 0);
     } catch (error) {
       log.error(
-        'Bulk URL update stopped at ${current?.saveName}: '
-        '${failureReason(error)}, ${countOf(updated, 'mod')} changed before',
+        appText.bulkUrlUpdateStopped(
+          current?.saveName ?? '',
+          failureReason(error),
+          appText.modCount(updated),
+        ),
         mod: current,
       );
     } finally {
@@ -696,11 +734,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       state = state.copyWith(
         status: BulkActionsStatusEnum.updateModsAll,
         totalModNumber: mods.length,
-        statusMessage: 'Checking for mod updates...',
+        statusMessage: appText.checkingForModUpdates,
       );
       ref
           .read(logProvider.notifier)
-          .info('Bulk mod update started: ${countOf(mods.length, 'mod')}');
+          .info(appText.bulkModUpdateStarted(appText.modCount(mods.length)));
 
       final downloadNotifier = ref.read(downloadProvider.notifier);
       final allResults = <ModUpdateResult>[];
@@ -717,7 +755,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         state = state.copyWith(
           currentModNumber: i + 1,
           statusMessage:
-              'Updating "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
+              appText.updatingEntry(mod.saveName, i + 1, state.totalModNumber),
         );
 
         ref.read(modsProvider.notifier).setSelectedMod(mod);
@@ -735,10 +773,10 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       int count(ModUpdateStatus status) =>
           allResults.where((result) => result.status == status).length;
       final failed = count(ModUpdateStatus.failed);
-      _logEnd('Bulk mod update', [
-        '${countOf(count(ModUpdateStatus.updated), 'mod')} updated',
-        '${count(ModUpdateStatus.upToDate)} already up to date',
-        if (failed > 0) '$failed failed',
+      _logEnd(appText.bulkModUpdate, [
+        appText.countUpdated(appText.modCount(count(ModUpdateStatus.updated))),
+        appText.countUpToDate(count(ModUpdateStatus.upToDate)),
+        if (failed > 0) appText.countFailed(failed),
       ], failed: failed > 0);
 
       return (results: allResults, wasCancelled: state.cancelledBulkAction);
@@ -758,13 +796,13 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   }) async {
     state = state.copyWith(
       status: BulkActionsStatusEnum.importingBackups,
-      statusMessage: 'Importing backups',
+      statusMessage: appText.importingBackups,
     );
     final log = ref.read(logProvider.notifier);
     final title = filePaths.length == 1
-        ? 'Import of ${p.basename(filePaths.single)}'
-        : 'Import of ${filePaths.length} backups';
-    log.info('$title started');
+        ? appText.importStartedTitle(p.basename(filePaths.single))
+        : appText.importSeveralTitle(filePaths.length);
+    log.info(appText.actionStarted(title));
 
     try {
       final Set<String> allImportedFilenames = {};
@@ -790,7 +828,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         state = state.copyWith(
           currentModNumber: i + 1,
           totalModNumber: filePaths.length,
-          statusMessage: 'Importing "$fileName" (${i + 1}/${filePaths.length})',
+          statusMessage: appText.importingEntry(
+            fileName,
+            i + 1,
+            filePaths.length,
+          ),
         );
 
         final importedFilenames =
@@ -818,14 +860,18 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       }
 
       if (filePaths.length == 1 && imported == 0 && failed == 0) {
-        log.warning('$title cancelled');
+        log.warning(appText.countCancelled(title));
       } else {
         _logEnd(title, [
-          if (filePaths.length > 1) '$imported complete',
-          '${countOf(allImportedFilenames.length, 'asset file')} restored',
+          if (filePaths.length > 1) appText.countComplete(imported),
+          appText.countRestored(
+            appText.assetFileCount(allImportedFilenames.length),
+          ),
           if (failed > 0)
-            filePaths.length == 1 ? 'with failures' : '$failed with failures',
-          if (skipped > 0) '$skipped cancelled',
+            filePaths.length == 1
+                ? appText.withFailures
+                : appText.countWithFailures(failed),
+          if (skipped > 0) appText.countCancelled(skipped),
         ], failed: failed > 0 || skipped > 0);
       }
     } finally {
@@ -846,12 +892,12 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   // MARK: Delete backups
   Future<void> deleteBackups(List<ExistingBackup> backups) async {
     if (backups.isEmpty) return;
-    final title = 'Deletion of ${countOf(backups.length, 'backup')}';
-    ref.read(logProvider.notifier).info('$title started');
+    final title = appText.deletionTitle(appText.backupCount(backups.length));
+    ref.read(logProvider.notifier).info(appText.actionStarted(title));
     state = state.copyWith(
       status: BulkActionsStatusEnum.deletingBackups,
       totalModNumber: backups.length,
-      statusMessage: 'Deleting backups',
+      statusMessage: appText.deletingBackups,
     );
 
     var deleted = 0;
@@ -863,8 +909,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         if (state.cancelledBulkAction) break;
         state = state.copyWith(
           currentModNumber: index + 1,
-          statusMessage: 'Deleting "${backup.filename}" '
-              '(${index + 1}/${backups.length})',
+          statusMessage: appText.deletingEntry(
+            backup.filename,
+            index + 1,
+            backups.length,
+          ),
         );
         final isDeleted = await ref
             .read(existingBackupsProvider.notifier)
@@ -872,8 +921,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         isDeleted ? deleted++ : failed++;
       }
       _logEnd(title, [
-        '$deleted deleted',
-        if (failed > 0) '$failed failed',
+        appText.countDeleted(deleted),
+        if (failed > 0) appText.countFailed(failed),
       ], failed: failed > 0);
     } finally {
       _resetState();
@@ -913,7 +962,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       case BulkActionsStatusEnum.deletingBackups:
         state = state.copyWith(
           cancelledBulkAction: true,
-          statusMessage: 'Cancelling deletion of backups',
+          statusMessage: appText.cancellingDeletionOfBackups,
         );
         break;
 
@@ -932,8 +981,9 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling URL check for all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingUrlCheckForAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 
@@ -942,31 +992,34 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling download of all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingDownloadOfAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 
   void _cancelImportingBackups() {
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage: "Cancelling importing backups",
+      statusMessage: appText.cancellingImportingBackups,
     );
   }
 
   Future<void> _cancelAllBackups() async {
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling backup of all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingBackupOfAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 
   Future<void> _cancelUpdateUrls() async {
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling URL update for all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingUrlUpdateForAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 
@@ -977,23 +1030,25 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling download & backup of all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingDownloadBackupOfAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 
   Future<void> _cancelUpdateModsAll() async {
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage: "Cancelling updating mods",
+      statusMessage: appText.cancellingUpdatingMods,
     );
   }
 
   void _cancelDeleteAssetsAll() {
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling asset deletion for all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingAssetDeletionForAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 }

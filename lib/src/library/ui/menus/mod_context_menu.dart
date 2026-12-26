@@ -41,6 +41,7 @@ import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
     show openUrl;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 void showModContextMenu(
   BuildContext context,
@@ -67,21 +68,21 @@ void showModContextMenu(
           value: ContextMenuActionEnum.download,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.download), Text('Download')],
+            children: [Icon(Icons.download), Text(appText.download)],
           ),
         ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.openImagesViewer,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.image), Text('View Images')],
+          children: [Icon(Icons.image), Text(appText.viewImages)],
         ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.openInExplorer,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.folder_open), Text('Open in File Explorer')],
+          children: [Icon(Icons.folder_open), Text(appText.openInFileExplorer)],
         ),
       ),
       if (mod.modType == ModTypeEnum.mod) ...[
@@ -91,7 +92,7 @@ void showModContextMenu(
             spacing: 8,
             children: [
               Icon(Icons.open_in_browser),
-              Text('Open Steam Workshop page'),
+              Text(appText.openSteamWorkshopPage),
             ],
           ),
         ),
@@ -99,7 +100,10 @@ void showModContextMenu(
           value: ContextMenuActionEnum.updateMod,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.update), Text('Update from Steam Workshop')],
+            children: [
+              Icon(Icons.update),
+              Text(appText.updateFromSteamWorkshop),
+            ],
           ),
         ),
       ],
@@ -108,21 +112,21 @@ void showModContextMenu(
           value: ContextMenuActionEnum.saveAsMod,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.drive_file_move), Text('Save as Mod')],
+            children: [Icon(Icons.drive_file_move), Text(appText.saveAsMod)],
           ),
         ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.copySaveName,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.content_copy), Text('Copy Name')],
+          children: [Icon(Icons.content_copy), Text(appText.copyName)],
         ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.copyFilename,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.file_copy), Text('Copy Filename')],
+          children: [Icon(Icons.file_copy), Text(appText.copyFilename)],
         ),
       ),
       ClickablePopupMenuItem(
@@ -131,13 +135,16 @@ void showModContextMenu(
           spacing: 8,
           children: [
             Icon(Icons.drive_file_rename_outline),
-            Text('Rename ${mod.modType.label}'),
+            Text(appText.renameEntry(mod.modType.label)),
           ],
         ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.deleteMod,
-        child: Row(spacing: 8, children: [Icon(Icons.delete), Text('Delete')]),
+        child: Row(
+          spacing: 8,
+          children: [Icon(Icons.delete), Text(appText.delete)],
+        ),
       ),
       if (mod.backup != null) ...[
         const PopupMenuItem(
@@ -150,14 +157,14 @@ void showModContextMenu(
             value: 'goToBackup',
             child: Row(
               spacing: 8,
-              children: [Icon(Icons.folder_zip), Text('Go to Backup')],
+              children: [Icon(Icons.folder_zip), Text(appText.goToBackup)],
             ),
           ),
         ClickablePopupMenuItem(
           value: 'importBackup',
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.unarchive), Text('Import Backup')],
+            children: [Icon(Icons.unarchive), Text(appText.importBackup)],
           ),
         ),
         ClickablePopupMenuItem(
@@ -166,7 +173,7 @@ void showModContextMenu(
             spacing: 8,
             children: [
               Icon(Icons.folder_open),
-              Text('Open Backup in File Explorer'),
+              Text(appText.openBackupInFileExplorer),
             ],
           ),
         ),
@@ -174,14 +181,14 @@ void showModContextMenu(
           value: 'copyBackupFilename',
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.file_copy), Text('Copy Backup Filename')],
+            children: [Icon(Icons.file_copy), Text(appText.copyBackupFilename)],
           ),
         ),
         ClickablePopupMenuItem(
           value: 'deleteBackup',
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.delete), Text('Delete Backup')],
+            children: [Icon(Icons.delete), Text(appText.deleteBackup)],
           ),
         ),
       ],
@@ -191,7 +198,7 @@ void showModContextMenu(
       switch (value) {
         case 'goToBackup':
           if (!revealBackup(ref, mod.backup!.filepath) && context.mounted) {
-            showSnackBar(context, 'The backup is no longer there');
+            showSnackBar(context, appText.backupGone);
           }
           break;
 
@@ -226,7 +233,7 @@ void showModContextMenu(
           if (context.mounted) {
             showConfirmDialog(
               context,
-              'Are you sure you want to delete this backup?\n\n${mod.backup!.filename}',
+              appText.deleteBackupConfirm(mod.backup!.filename),
               () async {
                 await ref
                     .read(existingBackupsProvider.notifier)
@@ -258,7 +265,7 @@ void showModContextMenu(
             if (ref.read(actionInProgressProvider)) {
               showSnackBar(
                 context,
-                "Finish your current action before viewing images",
+                appText.finishActionFirst,
               );
               return;
             }
@@ -306,12 +313,12 @@ void showModContextMenu(
           if (context.mounted) {
             showConfirmDialogWithCheckbox(
               context,
-              title: 'Update mod',
-              message: 'Check for updates and download newer version from Steam Workshop',
-              checkboxLabel: 'Force update',
-              checkboxInfoMessage: 'Re-download mod even if already up to date',
+              title: appText.updateMod,
+              message: appText.workshopUpdateHintOne,
+              checkboxLabel: appText.forceUpdate,
+              checkboxInfoMessage: appText.forceUpdateHintOne,
               showWarning: true,
-              warningText: "This feature has been tested with various mods, however it's recommended to let\nTabletop Simulator handle updates for subscribed mods to avoid unexpected issues.",
+              warningText: appText.workshopUpdateWarning,
               onConfirm: (forceUpdate) async {
                 await ref
                     .read(downloadProvider.notifier)
@@ -344,7 +351,7 @@ void showModContextMenu(
           if (context.mounted) {
             showConfirmDialog(
               context,
-              'Are you sure you want to delete\n${mod.saveName}?',
+              appText.deleteEntryConfirm(mod.saveName),
               () async {
                 await ref.read(modsProvider.notifier).deleteMod(mod);
               },
@@ -408,26 +415,29 @@ void _showBackupSubmenu(
         value: 'import',
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.unarchive), Text('Import Backup')],
+          children: [Icon(Icons.unarchive), Text(appText.importBackup)],
         ),
       ),
       ClickablePopupMenuItem(
         value: 'openInExplorer',
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.folder_open), Text('Open in File Explorer')],
+          children: [Icon(Icons.folder_open), Text(appText.openInFileExplorer)],
         ),
       ),
       ClickablePopupMenuItem(
         value: 'copyFilename',
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.file_copy), Text('Copy Filename')],
+          children: [Icon(Icons.file_copy), Text(appText.copyFilename)],
         ),
       ),
       ClickablePopupMenuItem(
         value: 'delete',
-        child: Row(spacing: 8, children: [Icon(Icons.delete), Text('Delete')]),
+        child: Row(
+          spacing: 8,
+          children: [Icon(Icons.delete), Text(appText.delete)],
+        ),
       ),
     ],
   ).then((value) async {
@@ -464,7 +474,7 @@ void _showBackupSubmenu(
           if (context.mounted) {
             showConfirmDialog(
               context,
-              'Are you sure you want to delete this backup?\n\n${mod.backup!.filename}',
+              appText.deleteBackupConfirm(mod.backup!.filename),
               () async {
                 await ref
                     .read(existingBackupsProvider.notifier)

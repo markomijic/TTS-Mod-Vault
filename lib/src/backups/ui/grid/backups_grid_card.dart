@@ -16,6 +16,7 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
 import 'package:tts_mod_vault/src/backups/ui/select_backup.dart'
     show onBackupPointerDown;
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BackupsGridCard extends HookConsumerWidget {
   final ExistingBackup backup;
@@ -98,8 +99,15 @@ class BackupsGridCard extends HookConsumerWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(4),
                     child: CustomTooltip(
-                      message:
-                          "${hasMatchingMod ? "Imported" : "Not imported"}\n${backup.fileSizeMB}\n${backup.totalAssetCount} asset files\n${formatTimestamp(backup.lastModifiedTimestamp.toString())}",
+                      message: appText.backupSummary(
+                        hasMatchingMod ? appText.imported : appText.notImported,
+                        backup.fileSizeMB,
+                        backup.totalAssetCount,
+                        formatTimestamp(
+                              backup.lastModifiedTimestamp.toString(),
+                            ) ??
+                            '',
+                      ),
                       waitDuration: const Duration(milliseconds: 300),
                       child: Container(
                         padding: EdgeInsets.all(2),

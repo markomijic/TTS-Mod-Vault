@@ -3,6 +3,7 @@ import 'dart:ffi';
 import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// A displaced original may be left behind if Windows could not finish
 /// ReplaceFileW. Never replace a live JSON during startup.
@@ -27,17 +28,17 @@ Future<void> replaceWorkshopJson(File target, String content) async {
     await stage.writeAsString(content, flush: true);
     final staged = await stage.readAsString();
     if (staged != content || jsonDecode(staged) is! Map) {
-      throw const FormatException('Incomplete Workshop JSON');
+      throw FormatException(appText.incompleteWorkshopJson);
     }
     final type = await FileSystemEntity.type(target.path, followLinks: false);
     if (type != FileSystemEntityType.file &&
         type != FileSystemEntityType.notFound) {
-      throw FileSystemException('Expected a regular file', target.path);
+      throw FileSystemException(appText.expectedARegularFile, target.path);
     }
     if (await FileSystemEntity.type(previous.path, followLinks: false) !=
         FileSystemEntityType.notFound) {
       throw FileSystemException(
-          'Resolve previous Workshop installation before updating',
+          appText.workshopInstallUnresolved,
           previous.path);
     }
     if (!Platform.isWindows || type == FileSystemEntityType.notFound) {
@@ -47,7 +48,7 @@ Future<void> replaceWorkshopJson(File target, String content) async {
     if (!_replaceWindows(target.path, stage.path, previous.path)) {
       await recoverWorkshopJson(previous);
       throw FileSystemException(
-          'Windows could not replace Workshop JSON', target.path);
+          appText.workshopJsonNotReplaced, target.path);
     }
     await _discard(previous);
   } catch (_) {

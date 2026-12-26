@@ -29,6 +29,7 @@ import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show showConfirmDialog, showConfirmDialogWithCheckbox;
 import 'package:tts_mod_vault/src/app/help/help_dialog.dart'
     show showHelpDialog;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class Sidebar extends HookConsumerWidget {
   final double width;
@@ -81,23 +82,23 @@ class Sidebar extends HookConsumerWidget {
               children: [
                 _SidebarItem(
                   icon: Icons.refresh,
-                  label: 'Refresh',
+                  label: appText.refresh,
                   isExpanded: isHovered.value,
                   isDisabled: actionInProgress,
                   onPressed: () => showConfirmDialogWithCheckbox(
                     context,
-                    title: 'Refresh all data?',
+                    title: appText.refreshAllData,
                     onConfirm: (checkboxValue) async => await ref
                         .read(modsProvider.notifier)
                         .loadModsData(clearCache: checkboxValue),
                     checkboxInfoMessage:
-                        "This option also discards saved information about your backups and the results of URL checks\n\nBackups are read again, which takes longer if you have many\n\nYour asset files won't be affected",
-                    checkboxLabel: "Clear Vault cache",
+                        appText.clearCacheHint,
+                    checkboxLabel: appText.clearVaultCache,
                   ),
                 ),
                 _SidebarItem(
                   icon: Icons.delete_sweep,
-                  label: 'Cleanup',
+                  label: appText.cleanup,
                   isExpanded: isHovered.value,
                   isDisabled: actionInProgress,
                   onPressed: () async {
@@ -106,12 +107,12 @@ class Sidebar extends HookConsumerWidget {
                       (count) {
                         final itemTypes =
                             ref.read(settingsProvider).showSavedObjects
-                                ? "mods, saves and saved objects"
-                                : "mods and saves";
+                                ? appText.modsSavesAndSavedObjects
+                                : appText.modsAndSaves;
 
                         showConfirmDialog(
                           context,
-                          '$count asset files found that are not used by any of your $itemTypes.\n\nAre you sure you want to delete them?',
+                          appText.cleanupConfirm(count, itemTypes),
                           () async {
                             await cleanupNotifier.executeDelete();
                           },
@@ -126,7 +127,7 @@ class Sidebar extends HookConsumerWidget {
                 _GradientDivider(isExpanded: isHovered.value),
                 _SidebarItem(
                   icon: Icons.unarchive,
-                  label: 'Import backups',
+                  label: appText.importBackups,
                   isExpanded: isHovered.value,
                   isDisabled: actionInProgress,
                   onPressed: () async {
@@ -144,7 +145,7 @@ class Sidebar extends HookConsumerWidget {
                 ),
                 _SidebarItem(
                   icon: Icons.upload_file,
-                  label: 'Import JSON',
+                  label: appText.importJson,
                   isExpanded: isHovered.value,
                   isDisabled: actionInProgress,
                   onPressed: () => showDialog(
@@ -164,7 +165,7 @@ class Sidebar extends HookConsumerWidget {
                 ),
                 _SidebarItem(
                   icon: Icons.download,
-                  label: 'Download Workshop Mods',
+                  label: appText.downloadWorkshopMods,
                   isExpanded: isHovered.value,
                   isDisabled: actionInProgress,
                   onPressed: () => showDialog(
@@ -175,7 +176,7 @@ class Sidebar extends HookConsumerWidget {
                 _GradientDivider(isExpanded: isHovered.value),
                 _SidebarItem(
                   icon: Icons.help_outline_rounded,
-                  label: 'Help',
+                  label: appText.help,
                   isExpanded: isHovered.value,
                   isDisabled: actionInProgress,
                   onPressed: () => showHelpDialog(
@@ -183,7 +184,7 @@ class Sidebar extends HookConsumerWidget {
                 ),
                 _SidebarItem(
                   icon: Icons.settings,
-                  label: 'Settings',
+                  label: appText.settings,
                   isExpanded: isHovered.value,
                   isDisabled: actionInProgress,
                   onPressed: () => showDialog(

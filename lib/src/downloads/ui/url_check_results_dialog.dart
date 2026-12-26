@@ -8,6 +8,7 @@ import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
     show copyToClipboard;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Entry point for the "Check for invalid URLs" action. If [mod] already has
 /// cached results from a previous check, shows them immediately; otherwise runs
@@ -71,13 +72,13 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final String headingText;
     if (invalidUrls.isNotEmpty) {
-      headingText = 'Invalid URLs: ${invalidUrls.length}';
+      headingText = appText.invalidUrlsOf(invalidUrls.length);
     } else if (unreachableDomains.isNotEmpty) {
-      headingText = 'No invalid URLs found on reachable domains';
+      headingText = appText.noInvalidUrlsReachable;
     } else if (wasCancelled) {
-      headingText = 'No invalid URLs found before cancelling';
+      headingText = appText.noInvalidUrlsCancelled;
     } else {
-      headingText = 'All URLs are valid';
+      headingText = appText.allUrlsAreValid;
     }
 
     return BackdropFilter(
@@ -91,7 +92,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
             ],
             Expanded(
               child: Text(
-                wasCancelled ? 'URL Check Cancelled' : mod.saveName,
+                wasCancelled ? appText.urlCheckCancelled : mod.saveName,
                 style: const TextStyle(fontSize: 18),
               ),
             ),
@@ -115,7 +116,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
               ),
               if (unreachableDomains.isNotEmpty) ...[
                 Text(
-                  'Domains unreachable: ${unreachableDomains.length}',
+                  appText.domainsUnreachableOf(unreachableDomains.length),
                   style: const TextStyle(color: Colors.orange, fontSize: 16),
                 ),
                 SelectableText(unreachableDomains.join('\n')),
@@ -137,7 +138,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(appText.close),
           ),
           ElevatedButton.icon(
             onPressed: () {
@@ -146,7 +147,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
               runUrlCheckThenShowResults(navigator, ref, mod);
             },
             icon: const Icon(Icons.refresh),
-            label: const Text('Re-check'),
+            label: Text(appText.reCheck),
           ),
           if (invalidUrls.isNotEmpty)
             ElevatedButton.icon(
@@ -159,7 +160,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
                 );
               },
               icon: const Icon(Icons.copy_all),
-              label: const Text('Copy all invalid URLs'),
+              label: Text(appText.copyAllInvalidUrls),
             ),
         ],
       ),

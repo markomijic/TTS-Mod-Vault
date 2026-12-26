@@ -5,6 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
     show ModUpdateResult, ModUpdateStatus;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkUpdateResultsDialog extends HookConsumerWidget {
   final List<ModUpdateResult> results;
@@ -36,7 +37,9 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
               color: wasCancelled ? Colors.orange : Colors.green,
             ),
             const SizedBox(width: 8),
-            Text(wasCancelled ? 'Update Cancelled' : 'Update Complete'),
+            Text(
+              wasCancelled ? appText.updateCancelled : appText.updateComplete,
+            ),
           ],
         ),
         content: SizedBox(
@@ -58,21 +61,21 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
                     children: [
                       if (updated.isNotEmpty)
                         _buildSection(
-                          'Updated',
+                          appText.updatedTitle,
                           updated,
                           Colors.green,
                           Icons.check_circle,
                         ),
                       if (upToDate.isNotEmpty)
                         _buildSection(
-                          'Already Up to Date',
+                          appText.upToDateTitle,
                           upToDate,
                           Colors.blue,
                           Icons.info,
                         ),
                       if (failed.isNotEmpty)
                         _buildSection(
-                          'Failed',
+                          appText.failedTitle,
                           failed,
                           Colors.red,
                           Icons.error,
@@ -87,7 +90,7 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(appText.close),
           ),
         ],
       ),
@@ -104,9 +107,13 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildSummaryItem('Updated', updatedCount, Colors.green),
-          _buildSummaryItem('Up to Date', upToDateCount, Colors.blue),
-          _buildSummaryItem('Failed', failedCount, Colors.red),
+          _buildSummaryItem(appText.updatedTitle, updatedCount, Colors.green),
+          _buildSummaryItem(
+            appText.upToDateSummary,
+            upToDateCount,
+            Colors.blue,
+          ),
+          _buildSummaryItem(appText.failedTitle, failedCount, Colors.red),
         ],
       ),
     );

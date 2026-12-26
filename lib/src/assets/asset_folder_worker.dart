@@ -9,6 +9,7 @@ import 'package:tts_mod_vault/src/assets/asset_urls.dart'
     show EntryUrls, assetTypeOfKey;
 import 'package:tts_mod_vault/src/assets/folder_listing.dart'
     show listFileNames;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// The files of one asset folder, and what each entry uses of them.
 typedef AssetFolderResult = ({
@@ -40,7 +41,7 @@ class AssetFolderWorker {
         case [final Object error, final Object? stack]:
           _fail(error, stack is String ? StackTrace.fromString(stack) : null);
         default: // It ended without a result.
-          _fail(StateError('Listing $folder stopped'), null);
+          _fail(StateError(appText.folderListingStopped(folder)), null);
       }
     };
     // Callers may never ask, for example after an earlier error.
@@ -51,7 +52,7 @@ class AssetFolderWorker {
       (_messages.sendPort, type, folder),
       onError: _messages.sendPort,
       onExit: _messages.sendPort,
-      debugName: type.label,
+      debugName: type.folderName,
     ).then<void>((isolate) {
       _isolate = isolate;
       if (_cancelled) isolate.kill(priority: Isolate.beforeNextEvent);

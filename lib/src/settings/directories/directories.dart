@@ -12,6 +12,7 @@ import 'package:tts_mod_vault/src/storage/storage_providers.dart'
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState, DirectoriesStateExtensions;
 import 'package:path/path.dart' as path;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class DirectoriesNotifier extends StateNotifier<DirectoriesState> {
   final Ref ref;
@@ -114,14 +115,14 @@ class DirectoriesNotifier extends StateNotifier<DirectoriesState> {
       return null;
     }
     final mods = await resolveModsDirectory(next.modsDir);
-    if (mods == null) throw const FormatException('Invalid Mods folder');
+    if (mods == null) throw FormatException(appText.invalidModsFolder);
     final saves = await resolveSavesDirectory(next.savesDir,
         allowCustomPath: allowCustomSaves || next.savesDir == state.savesDir);
-    if (saves == null) throw const FormatException('Invalid Saves folder');
+    if (saves == null) throw FormatException(appText.invalidSavesFolder);
     if (next.backupsDir.isNotEmpty &&
         next.backupsDir != state.backupsDir &&
         !await Directory(next.backupsDir).exists()) {
-      throw const FormatException('Invalid Backups folder');
+      throw FormatException(appText.invalidBackupsFolder);
     }
     return DirectoriesState.fromDirs(mods, saves, next.backupsDir);
   }

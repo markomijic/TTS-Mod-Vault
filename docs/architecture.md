@@ -281,6 +281,24 @@ the runs before it, up to `vault.4.log`. Lines that arrive during a write are
 written together afterwards, so actions never wait for the disk. When a file would pass
 1 MB, its newest half stays. A write that fails loses lines, but never stops an action.
 
+### Show text
+
+Every text that users see is in [app_en.arb](../lib/src/localization/app_en.arb), also the log
+and the reasons of failures. Code gets it from [`appText`](../lib/src/localization/app_text.dart)
+instead of a `BuildContext`, because notifiers, enums and workers need it too.
+
+- Counted nouns use a plural message, such as `modCount`. Keep a sentence in one message with
+  placeholders, so that a translation can change the order.
+- Stored and compared values are not text. The settings file has the `storedName` of a sort
+  option, and `AssetTypeEnum.folderName` is a folder in Mods and in backups.
+- [data_folder.dart](../lib/src/storage/data_folder.dart) has to work without Flutter, so it only
+  says what went wrong and the [error screen](../lib/src/app/startup/data_folder_error.dart) has the words.
+- The [changelog](../lib/src/app/help/changelog.dart) stays in English, outside the file.
+
+English is the only language. Another one needs its own ARB file, a way to choose it, an
+`appText` that follows the choice and rebuilds the window, the same choice in each worker
+isolate, and dates in its format.
+
 ## Riverpod dependencies worth checking during changes
 
 Riverpod 3 uses `AsyncNotifierProvider` for [library state](../lib/src/library/library_providers.dart)

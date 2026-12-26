@@ -13,6 +13,7 @@ import 'package:tts_mod_vault/src/backups/ui/backup_actions.dart'
     show deleteAllBackups, importAllBackups;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Actions for all backups that the search and filters show.
 class BackupBulkActionsMenu extends ConsumerWidget {
@@ -43,7 +44,7 @@ class BackupBulkActionsMenu extends ConsumerWidget {
 
     return CustomTooltip(
       message: isLimited
-          ? 'Bulk actions will apply only to the current selection because of search and/or filters'
+          ? appText.bulkActionsLimitedHint
           : '',
       waitDuration: const Duration(milliseconds: 750),
       child: Badge(
@@ -57,9 +58,9 @@ class BackupBulkActionsMenu extends ConsumerWidget {
             backgroundColor: WidgetStateProperty.all(Colors.white),
           ),
           menuChildren: [
-            item(Icons.unarchive, 'Import all',
+            item(Icons.unarchive, appText.importAllBackups,
                 () => importAllBackups(context, shown)),
-            item(Icons.delete, 'Delete all',
+            item(Icons.delete, appText.deleteAllBackups,
                 () => deleteAllBackups(context, shown, isLimited: isLimited)),
           ],
           builder: (context, controller, _) => ElevatedButton.icon(
@@ -68,8 +69,8 @@ class BackupBulkActionsMenu extends ConsumerWidget {
                 : () =>
                     controller.isOpen ? controller.close() : controller.open(),
             label: Text(isLimited
-                ? 'Bulk actions (${shown.length}/${all.length})'
-                : 'Bulk actions'),
+                ? appText.bulkActionsOf(shown.length, all.length)
+                : appText.bulkActions),
             icon: const Icon(Icons.arrow_drop_down, size: 26),
           ),
         ),

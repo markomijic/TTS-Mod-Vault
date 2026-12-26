@@ -9,6 +9,7 @@ import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show selectedModTypeProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class Search extends HookConsumerWidget {
   final StateProvider<String> searchQueryProvider;
@@ -101,7 +102,7 @@ class Search extends HookConsumerWidget {
                     isExpanded.value = false;
                   },
                 ),
-                hintText: 'Search',
+                hintText: appText.search,
                 hintStyle: const TextStyle(
                   color: Colors.black,
                   fontWeight: FontWeight.w500,

@@ -42,14 +42,18 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
         selectedModTypeProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show settingsProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum ExistingAssetsFilter {
-  all('All'),
-  missingOnly('Missing'),
-  downloadedOnly('Downloaded');
+  all,
+  missingOnly,
+  downloadedOnly;
 
-  final String label;
-  const ExistingAssetsFilter(this.label);
+  String get label => switch (this) {
+        all => appText.all,
+        missingOnly => appText.missing,
+        downloadedOnly => appText.downloaded,
+      };
 }
 
 abstract class _ListItem {}
@@ -101,7 +105,7 @@ class SelectedModView extends HookConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    "Select a ${selectedModType.label}",
+                    appText.selectEntry(selectedModType.label),
                     style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
@@ -350,7 +354,7 @@ class _SelectedModViewComponent extends HookConsumerWidget {
                               isSearchActive.value = false;
                             },
                           ),
-                          hintText: 'Search',
+                          hintText: appText.search,
                           hintStyle: TextStyle(
                             color: Colors.black,
                             fontWeight: FontWeight.w500,
@@ -399,7 +403,7 @@ class _SelectedModViewComponent extends HookConsumerWidget {
                 FilterChip(
                   mouseCursor: SystemMouseCursors.click,
                   showCheckmark: false,
-                  label: const Text('Invalid'),
+                  label: Text(appText.invalid),
                   selected: showInvalidOnly.value,
                   onSelected: (v) => showInvalidOnly.value = v,
                   selectedColor: Colors.red[500],
@@ -592,8 +596,8 @@ class _SelectedModViewComponent extends HookConsumerWidget {
             if (headerItem.type == AssetTypeEnum.pdf && !actionInProgress)
               CustomTooltip(
                 message: showPdfThumbnails.value
-                    ? 'Show URLs'
-                    : 'Show thumbnails',
+                    ? appText.showUrls
+                    : appText.showThumbnails,
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
@@ -627,10 +631,11 @@ class _AudioAssetsButton extends ConsumerWidget {
 
     return CustomTooltip(
       message: switch (selectedMod.audioVisibility) {
-        AudioAssetVisibility.useGlobalSetting =>
-          'Using global setting (${ignoreAudioAssets ? "hidden" : "shown"})',
-        AudioAssetVisibility.alwaysShow => 'Override: Show audio assets',
-        AudioAssetVisibility.alwaysHide => 'Override: Hide audio assets',
+        AudioAssetVisibility.useGlobalSetting => appText.audioUsesGlobal(
+          ignoreAudioAssets ? appText.audioHidden : appText.audioShown,
+        ),
+        AudioAssetVisibility.alwaysShow => appText.overrideShowAudioAssets,
+        AudioAssetVisibility.alwaysHide => appText.overrideHideAudioAssets,
       },
       child: MenuAnchor(
         style: MenuStyle(
@@ -673,10 +678,22 @@ class _AudioAssetsButton extends ConsumerWidget {
           );
         },
         menuChildren: [
-          for (final (choice, icon, label) in const [
-            (AudioAssetVisibility.useGlobalSetting, Icons.settings, 'Use global setting'),
-            (AudioAssetVisibility.alwaysShow, Icons.volume_up, 'Show audio'),
-            (AudioAssetVisibility.alwaysHide, Icons.volume_off, 'Hide audio'),
+          for (final (choice, icon, label) in [
+            (
+              AudioAssetVisibility.useGlobalSetting,
+              Icons.settings,
+              appText.useGlobalSetting,
+            ),
+            (
+              AudioAssetVisibility.alwaysShow,
+              Icons.volume_up,
+              appText.showAudio,
+            ),
+            (
+              AudioAssetVisibility.alwaysHide,
+              Icons.volume_off,
+              appText.hideAudio,
+            ),
           ])
             MenuItemButton(
               closeOnActivate: true,
@@ -691,9 +708,13 @@ class _AudioAssetsButton extends ConsumerWidget {
                     choice,
                   );
                 } catch (error) {
-                  ref.read(logProvider.notifier).error(
-                        'Audio setting not saved: ${selectedMod.saveName}, '
-                        '${failureReason(error)}',
+                  ref
+                      .read(logProvider.notifier)
+                      .error(
+                        appText.audioSettingNotSaved(
+                          selectedMod.saveName,
+                          failureReason(error),
+                        ),
                         mod: selectedMod,
                       );
                 }
@@ -722,7 +743,7 @@ class _OpenImagesViewerButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomTooltip(
-      message: "View Images",
+      message: appText.viewImages,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
@@ -752,7 +773,7 @@ class _MissingFilesButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomTooltip(
-      message: "Download all missing ${assetType.label.toLowerCase()}",
+      message: appText.downloadMissingOfType(assetType.label.toLowerCase()),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(

@@ -22,12 +22,13 @@ import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show askToConfirm;
 import 'package:tts_mod_vault/src/shared/formatting.dart'
-    show countOf, formatSize;
+    show formatSize;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Such as "3 backups (1.2 GB)".
 String describeBackups(List<ExistingBackup> backups) {
   final size = backups.fold(0, (sum, backup) => sum + backup.fileSize);
-  return '${countOf(backups.length, 'backup')} (${formatSize(size)})';
+  return '${appText.backupCount(backups.length)} (${formatSize(size)})';
 }
 
 /// A Workshop ID at the end. Other names can belong to several entries.
@@ -75,7 +76,9 @@ Future<void> importBackupFiles(BuildContext context, List<String> paths) async {
     return _import(scope, paths, newerFiles: NewerFiles.ask);
   }
   final options = await _askHowToImport(
-      scope, ImportBackupsDialog(title: 'Import ${paths.length} backups?'));
+    scope,
+    ImportBackupsDialog(title: appText.importBackupsTitle(paths.length)),
+  );
   if (options == null) return;
   await _import(scope, paths, newerFiles: options.newerFiles);
 }
@@ -85,8 +88,10 @@ Future<void> importSelectedBackups(
   List<ExistingBackup> backups,
 ) async {
   final scope = _Scope(context);
-  final options = await _askHowToImport(scope,
-      ImportBackupsDialog(title: 'Import ${describeBackups(backups)}?'));
+  final options = await _askHowToImport(
+    scope,
+    ImportBackupsDialog(title: appText.importTitle(describeBackups(backups))),
+  );
   if (options == null) return;
   await _import(scope, [for (final backup in backups) backup.filepath],
       folders: _foldersOf(backups), newerFiles: options.newerFiles);
@@ -103,7 +108,7 @@ Future<void> importAllBackups(
   final options = await _askHowToImport(
     scope,
     ImportBackupsDialog(
-      title: 'Import all ${describeBackups(backups)}?',
+      title: appText.importAllTitle(describeBackups(backups)),
       importedCount: backups.length - missing.length,
       hasOthers: missing.isNotEmpty,
     ),
@@ -112,9 +117,8 @@ Future<void> importAllBackups(
   final chosen = options.skipImported ? missing : backups;
   final confirmed = await askToConfirm(
     scope.context,
-    '${describeBackups(chosen)} will be imported into Tabletop Simulator.\n\n'
-    'Are you sure?',
-    confirmLabel: 'Import',
+    appText.importAllConfirm(describeBackups(chosen)),
+    confirmLabel: appText.importButton,
   );
   if (!confirmed) return;
   await _import(scope, [for (final backup in chosen) backup.filepath],
@@ -125,7 +129,7 @@ Future<void> deleteBackup(BuildContext context, ExistingBackup backup) async {
   final scope = _Scope(context);
   final confirmed = await askToConfirm(
     scope.context,
-    'Are you sure you want to delete this backup?\n\n${backup.filename}',
+    appText.deleteBackupConfirm(backup.filename),
   );
   if (!confirmed || scope.isBusy) return;
   await scope.container
@@ -140,8 +144,8 @@ Future<void> deleteSelectedBackups(
   final scope = _Scope(context);
   final confirmed = await askToConfirm(
     scope.context,
-    'Delete ${describeBackups(backups)}?\n\n$_forGood',
-    confirmLabel: 'Delete',
+    appText.deleteSelectedConfirm(describeBackups(backups), _forGood),
+    confirmLabel: appText.delete,
   );
   if (confirmed) await _delete(scope, backups);
 }
@@ -157,21 +161,20 @@ Future<void> deleteAllBackups(
   final wanted = await askToConfirm(
     scope.context,
     isLimited
-        ? 'Delete the $what that the search and filters show?'
-        : 'Delete all $what?',
-    confirmLabel: 'Continue',
+        ? appText.deleteShownTitle(what)
+        : appText.deleteAllTitle(what),
+    confirmLabel: appText.continueLabel,
   );
   if (!wanted || !scope.context.mounted) return;
   final confirmed = await askToConfirm(
     scope.context,
-    '$_forGood\n\nAre you sure you want to delete $what?',
-    confirmLabel: 'Delete for good',
+    appText.deleteAllConfirm(_forGood, what),
+    confirmLabel: appText.deleteForGood,
   );
   if (confirmed) await _delete(scope, backups);
 }
 
-const _forGood = "Backups are deleted for good, not moved to the trash. "
-    "They can't be recovered.";
+String get _forGood => appText.deletedForGood;
 
 /// What outlives the menu or button that started the action.
 class _Scope {

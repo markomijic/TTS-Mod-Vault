@@ -2,6 +2,7 @@ import 'dart:convert' show utf8;
 import 'dart:io' show File, RandomAccessFile;
 import 'dart:math' show min;
 import 'dart:typed_data' show ByteData, Endian, Uint8List;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// [size] is that of the unpacked file, in bytes.
 typedef ZipEntry = ({String name, int size});
@@ -32,9 +33,9 @@ class ZipCentralDirectoryReader {
   /// file isn't a ZIP or its list of files is damaged.
   static Future<List<ZipEntry>> readEntries(String zipPath) async {
     final directory = await _read(zipPath);
-    if (directory == null) throw const FormatException('Not a ZIP file');
+    if (directory == null) throw FormatException(appText.notAZipFile);
     if (directory.entries.length != directory.expected) {
-      throw const FormatException('The list of files is damaged');
+      throw FormatException(appText.zipListDamaged);
     }
     return directory.entries;
   }

@@ -15,6 +15,7 @@ import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
 import 'package:tts_mod_vault/src/downloads/ui/download_results_dialog.dart'
     show showDownloadResultsDialog;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class DownloadModsDialog extends HookConsumerWidget {
   const DownloadModsDialog({super.key});
@@ -41,7 +42,7 @@ class DownloadModsDialog extends HookConsumerWidget {
             spacing: 16,
             children: [
               Text(
-                'Download Workshop Mods',
+                appText.downloadWorkshopMods,
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
               ),
               TextField(
@@ -53,12 +54,12 @@ class DownloadModsDialog extends HookConsumerWidget {
                 decoration: InputDecoration(
                   fillColor: Colors.white,
                   border: OutlineInputBorder(),
-                  hintText: 'Enter mod ID(s) separated by comma',
+                  hintText: appText.enterModIds,
                   hintStyle: TextStyle(color: Colors.black),
                 ),
               ),
               Text(
-                'Save to: ${targetDirectory.value}',
+                appText.saveToFolder(targetDirectory.value),
                 style: TextStyle(fontSize: 16),
               ),
               Row(
@@ -81,7 +82,7 @@ class DownloadModsDialog extends HookConsumerWidget {
                               debugPrint("File picker error $e");
                               if (context.mounted) {
                                 showSnackBar(
-                                    context, "Failed to open file picker");
+                                    context, appText.failedToOpenFilePicker);
                                 Navigator.pop(context);
                               }
                               return;
@@ -92,7 +93,7 @@ class DownloadModsDialog extends HookConsumerWidget {
                             targetDirectory.value = p.normalize(dir);
                           },
                     icon: Icon(Icons.folder),
-                    label: Text('Select folder'),
+                    label: Text(appText.selectFolder),
                   ),
                   Spacer(),
                   ElevatedButton(
@@ -101,7 +102,7 @@ class DownloadModsDialog extends HookConsumerWidget {
                         : () {
                             Navigator.of(context).pop();
                           },
-                    child: const Text('Cancel'),
+                    child: Text(appText.cancel),
                   ),
                   ElevatedButton.icon(
                     onPressed: isDownloading
@@ -137,7 +138,7 @@ class DownloadModsDialog extends HookConsumerWidget {
                             }
                           },
                     icon: Icon(Icons.download),
-                    label: const Text('Download'),
+                    label: Text(appText.download),
                   ),
                 ],
               ),

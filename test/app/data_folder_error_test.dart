@@ -63,6 +63,14 @@ void main() {
     expect(find.textContaining('Could not copy your settings'), findsOneWidget);
     expect(find.textContaining('Offline'), findsOneWidget);
 
+    folder.error = const CopyFailed(
+        CopyProblem(CopyProblemKind.onlyInICloud, 'appdata.hive'));
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Not downloaded from iCloud'), findsOneWidget);
+    expect(find.textContaining('appdata.hive'), findsOneWidget);
+
     // Now it's about the new folder, and Retry copies again.
     folder.emptyError = const FileSystemException('Disk full');
     await tester.tap(find.text('Start with new settings'));
@@ -73,13 +81,13 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pump();
     await tester.pump();
-    expect((folder.tries, storage.opened), (3, 0));
+    expect((folder.tries, storage.opened), (4, 0));
     folder.emptyError = null;
 
     await tester.tap(find.text('Start with new settings'));
     await tester.pump();
     await tester.pump();
-    expect((folder.tries, storage.opened), (3, 1));
+    expect((folder.tries, storage.opened), (4, 1));
     // Starting without can't help with this one.
     expect(find.textContaining('Stop here'), findsOneWidget);
     expect(find.text('Start with new settings'), findsNothing);

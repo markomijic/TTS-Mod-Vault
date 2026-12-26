@@ -12,6 +12,7 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider, selectedModTypeProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 void showReplaceUrlDialog(
   BuildContext context,
@@ -57,7 +58,7 @@ class ReplaceUrlDialog extends HookConsumerWidget {
       child: Stack(
         children: [
           AlertDialog(
-            title: Text('Replace URL'),
+            title: Text(appText.replaceUrl),
             content: SizedBox(
               width: 950,
               child: Column(
@@ -65,7 +66,7 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Current URL:',
+                    appText.currentUrl,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 8),
@@ -88,7 +89,7 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                   ),
                   SizedBox(height: 16),
                   Text(
-                    'New URL:',
+                    appText.newUrl,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -104,7 +105,7 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                     decoration: InputDecoration(
                       fillColor: Colors.white,
                       border: OutlineInputBorder(),
-                      hintText: 'Enter new URL',
+                      hintText: appText.enterNewUrl,
                     ),
                   ),
                   if (asset.fileExists) ...[
@@ -122,7 +123,7 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                           },
                         ),
                         Text(
-                          'Rename existing file',
+                          appText.renameExistingFile,
                           style: TextStyle(fontSize: 16),
                         ),
                       ],
@@ -135,13 +136,13 @@ class ReplaceUrlDialog extends HookConsumerWidget {
             actions: [
               Icon(Icons.warning_amber_rounded, size: 32),
               Text(
-                'This action will edit your ${ref.read(selectedModTypeProvider).label} JSON file',
+                appText.editsJsonFile(ref.read(selectedModTypeProvider).label),
                 style: TextStyle(fontSize: 16),
               ),
               SizedBox(width: 406),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('Cancel'),
+                child: Text(appText.cancel),
               ),
               ElevatedButton.icon(
                 onPressed: () async {
@@ -169,7 +170,7 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                   }
                 },
                 icon: Icon(Icons.edit),
-                label: Text('Apply'),
+                label: Text(appText.apply),
               ),
             ],
           ),

@@ -31,6 +31,6 @@ AssetTypeEnum? _typeOf(String name) {
   final parts = name.toLowerCase().split('/');
   if (parts.length != 3 || parts.first != 'mods') return null;
   return AssetTypeEnum.values
-      .where((type) => type.label.toLowerCase() == parts[1])
+      .where((type) => type.folderName.toLowerCase() == parts[1])
       .firstOrNull;
 }

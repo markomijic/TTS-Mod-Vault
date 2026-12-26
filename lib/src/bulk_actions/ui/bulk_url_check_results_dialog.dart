@@ -8,6 +8,7 @@ import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart
     show ModUrlCheckResult;
 import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
     show copyToClipboard;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkUrlCheckResultsDialog extends HookConsumerWidget {
   final List<ModUrlCheckResult> results;
@@ -58,10 +59,10 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
             const SizedBox(width: 8),
             Flexible(child: Text(
               wasCancelled
-                  ? 'URL Check Cancelled'
+                  ? appText.urlCheckCancelled
                   : hasUnreachableDomains
-                  ? 'URL Check Complete with Unreachable Domains'
-                  : 'URL Check Complete',
+                  ? appText.urlCheckIncomplete
+                  : appText.urlCheckComplete,
             )),
           ],
         ),
@@ -79,8 +80,12 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
               ),
               const SizedBox(height: 16),
               if (modsWithIssues.isEmpty)
-                Text(wasCancelled ? 'No issues found in completed checks.' : 'All URLs are valid',
-                    style: const TextStyle(fontSize: 16))
+                Text(
+                  wasCancelled
+                      ? appText.noIssuesInCompletedChecks
+                      : appText.allUrlsAreValid,
+                  style: const TextStyle(fontSize: 16),
+                )
               else
                 Flexible(
                   child: SingleChildScrollView(
@@ -98,7 +103,7 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(appText.close),
           ),
           if (modsWithInvalid.isNotEmpty)
             ElevatedButton.icon(
@@ -109,7 +114,7 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
                 copyToClipboard(context, text, showSnackBarAfterCopying: false);
               },
               icon: const Icon(Icons.copy_all),
-              label: const Text('Copy all invalid URLs'),
+              label: Text(appText.copyAllInvalidUrls),
             ),
         ],
       ),
@@ -135,21 +140,21 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
         runSpacing: 8,
         children: [
           _buildSummaryItem(
-            'Mods with invalid URLs',
+            appText.modsWithInvalidUrls,
             modsWithInvalidCount,
             totalInvalidCount > 0 ? Colors.red : Colors.green,
           ),
           _buildSummaryItem(
-            'Invalid URLs',
+            appText.invalidUrls,
             totalInvalidCount,
             totalInvalidCount > 0 ? Colors.red : Colors.green,
           ),
           _buildSummaryItem(
-            'Unreachable domains',
+            appText.unreachableDomains,
             totalUnreachableCount,
             totalUnreachableCount > 0 ? Colors.orange : Colors.green,
           ),
-          _buildSummaryItem('Mods checked', checkedCount, Colors.blue),
+          _buildSummaryItem(appText.modsChecked, checkedCount, Colors.blue),
         ],
       ),
     );
@@ -210,7 +215,11 @@ class _ModSection extends HookConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${result.modName} (${result.invalidUrls.length} invalid, ${result.unreachableDomains.length} unreachable)',
+                    appText.invalidAndUnreachable(
+                      result.modName,
+                      result.invalidUrls.length,
+                      result.unreachableDomains.length,
+                    ),
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -225,8 +234,8 @@ class _ModSection extends HookConsumerWidget {
         if (isExpanded.value) ...[
           const SizedBox(height: 4),
           if (result.unreachableDomains.isNotEmpty) ...[
-            const Text(
-              'Unreachable domains',
+            Text(
+              appText.unreachableDomains,
               style: TextStyle(
                 color: Colors.orange,
                 fontWeight: FontWeight.bold,
@@ -238,8 +247,8 @@ class _ModSection extends HookConsumerWidget {
             const SizedBox(height: 8),
           ],
           if (result.invalidUrls.isNotEmpty)
-            const Text(
-              'Invalid URLs',
+            Text(
+              appText.invalidUrls,
               style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
             ),
           ...result.invalidUrls.asMap().entries.map(

@@ -1,18 +1,25 @@
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum FilterAssetsEnum {
-  missing('Missing'),
-  complete('Complete'),
-  assetBundle('AssetBundles'),
-  audio('Audio'),
-  image('Images'),
-  model('Models'),
-  pdf('PDF');
+  missing,
+  complete,
+  assetBundle,
+  audio,
+  image,
+  model,
+  pdf;
 
-  const FilterAssetsEnum(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    missing => appText.missing,
+    complete => appText.complete,
+    assetBundle => appText.assetbundles,
+    audio => appText.audio,
+    image => appText.images,
+    model => appText.models,
+    pdf => appText.pdf,
+  };
 }
 
 class SortAndFilterState {
@@ -94,12 +101,20 @@ enum SortOptionEnum {
   lastModifiedDesc('Recently updated'),
   missingAssets('Missing assets');
 
-  final String label;
-  const SortOptionEnum(this.label);
+  /// In the settings file. It stays the same in every language.
+  final String storedName;
 
-  static SortOptionEnum fromLabel(String label) {
+  String get label => switch (this) {
+    alphabeticalAsc => appText.nameAscending,
+    dateCreatedDesc => appText.newest,
+    lastModifiedDesc => appText.recentlyUpdated,
+    missingAssets => appText.missingAssets,
+  };
+  const SortOptionEnum(this.storedName);
+
+  static SortOptionEnum fromStoredName(String name) {
     for (SortOptionEnum option in SortOptionEnum.values) {
-      if (option.label == label) {
+      if (option.storedName == name) {
         return option;
       }
     }

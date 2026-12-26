@@ -1,3 +1,5 @@
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+
 class ExistingBackup {
   final String filename;
   final String filepath;
@@ -18,7 +20,8 @@ class ExistingBackup {
   });
 
   /// File size formatted in megabytes (e.g. "12.3 MB").
-  String get fileSizeMB => '${(fileSize / (1024 * 1024)).toStringAsFixed(1)} MB';
+  String get fileSizeMB =>
+      appText.sizeMegabytes((fileSize / (1024 * 1024)).toStringAsFixed(1));
 
   ExistingBackup copyWith({
     String? filename,

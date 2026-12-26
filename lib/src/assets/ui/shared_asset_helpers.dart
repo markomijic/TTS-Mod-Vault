@@ -2,9 +2,10 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
-const sharingUnknown =
-    'Not every mod could be read, so this file may also be used by another one. Refresh to check again.';
+String get sharingUnknown =>
+    appText.sharingUnknown;
 
 /// Returns "This asset is shared with X mods, Y saves."
 String buildSharedAssetSummary(Map<ModTypeEnum, List<String>> sharingMods) {
@@ -13,9 +14,9 @@ String buildSharedAssetSummary(Map<ModTypeEnum, List<String>> sharingMods) {
     final names = sharingMods[type];
     if (names == null || names.isEmpty) continue;
     summaryParts
-        .add('${names.length} ${type.label}${names.length > 1 ? "s" : ""}');
+        .add(type.countLabel(names.length));
   }
-  return 'This asset is shared with ${summaryParts.join(", ")}.';
+  return appText.assetSharedWith(summaryParts.join(", "));
 }
 
 /// Formats sharing info as "This asset is shared with X mods, Y saves.\n\nMods:\n..."
@@ -25,7 +26,7 @@ String buildSharedAssetText(Map<ModTypeEnum, List<String>> sharingMods) {
     final names = sharingMods[type];
     if (names == null || names.isEmpty) continue;
     detailParts.add(
-        '${type.label[0].toUpperCase()}${type.label.substring(1)}s:\n${names.join("\n")}');
+        '${type.titleLabel}:\n${names.join("\n")}');
   }
   return '${buildSharedAssetSummary(sharingMods)}\n\n${detailParts.join("\n\n")}';
 }
@@ -38,7 +39,7 @@ void showSharedAssetDialog(
     builder: (context) => BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
       child: AlertDialog(
-        title: const Text('Shared Asset'),
+        title: Text(appText.sharedAsset),
         content: SingleChildScrollView(
           child: SelectableText(
             buildSharedAssetText(sharingMods),
@@ -48,7 +49,7 @@ void showSharedAssetDialog(
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(appText.close),
           ),
         ],
       ),

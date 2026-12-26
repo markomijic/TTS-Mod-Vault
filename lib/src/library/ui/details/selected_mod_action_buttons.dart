@@ -36,6 +36,7 @@ import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupStatusEnum;
 import 'package:tts_mod_vault/src/downloads/download.dart'
     show DownloadStatus;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class SelectedModActionButtons extends HookConsumerWidget {
   final Mod selectedMod;
@@ -87,7 +88,7 @@ class SelectedModActionButtons extends HookConsumerWidget {
                     }
                   }
                 : null,
-            label: const Text('Download'),
+            label: Text(appText.download),
           ),
           ElevatedButton.icon(
             icon: Icon(Icons.archive),
@@ -193,7 +194,7 @@ class SelectedModActionButtons extends HookConsumerWidget {
                 ),
               );
             },
-            label: const Text('Backup'),
+            label: Text(appText.backupButton),
           ),
           SelectedModActionsMenu(selectedMod: selectedMod),
         ],

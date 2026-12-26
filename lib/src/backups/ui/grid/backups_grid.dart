@@ -9,6 +9,7 @@ import 'package:tts_mod_vault/src/backups/ui/grid/backups_grid_card.dart'
     show BackupsGridCard;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BackupsGrid extends StatelessWidget {
   final List<ExistingBackup> backups;
@@ -22,7 +23,7 @@ class BackupsGrid extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(right: 40),
           child: Text(
-            'No backups found',
+            appText.noBackupsFound,
             style: TextStyle(fontSize: 48),
           ),
         ),

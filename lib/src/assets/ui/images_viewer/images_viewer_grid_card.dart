@@ -33,6 +33,7 @@ import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show getFileNameFromURL;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ImagesViewerGridCard extends HookConsumerWidget {
   final Asset asset;
@@ -67,7 +68,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               spacing: 8,
               children: [
                 Icon(Icons.file_open),
-                Text('Open File'),
+                Text(appText.openFile),
               ],
             ),
           ),
@@ -77,7 +78,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               spacing: 8,
               children: [
                 Icon(Icons.folder_open),
-                Text('Open in File Explorer'),
+                Text(appText.openInFileExplorer),
               ],
             ),
           ),
@@ -87,7 +88,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               spacing: 8,
               children: [
                 Icon(Icons.open_in_browser),
-                Text('Open URL in Browser'),
+                Text(appText.openUrlInBrowser),
               ],
             ),
           ),
@@ -97,7 +98,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               spacing: 8,
               children: [
                 Icon(Icons.link),
-                Text('Check if invalid'),
+                Text(appText.checkIfInvalid),
               ],
             ),
           ),
@@ -107,7 +108,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               spacing: 8,
               children: [
                 Icon(Icons.share),
-                Text('Check if shared'),
+                Text(appText.checkIfShared),
               ],
             ),
           ),
@@ -117,7 +118,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               spacing: 8,
               children: [
                 Icon(Icons.copy),
-                Text('Copy URL'),
+                Text(appText.copyUrl),
               ],
             ),
           ),
@@ -127,7 +128,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               spacing: 8,
               children: [
                 Icon(Icons.file_copy),
-                Text('Copy Filename'),
+                Text(appText.copyFilename),
               ],
             ),
           ),
@@ -137,7 +138,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               spacing: 8,
               children: [
                 Icon(Icons.delete),
-                Text('Delete asset file'),
+                Text(appText.deleteAssetFile),
               ],
             ),
           ),
@@ -147,7 +148,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               spacing: 8,
               children: [
                 Icon(Icons.find_replace),
-                Text('Replace URL'),
+                Text(appText.replaceUrl),
               ],
             ),
           ),
@@ -203,7 +204,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
 
               if (!context.mounted) break;
               showSnackBar(
-                  context, isLive ? 'URL is valid' : 'URL is not valid');
+                  context, isLive ? appText.urlIsValid : appText.urlIsNotValid);
               break;
 
             case ContextMenuActionEnum.checkShared:
@@ -219,7 +220,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
                 showSnackBar(
                 context,
                 ref.read(deleteAssetsProvider.notifier).canCheckSharing
-                    ? 'Asset is not shared with other mods'
+                    ? appText.assetNotShared
                     : sharingUnknown);
               } else {
                 showSharedAssetDialog(context, sharingMods);
@@ -245,27 +246,36 @@ class ImagesViewerGridCard extends HookConsumerWidget {
                 builder: (dialogContext) => BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
                   child: AlertDialog(
-                    title: Text(isShared
-                        ? 'Delete shared asset file'
-                        : 'Delete asset file'),
-                    content: Text(isShared
-                        ? '${buildSharedAssetSummary(sharingMods)}\n\nDelete anyway?'
-                        : '${warning}Are you sure you want to delete this file?\n\n${getFileNameFromURL(asset.url)}'),
+                    title: Text(
+                      isShared
+                          ? appText.deleteSharedAssetFile
+                          : appText.deleteAssetFile,
+                    ),
+                    content: Text(
+                      isShared
+                          ? appText.deleteAnywayConfirm(
+                              buildSharedAssetSummary(sharingMods),
+                            )
+                          : appText.deleteFileConfirm(
+                              warning,
+                              getFileNameFromURL(asset.url),
+                            ),
+                    ),
                     actions: [
                       if (isShared)
                         ElevatedButton(
                           onPressed: () =>
                               showSharedAssetDialog(dialogContext, sharingMods),
-                          child: const Text('View Details'),
+                          child: Text(appText.viewDetails),
                         ),
                       ElevatedButton(
                         onPressed: () => Navigator.of(dialogContext).pop(false),
-                        child: const Text('Cancel'),
+                        child: Text(appText.cancel),
                       ),
                       ElevatedButton.icon(
                         onPressed: () => Navigator.of(dialogContext).pop(true),
                         icon: Icon(Icons.delete),
-                        label: const Text('Delete'),
+                        label: Text(appText.delete),
                       ),
                     ],
                   ),
@@ -289,9 +299,9 @@ class ImagesViewerGridCard extends HookConsumerWidget {
                     .refreshModsWithSharedAssets({filename},
                         excludeEntryKey: selectedMod.entryKey);
                 // The log isn't visible from this page.
-                if (context.mounted) showSnackBar(context, 'File deleted');
+                if (context.mounted) showSnackBar(context, appText.fileDeleted);
               } else {
-                showSnackBar(context, 'Failed to delete file');
+                showSnackBar(context, appText.failedToDeleteFile);
               }
               break;
 
@@ -315,7 +325,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               color: Colors.black,
               child: Center(
                   child: Text(
-                'Failed to load image',
+                appText.failedToLoadImage,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,

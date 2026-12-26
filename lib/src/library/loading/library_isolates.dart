@@ -25,6 +25,7 @@ import 'package:tts_mod_vault/src/library/mod.dart'
     show AudioAssetVisibility, ModTypeEnum, InitialMod;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 // Two branches:
 // 1. Anything with a scheme (https://, steam://, s3://, ...) is taken verbatim
@@ -151,7 +152,7 @@ void readFully(RandomAccessFile file, Uint8List buffer, int length) {
   for (var end = 0; end < length;) {
     final count = file.readIntoSync(buffer, end, length);
     if (count <= 0) {
-      throw FileSystemException('Only $end of $length bytes read', file.path);
+      throw FileSystemException(appText.bytesRead(end, length), file.path);
     }
     end += count;
   }
@@ -168,7 +169,7 @@ Map<String, String> extractUrlsFromJsonBytes(Uint8List bytes) {
   // without building a second full object tree in each worker.
   if (!content.trimLeft().startsWith('{') ||
       !content.trimRight().endsWith('}')) {
-    throw const FormatException('Expected a complete JSON object');
+    throw FormatException(appText.expectedACompleteJsonObject);
   }
   return extractUrlsFromJsonString(content);
 }
@@ -786,7 +787,7 @@ Future<JsonScan> getJsonFilesInDirectory({
             final restored = await recoverWorkshopJson(entity);
             if (restored != null) jsonFilePaths.add(path.normalize(restored.path));
           } on FileSystemException catch (error) {
-            warnings.add('Could not recover Workshop file: $error');
+            warnings.add(appText.couldNotRecoverWorkshopFile(error));
           }
         } else {
           jsonFilePaths.add(path.normalize(entity.path));
@@ -794,7 +795,7 @@ Future<JsonScan> getJsonFilesInDirectory({
       }
     }
   } on FileSystemException catch (error) {
-    warnings.add('Incomplete scan of $directoryPath: $error');
+    warnings.add(appText.incompleteScanOf(directoryPath, error));
   }
 
   return (

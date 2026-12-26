@@ -12,6 +12,7 @@ import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart';
 import 'package:tts_mod_vault/src/library/library_state.dart';
 import 'package:tts_mod_vault/src/library/library_urls.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Builds one library snapshot. File-level omissions are recoverable.
 /// Storage and worker failures propagate to the caller with the original stack.
@@ -28,10 +29,10 @@ Future<ModsState> loadLibrary({
   final started = urls.time;
   for (final root in [directories.modsDir, directories.savesDir]) {
     if (root.isEmpty || !await Directory(root).exists()) {
-      throw FileSystemException('Library folder unavailable', root);
+      throw FileSystemException(appText.libraryFolderUnavailable, root);
     }
   }
-  reportProgress('Creating lists of items to load');
+  reportProgress(appText.listingItemsToLoad);
   final workshopDir = directories.workshopDir;
   final savesDir = directories.savesDir;
   final savedObjectsDir = directories.savedObjectsDir;
@@ -71,16 +72,23 @@ Future<ModsState> loadLibrary({
   final skipped = <String, String>{
     // Mixed batches omit empty definitions. Never prune on that partial scan.
     for (final entry in initialMods)
-      if (entry.sizeBytes == 0) entry.jsonFilePath: 'Empty entry definition',
+      if (entry.sizeBytes == 0)
+        entry.jsonFilePath: appText.emptyEntryDefinition,
     for (final paths in jsonPaths)
       for (final path in paths)
-        if (!headers.contains(path)) path: 'Could not read entry metadata',
+        if (!headers.contains(path)) path: appText.couldNotReadEntryMetadata,
   };
   final audioPreferences = storage.getAllModAudioPreferences();
 
-  reportProgress(showSavedObjects
-      ? 'Loading ${jsonPaths[0].length} mods, ${jsonPaths[1].length} saves and ${jsonPaths[2].length} saved objects'
-      : 'Loading ${jsonPaths[0].length} mods and ${jsonPaths[1].length} saves');
+  reportProgress(
+    showSavedObjects
+        ? appText.loadingAllCounts(
+            jsonPaths[0].length,
+            jsonPaths[1].length,
+            jsonPaths[2].length,
+          )
+        : appText.loadingModsAndSaves(jsonPaths[0].length, jsonPaths[1].length),
+  );
 
   final readable = [
     for (final entry in initialMods)
@@ -107,7 +115,7 @@ Future<ModsState> loadLibrary({
 
   await Future.wait([for (var i = 0; i < _workers; i++) extract()]);
 
-  reportProgress('Loading existing asset files');
+  reportProgress(appText.loadingExistingAssetFiles);
   bool ignoreAudio(InitialMod entry) =>
       switch (audioPreferences[entry.entryKey]) {
         AudioAssetVisibility.alwaysShow => false,

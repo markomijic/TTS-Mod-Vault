@@ -91,7 +91,7 @@ class DataFolder {
       }
       // An earlier version may have started meanwhile.
       if (_filesToCopy(await _names(from)).join('/') != files.join('/')) {
-        throw FileSystemException('Files changed during the copy', from);
+        throw CopyProblem(CopyProblemKind.changed, from);
       }
       for (final MapEntry(key: name, value: content) in contents.entries) {
         final file = File(p.join(from, name));
@@ -108,17 +108,17 @@ class DataFolder {
   }
 
   static List<String> _filesToCopy(Set<String> names) => [
-        for (final box in _boxes)
-          if (names.contains('$box.hive'))
-            '$box.hive'
-          // What older versions of macOS leave of a file that's only in iCloud.
-          else if (names.contains('.$box.hive.icloud') ||
-              names.contains('.$box.hivec.icloud'))
-            throw FileSystemException('Not downloaded from iCloud', '$box.hive')
-          // All there is after a crash while Hive made the file smaller.
-          else if (names.contains('$box.hivec'))
-            '$box.hivec',
-      ];
+    for (final box in _boxes)
+      if (names.contains('$box.hive'))
+        '$box.hive'
+      // What older versions of macOS leave of a file that's only in iCloud.
+      else if (names.contains('.$box.hive.icloud') ||
+          names.contains('.$box.hivec.icloud'))
+        throw CopyProblem(CopyProblemKind.onlyInICloud, '$box.hive')
+      // All there is after a crash while Hive made the file smaller.
+      else if (names.contains('$box.hivec'))
+        '$box.hivec',
+  ];
 
   /// Hive locks these while a box is open. Holding them keeps an earlier version
   /// from changing the files during the copy.
@@ -151,7 +151,7 @@ class DataFolder {
     for (var i = 0; same && i < a.length; i++) {
       same = a[i] == b[i];
     }
-    if (!same) throw FileSystemException('The copy is different', path);
+    if (!same) throw CopyProblem(CopyProblemKind.different, path);
   }
 }
 
@@ -168,7 +168,18 @@ class CopyFailed implements Exception {
 
 class DataInUse implements Exception {
   const DataInUse();
+}
+
+enum CopyProblemKind { changed, onlyInICloud, different }
+
+/// This file has no text for users, because the text needs Flutter and this has
+/// to work without. The data folder error has the words.
+class CopyProblem implements Exception {
+  const CopyProblem(this.kind, this.path);
+
+  final CopyProblemKind kind;
+  final String path;
 
   @override
-  String toString() => 'Another copy of TTS Mod Vault is open. Close it first.';
+  String toString() => 'CopyProblem: ${kind.name}, $path';
 }

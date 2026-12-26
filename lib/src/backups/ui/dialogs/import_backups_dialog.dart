@@ -2,15 +2,19 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter_hooks/flutter_hooks.dart' show HookWidget, useState;
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// What an import does with a JSON file that is newer than the one in the backup.
 enum NewerFiles {
-  keepMine('Keep my newer file'),
-  useBackup("Use the backup's file"),
-  ask('Ask each time');
+  keepMine,
+  useBackup,
+  ask;
 
-  const NewerFiles(this.label);
-  final String label;
+  String get label => switch (this) {
+        keepMine => appText.keepMyNewerFile,
+        useBackup => appText.useTheBackupsFile,
+        ask => appText.askEachTime,
+      };
 }
 
 typedef ImportOptions = ({bool skipImported, NewerFiles newerFiles});
@@ -66,17 +70,16 @@ class ImportBackupsDialog extends HookWidget {
                             skipImported.value = value ?? false,
                       ),
                       Expanded(
-                        child: Text('Skip backups that are already imported '
-                            '($importedCount)'),
+                        child: Text(appText.skipImported(importedCount)),
                       ),
                     ],
                   ),
                 Row(
                   spacing: 8,
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                          'If your JSON file is newer than the one in the backup:'),
+                          appText.newerFileQuestion),
                     ),
                     DropdownButton<NewerFiles>(
                       mouseCursor: SystemMouseCursors.click,
@@ -107,8 +110,8 @@ class ImportBackupsDialog extends HookWidget {
                 ),
                 Text(
                   hasNothingToDo
-                      ? 'All of them are already imported.'
-                      : 'The asset files are imported either way.',
+                      ? appText.allAlreadyImported
+                      : appText.assetsImportedEitherWay,
                   style: const TextStyle(fontStyle: FontStyle.italic),
                 ),
               ],
@@ -118,7 +121,7 @@ class ImportBackupsDialog extends HookWidget {
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(appText.cancel),
           ),
           ElevatedButton(
             onPressed: hasNothingToDo
@@ -127,7 +130,7 @@ class ImportBackupsDialog extends HookWidget {
                       skipImported: skipImported.value,
                       newerFiles: newerFiles.value,
                     )),
-            child: const Text('Import'),
+            child: Text(appText.importButton),
           ),
         ],
       ),

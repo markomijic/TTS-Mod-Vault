@@ -34,6 +34,7 @@ import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
     show SortOptionEnum;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum SettingsSection {
   features,
@@ -47,15 +48,15 @@ extension SettingsSectionX on SettingsSection {
   String get label {
     switch (this) {
       case SettingsSection.interface:
-        return 'Interface';
+        return appText.interfaceSettings;
       case SettingsSection.network:
-        return 'Network';
+        return appText.networkSettings;
       case SettingsSection.features:
-        return 'Features';
+        return appText.featureSettings;
       case SettingsSection.updateUrlsPresets:
-        return 'Update URLs Presets';
+        return appText.updateUrlsPresets;
       case SettingsSection.folders:
-        return 'Folders';
+        return appText.folders;
     }
   }
 
@@ -150,7 +151,7 @@ class SettingsDialog extends HookConsumerWidget {
         saving.value = false;
         showSnackBar(context, e is FormatException
             ? e.message
-            : 'Could not save settings: $e');
+            : appText.couldNotSaveSettings(e));
       }
     }
 
@@ -159,7 +160,7 @@ class SettingsDialog extends HookConsumerWidget {
       if (concurrentDownloads == null ||
           concurrentDownloads < 1 ||
           concurrentDownloads > 99) {
-        showSnackBar(context, 'Please enter a number between 1 and 99');
+        showSnackBar(context, appText.fontSizeInvalid);
         return;
       }
 
@@ -201,10 +202,10 @@ class SettingsDialog extends HookConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Settings',
+                  appText.settings,
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -308,17 +309,17 @@ class SettingsDialog extends HookConsumerWidget {
                 children: [
                   ElevatedButton(
                     onPressed: saving.value ? null : () => applySettings(null),
-                    child: const Text('Reset to defaults'),
+                    child: Text(appText.resetToDefaults),
                   ),
                   Spacer(),
                   ElevatedButton(
                     onPressed: saving.value ? null : () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                    child: Text(appText.cancel),
                   ),
                   ElevatedButton.icon(
                     onPressed: saving.value ? null : saveSettingsChanges,
                     icon: Icon(Icons.save),
-                    label: const Text('Save'),
+                    label: Text(appText.save),
                   ),
                 ],
               ),
@@ -357,10 +358,10 @@ class SettingsFoldersColumn extends StatelessWidget {
           Row(
             spacing: 4,
             children: [
-              SectionHeader(title: "Mods Folder"),
+              SectionHeader(title: appText.modsFolder),
               CustomTooltip(
                 message:
-                    'All subfolders of the chosen folder are included\nData will be refreshed if saving changes to a folder',
+                    appText.subfoldersIncluded,
                 child: Icon(Icons.info_outline),
               ),
             ],
@@ -390,7 +391,7 @@ class SettingsFoldersColumn extends StatelessWidget {
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
-                      showSnackBar(context, "Failed to open file picker");
+                      showSnackBar(context, appText.failedToOpenFilePicker);
                       Navigator.pop(context);
                     }
                     return;
@@ -403,12 +404,12 @@ class SettingsFoldersColumn extends StatelessWidget {
                   );
                   if (!context.mounted) return;
                   if (resolved == null) {
-                    showSnackBar(context, 'Invalid Mods folder');
+                    showSnackBar(context, appText.invalidModsFolder);
                   } else {
                     modsDir.value = resolved;
                   }
                 },
-                child: const Text('Select'),
+                child: Text(appText.select),
               ),
             ],
           ),
@@ -416,10 +417,10 @@ class SettingsFoldersColumn extends StatelessWidget {
           Row(
             spacing: 4,
             children: [
-              SectionHeader(title: "Saves Folder"),
+              SectionHeader(title: appText.savesFolder),
               CustomTooltip(
                 message:
-                    'All subfolders of the chosen folder are included\nData will be refreshed if saving changes to a folder',
+                    appText.subfoldersIncluded,
                 child: Icon(Icons.info_outline),
               ),
             ],
@@ -449,7 +450,7 @@ class SettingsFoldersColumn extends StatelessWidget {
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
-                      showSnackBar(context, "Failed to open file picker");
+                      showSnackBar(context, appText.failedToOpenFilePicker);
                       Navigator.pop(context);
                     }
                     return;
@@ -463,12 +464,12 @@ class SettingsFoldersColumn extends StatelessWidget {
                   );
                   if (!context.mounted) return;
                   if (resolved == null) {
-                    showSnackBar(context, 'Invalid Saves folder');
+                    showSnackBar(context, appText.invalidSavesFolder);
                   } else {
                     savesDir.value = resolved;
                   }
                 },
-                child: const Text('Select'),
+                child: Text(appText.select),
               ),
             ],
           ),
@@ -476,10 +477,10 @@ class SettingsFoldersColumn extends StatelessWidget {
             title: Row(
               spacing: 4,
               children: [
-                const Text('Allow custom Saves folder path'),
+                Text(appText.allowCustomSavesFolderPath),
                 CustomTooltip(
                   message:
-                      'When enabled, the Saves folder is not required to be named "Saves"',
+                      appText.customSavesFolderHint,
                   child: Icon(Icons.info_outline),
                 ),
               ],
@@ -497,10 +498,10 @@ class SettingsFoldersColumn extends StatelessWidget {
           Row(
             spacing: 4,
             children: [
-              SectionHeader(title: "Backups Folder"),
+              SectionHeader(title: appText.backupsFolder),
               CustomTooltip(
                 message:
-                    'Backup Folder is required for Backup State feature to work after a restart or data refresh\nSubfolders are searched for backups, but linked folders are not\nData will be refreshed if saving changes to a folder',
+                    appText.backupsFolderHint,
                 child: Icon(Icons.info_outline),
               ),
             ],
@@ -530,7 +531,7 @@ class SettingsFoldersColumn extends StatelessWidget {
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
-                      showSnackBar(context, "Failed to open file picker");
+                      showSnackBar(context, appText.failedToOpenFilePicker);
                       Navigator.pop(context);
                     }
                     return;
@@ -540,23 +541,23 @@ class SettingsFoldersColumn extends StatelessWidget {
                     backupsDir.value = dir;
                   }
                 },
-                child: const Text('Select'),
+                child: Text(appText.select),
               ),
               ElevatedButton(
                 onPressed: () {
                   backupsDir.value = '';
                 },
-                child: const Text('Reset'),
+                child: Text(appText.reset),
               ),
             ],
           ),
           SizedBox(height: 16),
           EditableStringList(
-            title: 'Excluded subfolders',
+            title: appText.excludedSubfolders,
             tooltipMessage:
-                'Subfolders inside Mods, Saves, and Saved Objects listed here will not be processed\nThe library refreshes when you save changes\nNames are case-sensitive',
+                appText.excludedSubfoldersHint,
             values: ignoredSubfolders.value,
-            addLabel: 'Add subfolder name',
+            addLabel: appText.addSubfolderName,
             onChanged: (list) => ignoredSubfolders.value = list,
           ),
         ],
@@ -587,7 +588,7 @@ class SettingsFeaturesColumn extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         CheckboxListTile(
-          title: const Text('Check for updates on start'),
+          title: Text(appText.checkForUpdatesOnStart),
           value: checkForUpdatesOnStartBox.value,
           checkColor: Colors.black,
           activeColor: Colors.white,
@@ -601,10 +602,10 @@ class SettingsFeaturesColumn extends StatelessWidget {
           title: Row(
             spacing: 4,
             children: [
-              const Text('Show Saved Objects'),
+              Text(appText.showSavedObjects),
               CustomTooltip(
                 message:
-                    "Show Saved Objects next to Mods and Saves. The library refreshes when you save changes.",
+                    appText.showSavedObjectsHint,
                 child: Icon(Icons.info_outline),
               ),
             ],
@@ -621,25 +622,13 @@ class SettingsFeaturesColumn extends StatelessWidget {
           title: Row(
             spacing: 4,
             children: [
-              const Text(
-                'Force JSON name in Backup filename',
+              Text(
+                appText.forceJsonName,
                 overflow: TextOverflow.ellipsis,
               ),
               CustomTooltip(
                 message:
-                    """By default, the JSON filename is included in the Mod backup filename only if the JSON filename is a number.
-This setting has no effect on backups of Saves and Saved Objects because they already always include the JSON filename.
-
-Mod backup filenames example:
-JSON file name: 1234.json + Mod name: ExampleGame => Backup name: ExampleGame (1234).ttsmod
-JSON file name: test.json + Mod name: ExampleGame => Backup name: ExampleGame.ttsmod
-
-By enabling this setting, the JSON filename will be included even if it's not a number.
-JSON file name: test.json + Mod name: ExampleGame => Backup name: ExampleGame (test).ttsmod
-
-Additionally, when this setting is enabled and the tool tries to find a matching backup file, it will first try to find it
-by name containing the JSON filename (ExampleGame (test).ttsmod). If that fails, it will try to find it without
-the JSON filename (ExampleGame.ttsmod).""",
+                    appText.forceJsonNameHint,
                 child: Icon(Icons.info_outline),
               ),
             ],
@@ -657,10 +646,10 @@ the JSON filename (ExampleGame.ttsmod).""",
           title: Row(
             spacing: 4,
             children: [
-              const Text('Show Backup State'),
+              Text(appText.showBackupState),
               CustomTooltip(
                 message:
-                    "Backups Folder is required to show Backup State after a restart or data refresh",
+                    appText.showBackupStateHint,
                 child: Icon(Icons.info_outline),
               ),
             ],
@@ -677,10 +666,10 @@ the JSON filename (ExampleGame.ttsmod).""",
           title: Row(
             spacing: 4,
             children: [
-              const Text('Exclude audio assets'),
+              Text(appText.excludeAudioAssets),
               CustomTooltip(
                 message:
-                    "When enabled, audio assets will not be available for download and backup unless modified on per-mod basis\nData will be refreshed after changing this setting",
+                    appText.excludeAudioHint,
                 child: Icon(Icons.info_outline),
               ),
             ],
@@ -714,7 +703,7 @@ class SettingsUpdateUrlsPresetsColumn extends StatelessWidget {
           children: [
             Icon(Icons.warning_amber_rounded),
             Text(
-              'Presets are saved when you press the "Save" button',
+              appText.presetsSavedHint,
               style: TextStyle(fontSize: 16),
             ),
             Spacer(),
@@ -729,7 +718,7 @@ class SettingsUpdateUrlsPresetsColumn extends StatelessWidget {
                 }
               },
               icon: const Icon(Icons.add),
-              label: const Text('Add preset'),
+              label: Text(appText.addPreset),
             ),
           ],
         ),
@@ -762,11 +751,11 @@ class SettingsUpdateUrlsPresetsColumn extends StatelessWidget {
                                 style: TextStyle(fontSize: 16),
                               ),
                               Text(
-                                'Old prefix: ${preset.oldUrl}',
+                                appText.oldPrefixOf(preset.oldUrl),
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
-                                'New prefix: ${preset.newUrl}',
+                                appText.newPrefixOf(preset.newUrl),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ],
@@ -844,7 +833,7 @@ class SettingsInterfaceColumn extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CheckboxListTile(
-            title: const Text('Display mods as a list instead of grid'),
+            title: Text(appText.modsAsList),
             value: useModsListViewBox.value,
             checkColor: Colors.black,
             activeColor: Colors.white,
@@ -854,7 +843,7 @@ class SettingsInterfaceColumn extends StatelessWidget {
             },
           ),
           CheckboxListTile(
-            title: const Text('Display backups as a list instead of grid'),
+            title: Text(appText.backupsAsList),
             value: useBackupsListViewBox.value,
             checkColor: Colors.black,
             activeColor: Colors.white,
@@ -865,7 +854,7 @@ class SettingsInterfaceColumn extends StatelessWidget {
             },
           ),
           CheckboxListTile(
-            title: const Text('Display mod names on grid cards'),
+            title: Text(appText.modNamesOnCards),
             value: showTitleOnCardsBox.value,
             checkColor: Colors.black,
             activeColor: Colors.white,
@@ -878,10 +867,10 @@ class SettingsInterfaceColumn extends StatelessWidget {
             title: Row(
               spacing: 4,
               children: [
-                const Text('Show PDF thumbnails instead of URLs'),
+                Text(appText.pdfThumbnails),
                 CustomTooltip(
                   message:
-                      "Sets the default view for the PDF section when a mod is opened\nYou can still toggle between URLs and thumbnails",
+                      appText.pdfThumbnailsHint,
                   child: Icon(Icons.info_outline),
                 ),
               ],
@@ -897,7 +886,10 @@ class SettingsInterfaceColumn extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Default mod sort', style: TextStyle(fontSize: 16)),
+                child: Text(
+                  appText.defaultModSort,
+                  style: TextStyle(fontSize: 16),
+                ),
               ),
               DropdownButton<SortOptionEnum>(
                 mouseCursor: SystemMouseCursors.click,
@@ -938,7 +930,7 @@ class SettingsInterfaceColumn extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Default backup sort',
+                  appText.defaultBackupSort,
                   style: TextStyle(fontSize: 16),
                 ),
               ),
@@ -980,10 +972,10 @@ class SettingsInterfaceColumn extends StatelessWidget {
           Row(
             spacing: 4,
             children: [
-              Text('Asset URL font size', style: TextStyle(fontSize: 16)),
+              Text(appText.assetUrlFontSize, style: TextStyle(fontSize: 16)),
               CustomTooltip(
                 message:
-                    "Range: 1-99 (up to 1 decimal place)\nDefault value: 12.0",
+                    appText.fontSizeHelp,
                 child: Icon(Icons.info_outline),
               ),
               Spacer(),
@@ -1050,17 +1042,17 @@ class SettingsNetworkColumn extends HookConsumerWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Row(
                   spacing: 4,
                   children: [
                     Text(
-                      'Number of concurrent downloads',
+                      appText.numberOfConcurrentDownloads,
                       style: TextStyle(fontSize: 16),
                     ),
                     CustomTooltip(
                       message:
-                          "Lower the value if you experience working URLs failing to download when downloading from multiple URLs at once\nDefault value: 5",
+                          appText.concurrentDownloadsHint,
                       child: Icon(Icons.info_outline),
                     ),
                   ],
@@ -1134,22 +1126,22 @@ class SettingsNetworkColumn extends HookConsumerWidget {
                   : const Icon(Icons.travel_explore),
               label: Text(
                 isCheckingDomains.value
-                    ? 'Checking domains...'
-                    : 'Check all Mods and Saves domains',
+                    ? appText.checkingDomains
+                    : appText.checkAllDomains,
               ),
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Checks every unique domain referenced by Mods and Saves, including excluded domains. Any HTTP response means the domain is reachable.',
+          Text(
+            appText.checkAllDomainsHint,
           ),
           SizedBox(height: 16),
           EditableStringList(
-            title: 'Excluded domains',
+            title: appText.excludedDomains,
             tooltipMessage:
-                'Domains listed here are excluded from asset downloads\nExample: imgur.com\nNames are case-sensitive',
+                appText.excludedDomainsHint,
             values: ignoredDomains.value,
-            addLabel: 'Add domain name',
+            addLabel: appText.addDomainName,
             onChanged: (list) => ignoredDomains.value = list,
           ),
         ],
@@ -1174,15 +1166,15 @@ class _PresetEditorDialog extends HookWidget {
     );
 
     return AlertDialog(
-      title: Text(preset == null ? 'Add Preset' : 'Edit Preset'),
+      title: Text(preset == null ? appText.addPresetTitle : appText.editPreset),
       content: SizedBox(
         width: 500,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Preset Label',
+            Text(
+              appText.presetLabel,
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 4),
@@ -1200,8 +1192,8 @@ class _PresetEditorDialog extends HookWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Old URL Prefix',
+            Text(
+              appText.oldUrlPrefix,
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 4),
@@ -1218,8 +1210,8 @@ class _PresetEditorDialog extends HookWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'New URL Prefix',
+            Text(
+              appText.newUrlPrefix,
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 4),
@@ -1241,7 +1233,7 @@ class _PresetEditorDialog extends HookWidget {
       actions: [
         ElevatedButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(appText.cancel),
         ),
         ElevatedButton.icon(
           onPressed: () {
@@ -1263,7 +1255,7 @@ class _PresetEditorDialog extends HookWidget {
             );
           },
           icon: Icon(preset == null ? Icons.add : Icons.edit),
-          label: Text(preset == null ? 'Add' : 'Edit'),
+          label: Text(preset == null ? appText.add : appText.edit),
         ),
       ],
     );

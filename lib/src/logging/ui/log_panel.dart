@@ -21,6 +21,7 @@ import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
 import 'package:tts_mod_vault/src/shared/platform/files.dart' show openFile;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 const _topLineHeight = 36.0;
 
@@ -156,7 +157,7 @@ class _TopLine extends ConsumerWidget {
       if (await File(file.path).exists()) {
         await openFile(file.path);
       } else if (context.mounted) {
-        showSnackBar(context, 'There is no log file at ${file.path}');
+        showSnackBar(context, appText.noLogFile(file.path));
       }
     }
 
@@ -172,14 +173,20 @@ class _TopLine extends ConsumerWidget {
             child: Row(
               spacing: 8,
               children: [
-                Icon(isOpen ? Icons.expand_more : Icons.expand_less,
-                    size: 20,
-                    semanticLabel: isOpen ? 'Close the log' : 'Open the log'),
-                const Text('Log',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                Icon(
+                  isOpen ? Icons.expand_more : Icons.expand_less,
+                  size: 20,
+                  semanticLabel: isOpen
+                      ? appText.closeTheLog
+                      : appText.openTheLog,
+                ),
+                Text(
+                  appText.log,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                ),
                 if (unseen > 0)
                   Tooltip(
-                    message: '$unseen new ${unseen == 1 ? 'problem' : 'problems'}',
+                    message: appText.newProblems(unseen),
                     child: Container(
                       padding:
                           const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
@@ -195,7 +202,7 @@ class _TopLine extends ConsumerWidget {
                   const Spacer(),
                   _ToolButton(
                     icon: Icons.copy_all,
-                    tooltip: 'Copy what is shown',
+                    tooltip: appText.copyWhatIsShown,
                     onPressed: () {
                       final shown = ref.read(shownLogProvider);
                       if (shown.isEmpty) return;
@@ -203,17 +210,17 @@ class _TopLine extends ConsumerWidget {
                           context, shown.map((entry) => entry.toText()).join('\n'),
                           showSnackBarAfterCopying: false);
                       showSnackBar(context,
-                          'Copied ${shown.length} log ${shown.length == 1 ? 'entry' : 'entries'}');
+                          appText.copiedLogEntries(shown.length));
                     },
                   ),
                   _ToolButton(
                     icon: Icons.delete_sweep_outlined,
-                    tooltip: 'Clear the panel. The log file stays.',
+                    tooltip: appText.clearLogHint,
                     onPressed: ref.read(logProvider.notifier).clear,
                   ),
                   _ToolButton(
                     icon: Icons.description_outlined,
-                    tooltip: 'Open the log file',
+                    tooltip: appText.openTheLogFile,
                     onPressed: openLogFile,
                   ),
                 ] else if (latest != null) ...[
@@ -285,13 +292,13 @@ class _Filters extends HookConsumerWidget {
               cursorColor: Colors.white,
               style: const TextStyle(fontSize: 14, color: Colors.white),
               decoration: InputDecoration(
-                hintText: 'Filter',
+                hintText: appText.filter,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 enabledBorder: border,
                 focusedBorder: border,
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.clear, size: 14),
-                  tooltip: 'Clear the filter',
+                  tooltip: appText.clearTheFilter,
                   padding: EdgeInsets.zero,
                   onPressed: () {
                     text.clear();
@@ -384,8 +391,10 @@ class _Entries extends HookConsumerWidget {
 
     if (entries.isEmpty) {
       return Center(
-        child: Text(hasAny ? 'Nothing matches the filters' : 'Nothing yet',
-            style: const TextStyle(color: Colors.white54)),
+        child: Text(
+          hasAny ? appText.nothingMatchesTheFilters : appText.nothingYet,
+          style: const TextStyle(color: Colors.white54),
+        ),
       );
     }
 
@@ -433,14 +442,14 @@ class _Entries extends HookConsumerWidget {
                     onCopy: () {
                       copyToClipboard(context, entry.toText(),
                           showSnackBarAfterCopying: false);
-                      showSnackBar(context, 'Copied the details');
+                      showSnackBar(context, appText.copiedTheDetails);
                     },
                     onGoToMod: actionInProgress || mod == null
                         ? null
                         : () {
                             if (!revealMod(ref, mod.path, mod.type)) {
                               showSnackBar(context,
-                                  '${mod.name} is no longer in the library');
+                                  appText.notInLibraryAnymore(mod.name));
                             }
                           },
                   );
@@ -456,7 +465,7 @@ class _Entries extends HookConsumerWidget {
             child: ElevatedButton.icon(
               onPressed: () => follows.value = true,
               icon: const Icon(Icons.arrow_downward, size: 16),
-              label: const Text('Jump to latest'),
+              label: Text(appText.jumpToLatest),
             ),
           ),
       ],

@@ -1,15 +1,19 @@
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum LogLevel {
-  info('Info'),
-  success('Success'),
-  warning('Warning'),
-  error('Error');
+  info,
+  success,
+  warning,
+  error;
 
-  const LogLevel(this.label);
-
-  final String label;
+  String get label => switch (this) {
+        info => appText.info,
+        success => appText.success,
+        warning => appText.warning,
+        error => appText.error,
+      };
 
   bool get isProblem => this == warning || this == error;
 }
@@ -73,7 +77,7 @@ class LogEntry {
       ..write(_indent(message));
     for (final MapEntry(:key, :value) in {
       ...details,
-      'JSON': ?mod?.path,
+      appText.detailJson: ?mod?.path,
     }.entries) {
       text.write('\n    $key: ${_indent(value)}');
     }

@@ -12,6 +12,7 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show settingsProvider;
 import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class FilterButton extends HookConsumerWidget {
   const FilterButton({super.key});
@@ -67,7 +68,9 @@ class FilterButton extends HookConsumerWidget {
     }, [selectedFolders, sortAndFilterState]);
 
     final filtersText = useMemoized(() {
-      return totalFilters > 0 ? "Filters ($totalFilters)" : "Filters";
+      return totalFilters > 0
+          ? appText.filtersActive(totalFilters)
+          : appText.filters;
     }, [totalFilters]);
 
     return SizedBox(
@@ -110,7 +113,7 @@ class FilterButton extends HookConsumerWidget {
                 Icon(Icons.clear),
                 Expanded(
                   child: Text(
-                    "Clear all",
+                    appText.clearAll,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -149,13 +152,13 @@ class FilterButton extends HookConsumerWidget {
                   foregroundColor: Colors.black,
                   iconColor: Colors.black,
                 ),
-                child: const Row(
+                child: Row(
                   spacing: 8,
                   children: [
                     Icon(Icons.clear),
                     Expanded(
                       child: Text(
-                        'Clear all',
+                        appText.clearAll,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -167,10 +170,10 @@ class FilterButton extends HookConsumerWidget {
               ),
               const Divider(height: 1, color: Colors.black),
               // Status section
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: Text(
-                  'Status',
+                  appText.statusFilter,
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.black,
@@ -215,10 +218,10 @@ class FilterButton extends HookConsumerWidget {
               }),
               const Divider(height: 1, color: Colors.black),
               // Asset type section
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: Text(
-                  'Type',
+                  appText.typeFilter,
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.black,
@@ -271,8 +274,8 @@ class FilterButton extends HookConsumerWidget {
               width: 85,
               child: Text(
                 selectedAssetCounts.isEmpty
-                    ? 'Assets'
-                    : 'Assets (${selectedAssetCounts.length})',
+                    ? appText.assets
+                    : appText.assetsActive(selectedAssetCounts.length),
               ),
             ),
           ),
@@ -308,7 +311,7 @@ class FilterButton extends HookConsumerWidget {
                     Icon(Icons.clear),
                     Expanded(
                       child: Text(
-                        "Clear all",
+                        appText.clearAll,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -364,17 +367,17 @@ class FilterButton extends HookConsumerWidget {
 
               // Show message if no folders available
               if (folders.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(16.0),
-                  child: Text('No folders available'),
+                  child: Text(appText.noFoldersAvailable),
                 ),
             ],
             child: SizedBox(
               width: 85,
               child: Text(
                 selectedFolders.isEmpty
-                    ? 'Folders'
-                    : 'Folders (${selectedFolders.length})',
+                    ? appText.folders
+                    : appText.foldersActive(selectedFolders.length),
               ),
             ),
           ),
@@ -411,7 +414,7 @@ class FilterButton extends HookConsumerWidget {
                       Icon(Icons.clear),
                       Expanded(
                         child: Text(
-                          "Clear all",
+                          appText.clearAll,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -468,8 +471,10 @@ class FilterButton extends HookConsumerWidget {
                 width: 85,
                 child: Text(
                   sortAndFilterState.filteredBackupStatuses.isEmpty
-                      ? 'Backups'
-                      : 'Backups (${sortAndFilterState.filteredBackupStatuses.length})',
+                      ? appText.backups
+                      : appText.backupsActive(
+                          sortAndFilterState.filteredBackupStatuses.length,
+                        ),
                 ),
               ),
             ),

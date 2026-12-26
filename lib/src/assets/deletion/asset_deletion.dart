@@ -9,6 +9,7 @@ import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 final _types = {
   for (final type in AssetTypeEnum.values)
@@ -113,15 +114,14 @@ Future<List<String>> deletePlannedAssets(
       final path = entry.value;
       final asset = candidates[entry.key]!;
       if (path == null || !p.equals(asset.filePath!, path)) {
-        failures?[asset.filePath!] =
-            'files changed since the check, or several match it now';
+        failures?[asset.filePath!] = appText.filesChangedSinceCheck;
         continue;
       }
       if (archivedPaths != null && !archivedPaths.contains(path)) continue;
       try {
         if (await FileSystemEntity.type(path, followLinks: false) !=
             FileSystemEntityType.file) {
-          failures?[path] = 'it is no longer a file';
+          failures?[path] = appText.notAFileAnymore;
           continue;
         }
         await File(path).delete();

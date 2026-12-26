@@ -25,6 +25,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
 import 'package:tts_mod_vault/src/library/ui/menus/mod_context_menu.dart'
     show showModContextMenu;
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ModsGridCard extends HookConsumerWidget {
   final Mod mod;
@@ -51,8 +52,7 @@ class ModsGridCard extends HookConsumerWidget {
     final filesMessage = useMemoized(() {
       final missingCount = mod.missingAssetCount;
       if (missingCount <= 0) return '';
-      final fileLabel = missingCount == 1 ? 'file' : 'files';
-      return '$missingCount missing $fileLabel';
+      return appText.missingFiles(missingCount);
     }, [mod.existingAssetCount]);
 
     final backupStatusColor = useMemoized(
@@ -66,8 +66,8 @@ class ModsGridCard extends HookConsumerWidget {
     );
 
     final completionMessage = mod.missingInvalidAssetCount > 0
-        ? 'All available assets downloaded\n${mod.missingInvalidAssetCount} invalid resource URL(s)'
-        : 'All assets downloaded';
+        ? appText.assetsDownloadedSomeInvalid(mod.missingInvalidAssetCount)
+        : appText.allAssetsDownloaded;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -227,8 +227,8 @@ class ModsGridCard extends HookConsumerWidget {
                                 message:
                                     mod.audioVisibility ==
                                         AudioAssetVisibility.alwaysShow
-                                    ? 'Override: Show audio assets'
-                                    : 'Override: hide audio assets',
+                                    ? appText.overrideShowAudioAssets
+                                    : appText.audioAlwaysHiddenCard,
                                 child: Icon(
                                   mod.audioVisibility ==
                                           AudioAssetVisibility.alwaysShow
@@ -241,10 +241,22 @@ class ModsGridCard extends HookConsumerWidget {
                             if (mod.backup != null && showBackupState)
                               CustomTooltip(
                                 waitDuration: Duration(milliseconds: 300),
-                                message:
-                                    'Update: ${formatTimestamp(mod.dateTimeStamp) ?? 'N/A'}\n'
-                                    'Backup: ${formatTimestamp(mod.backup!.lastModifiedTimestamp.toString())}'
-                                    '${mod.backupStatus == ExistingBackupStatusEnum.upToDate ? '' : '\n\nBackup asset files count: ${mod.backup!.totalAssetCount}\nExisting asset files count: ${mod.existingAssetCount}'}',
+                                message: appText.backupDates(
+                                  formatTimestamp(mod.dateTimeStamp) ??
+                                      appText.notAvailable,
+                                  formatTimestamp(
+                                        mod.backup!.lastModifiedTimestamp
+                                            .toString(),
+                                      ) ??
+                                      '',
+                                  mod.backupStatus ==
+                                          ExistingBackupStatusEnum.upToDate
+                                      ? ''
+                                      : appText.backupCounts(
+                                          mod.backup!.totalAssetCount,
+                                          mod.existingAssetCount,
+                                        ),
+                                ),
                                 child: Icon(
                                   Icons.folder_zip_outlined,
                                   size: 20,

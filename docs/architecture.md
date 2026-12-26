@@ -103,7 +103,7 @@ use the file map of that load, so they always agree with the counts. Use
 | Which entry is this? | JSON kind and canonical path, encoded by [libraryEntryKey](../lib/src/library/mod.dart) | Title, stem, selection and filtered position can collide or change |
 | Which assets does it reference? | Entry JSON | Parsed URLs in [LibraryUrls](../lib/src/library/library_urls.dart), only in memory |
 | What is available locally? | Files on disk | [Asset index](../lib/src/assets/asset_index.dart) and per-entry counts |
-| Which archives exist? | Files in the backup location | [Catalog](../lib/src/backups/catalog/existing_backups.dart) and [count cache](../lib/src/backups/catalog/backup_cache.dart) keyed by path, modification time and size |
+| Which archives exist? | Files in the backup location | [Catalog](../lib/src/backups/catalog/existing_backups.dart) and [count cache](../lib/src/backups/catalog/backup_cache.dart) keyed by path, modification time and size, or by their hash when that is too long for Hive. A damaged cache file is replaced at the start |
 | Which backup applies? | [Filename and precedence rules](../lib/src/backups/catalog/existing_backups_state.dart) | Stored `Mod.backup` and status, plus the reverse association in the backup view |
 | Which preferences survive restart? | Hive AppData through storage | Current settings and directories in Riverpod, including defaults |
 

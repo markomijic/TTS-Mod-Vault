@@ -159,13 +159,18 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
         newCacheEntries[key] = count;
       }
 
-      // Persist new entries and prune stale ones
-      await cache.putAll(newCacheEntries);
-      final validKeys = fileMetas
-          .map((m) =>
-              BackupCache.cacheKey(m.filepath, m.lastModified, m.fileSize))
-          .toSet();
-      await cache.pruneStaleEntries(validKeys);
+      // Persist new entries and prune stale ones. Without them the next scan
+      // takes longer, but this one is complete.
+      try {
+        await cache.putAll(newCacheEntries);
+        final validKeys = fileMetas
+            .map((m) =>
+                BackupCache.cacheKey(m.filepath, m.lastModified, m.fileSize))
+            .toSet();
+        await cache.pruneStaleEntries(validKeys);
+      } catch (error) {
+        debugPrint('loadExistingBackups - counts not cached: $error');
+      }
     }
 
     _publish(backups);

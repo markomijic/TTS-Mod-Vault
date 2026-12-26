@@ -242,7 +242,8 @@ Changing the default backup folder has a separate [save and reload command](../l
 [Log](../lib/src/logging/log.dart) gets a line when an action starts and when it
 ends, and one for each failure with the entry, the file or URL and the reason.
 Files that succeed get none. A bulk action has one first and one last line, so what
-it calls checks `bulkActionsProvider` and only reports failures.
+it calls checks `bulkActionsProvider` and only reports failures. In bulk downloads, backups and asset deletions, an entry that
+fails in an unexpected way doesn't stop the others, and the app is ready again at the end.
 
 - Log in the notifier that does the work, not in a widget, which can be gone by then.
 - [Pop-ups](../lib/src/shared/widgets/snack_bar.dart) are only for an immediate

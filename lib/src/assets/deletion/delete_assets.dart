@@ -223,12 +223,25 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
         mod: mod,
       );
     }
-    for (final type in types) {
-      await ref
-          .read(existingAssetListsProvider.notifier)
-          .setExistingAssetsListByType(type);
-    }
+    await _listAgain(types);
     return (deleted: deleted, failed: failures.length);
+  }
+
+  /// Doesn't throw, because the files are gone all the same and the caller has to
+  /// know them.
+  Future<void> _listAgain(Set<AssetTypeEnum> types) async {
+    try {
+      for (final type in types) {
+        await ref
+            .read(existingAssetListsProvider.notifier)
+            .setExistingAssetsListByType(type);
+      }
+    } catch (error) {
+      _problems++;
+      ref.read(logProvider.notifier).error(
+          'The list of asset files may be old, refresh the library: '
+          '${failureReason(error)}');
+    }
   }
 
   /// Whether [getModsSharingAsset] knows the assets of the whole library. If
@@ -323,9 +336,7 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
         log.success('${mod.saveName}: ${p.basename(filePath)} deleted',
             details: {'File': filePath}, mod: mod);
         // Refresh the asset list for this type
-        await ref
-            .read(existingAssetListsProvider.notifier)
-            .setExistingAssetsListByType(type);
+        await _listAgain({type});
         return true;
       }
       logFailure('it no longer exists');

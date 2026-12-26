@@ -20,6 +20,9 @@ import 'package:tts_mod_vault/src/backups/catalog/existing_backups_state.dart'
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider, backupSortAndFilterProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
@@ -253,7 +256,9 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
     }
   }
 
+  /// The log has the result.
   Future<void> deleteBackup(ExistingBackup backup) async {
+    final log = ref.read(logProvider.notifier);
     try {
       state = state.copyWith(deletingBackup: true);
 
@@ -273,6 +278,11 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
           await mods.updateModBackup(mod);
         }
       }
+      log.success('Backup deleted: ${backup.filename}',
+          details: {'Backup': backup.filepath});
+    } catch (error) {
+      log.error('Backup not deleted: ${backup.filename}, ${failureReason(error)}',
+          details: {'Backup': backup.filepath});
     } finally {
       state = state.copyWith(deletingBackup: false);
     }

@@ -157,7 +157,7 @@ void main() {
     urls.otherUrl = 'https://example.org/shared.PNG';
     final notifier = container.read(deleteAssetsProvider.notifier);
     await notifier.scanModAssets(selected);
-    final deleted = await notifier.executeDelete(includeShared: true);
+    final deleted = await notifier.executeDelete(selected, includeShared: true);
     expect(deleted, hasLength(1));
     expect(await image.exists(), isFalse);
     expect(await bundle.exists(), isTrue);
@@ -176,7 +176,7 @@ void main() {
     final notifier = container.read(deleteAssetsProvider.notifier);
     await notifier.scanModAssets(selected);
     final duplicate = await File(p.setExtension(image.path, '.jpg')).create();
-    expect(await notifier.executeDelete(), isEmpty);
+    expect(await notifier.executeDelete(selected), isEmpty);
     expect(await image.exists(), isTrue);
     expect(await duplicate.exists(), isTrue);
   });

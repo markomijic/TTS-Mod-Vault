@@ -30,6 +30,12 @@ _Avoid_ using “Workshop mod” for all three kinds.
 **Vault cache** — Rebuildable information about library content and backups.
 _Avoid_ using “cache” alone when referring to downloaded Tabletop Simulator asset files.
 
+## Log
+
+**Log** — What happened since the app started: the start and the result of each action, and every failure. Its panel is below the library list and the backups.
+
+**Unseen problem** — A warning or error that arrived while the **Log** panel was closed.
+
 ## Backups
 
 **Backup** — A `.ttsmod` archive containing the entry definition and available files collected for it.

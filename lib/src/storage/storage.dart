@@ -2,7 +2,7 @@ import 'dart:convert' show json, jsonDecode;
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart' show debugPrint;
-import 'package:hive_ce_flutter/hive_flutter.dart' show Box, Hive;
+import 'package:hive_ce_flutter/hive_flutter.dart' show Box, Hive, HiveError;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState;
@@ -51,6 +51,7 @@ class Storage {
   static const String savesDirKey = 'SavesDir';
   static const String backupsDirKey = 'BackupsDir';
   static const String settingsKey = 'TTSModVaultSettings';
+  static const String logPanelKey = 'LogPanel';
 
   Future<void> initializeStorage() async {
     debugPrint("initializeStorage");
@@ -87,6 +88,30 @@ class Storage {
 
   Future<void> deleteSettings() async {
     await _appDataBox.delete(settingsKey);
+  }
+
+  // LOG PANEL
+  Future<void> saveLogPanel(({bool isOpen, double height}) panel) async {
+    if (!_initialized) return;
+    await _appDataBox.put(logPanelKey,
+        json.encode({'isOpen': panel.isOpen, 'height': panel.height}));
+  }
+
+  /// Null when nothing usable is stored.
+  ({bool isOpen, double height})? getLogPanel() {
+    if (!_initialized) return null;
+    try {
+      if (jsonDecode(_appDataBox.get(logPanelKey) ?? '')
+          case {'isOpen': final bool isOpen, 'height': final num height}) {
+        return (isOpen: isOpen, height: height.toDouble());
+      }
+    } on FormatException {
+      // Nothing was saved yet.
+    } on HiveError catch (error) {
+      // The log reads this too, and may not stop the action that writes to it.
+      debugPrint('Failed to read the log panel: $error');
+    }
+    return null;
   }
 
   // MODS DIR

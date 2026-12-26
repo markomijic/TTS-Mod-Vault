@@ -164,19 +164,9 @@ class SelectedModActionsMenu extends HookConsumerWidget {
                 }
                 break;
 
+              // The log says why there's nothing to confirm.
               case DeleteAssetsStatusEnum.completed:
-                if (context.mounted) {
-                  showSnackBar(context,
-                      deleteAssetsState.statusMessage ?? 'Operation completed');
-                }
-                deleteAssetsNotifier.resetState();
-                break;
-
               case DeleteAssetsStatusEnum.error:
-                if (context.mounted) {
-                  showSnackBar(context,
-                      deleteAssetsState.statusMessage ?? 'An error occurred');
-                }
                 deleteAssetsNotifier.resetState();
                 break;
             }
@@ -355,7 +345,7 @@ void _showDeleteConfirmDialog(
   switch (result) {
     case 'confirm':
       final deletedFilenames =
-          await deleteAssetsNotifier.executeDelete(includeShared: false);
+          await deleteAssetsNotifier.executeDelete(selectedMod);
       await modsNotifier.updateSelectedMod(selectedMod);
       if (deletedFilenames.isNotEmpty) {
         await modsNotifier.refreshModsWithSharedAssets(deletedFilenames.toSet(),
@@ -365,7 +355,8 @@ void _showDeleteConfirmDialog(
       break;
     case 'confirm_shared':
       final deletedSharedFilenames =
-          await deleteAssetsNotifier.executeDelete(includeShared: true);
+          await deleteAssetsNotifier.executeDelete(selectedMod,
+              includeShared: true);
       await modsNotifier.updateSelectedMod(selectedMod);
       if (deletedSharedFilenames.isNotEmpty) {
         await modsNotifier.refreshModsWithSharedAssets(

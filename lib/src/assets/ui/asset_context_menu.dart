@@ -282,7 +282,7 @@ void showAssetContextMenu(
 
           final deleted = await ref
               .read(deleteAssetsProvider.notifier)
-              .deleteSingleAsset(asset.filePath, type);
+              .deleteSingleAsset(asset.filePath, type, selectedMod);
 
           if (!context.mounted) break;
           if (deleted) {
@@ -293,9 +293,6 @@ void showAssetContextMenu(
             await ref.read(modsProvider.notifier).refreshModsWithSharedAssets({
               filename,
             }, excludeEntryKey: selectedMod.entryKey);
-            if (context.mounted) showSnackBar(context, 'File deleted');
-          } else {
-            showSnackBar(context, 'Failed to delete file');
           }
           break;
 

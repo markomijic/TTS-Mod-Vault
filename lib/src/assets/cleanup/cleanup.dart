@@ -1,7 +1,6 @@
 import 'dart:io' show Directory, File, FileSystemEntity;
 import 'dart:isolate' show Isolate;
 
-import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
@@ -11,6 +10,10 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show libraryUrlsProvider, modsProvider;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
+import 'package:tts_mod_vault/src/shared/formatting.dart' show countOf;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
@@ -21,9 +24,12 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
 
   CleanupNotifier(this.ref) : super(const CleanUpState());
 
+  /// Asks for confirmation only when there are files to delete.
   Future<void> startCleanup(
     Function(int fileCount) onAwaitingConfirmation,
   ) async {
+    final log = ref.read(logProvider.notifier);
+    log.info('Cleanup started: looking for unused files');
     try {
       state = CleanUpState(
         status: CleanUpStatusEnum.scanning,
@@ -69,7 +75,8 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
       );
 
       // Process each asset type in parallel
-      final List<Future<List<String>>> futures = [];
+      final futures =
+          <Future<({List<String> unused, String? failure})>>[];
 
       for (final assetType in AssetTypeEnum.values) {
         // Get directory paths before isolate calls
@@ -108,11 +115,16 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
         }
       }
 
-      final List<List<String>> allResults = await Future.wait(futures);
+      final allResults = await Future.wait(futures);
 
       final List<String> allFilesToDelete = [];
-      for (final result in allResults) {
-        allFilesToDelete.addAll(result);
+      var skipped = 0;
+      for (final (:unused, :failure) in allResults) {
+        allFilesToDelete.addAll(unused);
+        if (failure != null) {
+          skipped++;
+          log.warning('Cleanup skipped a folder: $failure');
+        }
       }
 
       state = state.copyWith(
@@ -122,12 +134,16 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
             : CleanUpStatusEnum.idle,
       );
 
-      onAwaitingConfirmation(state.filesToDelete.length);
+      if (allFilesToDelete.isEmpty) {
+        const result = 'Cleanup finished: no unused files found';
+        skipped == 0
+            ? log.success(result)
+            : log.warning('$result, ${countOf(skipped, 'folder')} skipped');
+      } else {
+        onAwaitingConfirmation(allFilesToDelete.length);
+      }
     } catch (e) {
-      state = state.copyWith(
-        status: CleanUpStatusEnum.error,
-        errorMessage: e.toString(),
-      );
+      _fail(e);
     }
   }
 
@@ -138,33 +154,56 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
       state = state.copyWith(status: CleanUpStatusEnum.deleting);
 
       final List<String> filePaths = List<String>.from(state.filesToDelete);
-      await Isolate.run(() => _deleteFiles(filePaths));
+      final (:deleted, :failures) =
+          await Isolate.run(() => _deleteFiles(filePaths));
 
-      state = state.copyWith(status: CleanUpStatusEnum.completed);
+      final log = ref.read(logProvider.notifier);
+      for (final MapEntry(key: path, value: reason) in failures.entries) {
+        log.error('Unused file not deleted: ${p.basename(path)}, $reason',
+            details: {'File': path});
+      }
+      final result = 'Cleanup finished: ${countOf(deleted, 'file')} deleted';
+      if (failures.isEmpty) {
+        log.success(result);
+      } else {
+        log.warning('$result, ${failures.length} failed');
+      }
+      state = const CleanUpState();
     } catch (e) {
-      state = state.copyWith(
-        status: CleanUpStatusEnum.error,
-        errorMessage: e.toString(),
-      );
-    } finally {
-      state = state.copyWith(filesToDelete: []);
+      _fail(e);
     }
   }
 
-  static Future<void> _deleteFiles(List<String> filePaths) async {
+  void _fail(Object error) {
+    ref
+        .read(logProvider.notifier)
+        .error('Cleanup failed: ${failureReason(error)}');
+    state = CleanUpState(errorMessage: '$error');
+  }
+
+  static Future<({int deleted, Map<String, String> failures})> _deleteFiles(
+      List<String> filePaths) async {
+    var deleted = 0;
+    final failures = <String, String>{};
     for (final filePath in filePaths) {
       try {
         final file = File(filePath);
         if (await file.exists()) {
           await file.delete();
+          deleted++;
         }
       } catch (e) {
-        continue;
+        failures[filePath] = failureReason(e);
       }
     }
+    return (deleted: deleted, failures: failures);
   }
 
-  void resetState() {
+  /// When the user decides not to delete the files.
+  void cancel() {
+    ref
+        .read(logProvider.notifier)
+        .info('Cleanup cancelled: no files were deleted');
     state = const CleanUpState();
   }
 }
@@ -182,9 +221,10 @@ class DirectoryProcessData {
 }
 
 // Top-level function for isolate processing
-Future<List<String>> processDirectoryInIsolate(
+Future<({List<String> unused, String? failure})> processDirectoryInIsolate(
     DirectoryProcessData data) async {
   final List<String> filesToDelete = [];
+  String? failure;
 
   try {
     final directory = Directory(data.directoryPath);
@@ -219,9 +259,9 @@ Future<List<String>> processDirectoryInIsolate(
       }
     }
   } catch (e) {
-    // Log error but continue processing other directories
-    debugPrint('Error processing directory ${data.directoryPath}: $e');
+    // Continue with the other directories.
+    failure = '${data.directoryPath}, ${failureReason(e)}';
   }
 
-  return filesToDelete;
+  return (unused: filesToDelete, failure: failure);
 }

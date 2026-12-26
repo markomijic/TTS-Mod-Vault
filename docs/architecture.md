@@ -237,6 +237,30 @@ Objects visibility can trigger an immediate reload. Hiding Saved Objects also
 repairs the active selection when needed. A visual change alone skips the scan.
 Changing the default backup folder has a separate [save and reload command](../lib/src/settings/directories/directories.dart).
 
+### Tell the user what happened
+
+[Log](../lib/src/logging/log.dart) gets a line when an action starts and when it
+ends, and one for each failure with the entry, the file or URL and the reason.
+Files that succeed get none. A bulk action has one first and one last line, so what
+it calls checks `bulkActionsProvider` and only reports failures.
+
+- Log in the notifier that does the work, not in a widget, which can be gone by then.
+- [Pop-ups](../lib/src/shared/widgets/snack_bar.dart) are only for an immediate
+  answer to a click, such as "copied" or an invalid name. The images viewer also has
+  them for a deleted file, because the panel isn't visible there.
+- While the [Vault](../lib/src/app/vault.dart) is shown, it logs asynchronous errors
+  that nothing catches. Errors while building widgets only go to the console.
+
+The [panel](../lib/src/logging/ui/log_panel.dart) is on both pages and shares its
+state. Whether it is open and its height are in AppData. Going to an entry clears the
+search and filters only if they hide it.
+
+[LogFile](../lib/src/logging/log_file.dart) writes the same lines to `logs/vault.log` in
+the [data folder](adr/0006-data-folder.md). The first line of a run renames the files of
+the runs before it, up to `vault.4.log`. Lines that arrive during a write are
+written together afterwards, so actions never wait for the disk. When a file would pass
+1 MB, its newest half stays. A write that fails loses lines, but never stops an action.
+
 ## Riverpod dependencies worth checking during changes
 
 Riverpod 3 uses `AsyncNotifierProvider` for [library state](../lib/src/library/library_providers.dart)
@@ -259,7 +283,7 @@ little about runtime behavior. Trace constructors and `build` first, then
 state for the UI. Workers still need their own cancellation and failure handling.
 
 - Bulk operations call backup creation. Backup creation reads bulk status to
-  suppress per-item success messages. Preserve single success and error reporting.
+  leave out per-item lines in the log. Preserve single success and error reporting.
 - Library load reads settings and directories. Saving those can explicitly
   request a reload. Check for duplicate loads when moving coordination.
 - Creation callers refresh the mod after catalog publication. Deletion asks the

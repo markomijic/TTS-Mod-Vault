@@ -208,21 +208,9 @@ void showModContextMenu(
               context,
               'Are you sure you want to delete this backup?\n\n${mod.backup!.filename}',
               () async {
-                try {
-                  final backupName = mod.backup!.filename;
-
-                  await ref
-                      .read(existingBackupsProvider.notifier)
-                      .deleteBackup(mod.backup!);
-
-                  if (context.mounted) {
-                    showSnackBar(context, '$backupName deleted successfully');
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    showSnackBar(context, 'Failed to delete backup: $e');
-                  }
-                }
+                await ref
+                    .read(existingBackupsProvider.notifier)
+                    .deleteBackup(mod.backup!);
               },
             );
           }
@@ -305,13 +293,9 @@ void showModContextMenu(
               showWarning: true,
               warningText: "This feature has been tested with various mods, however it's recommended to let\nTabletop Simulator handle updates for subscribed mods to avoid unexpected issues.",
               onConfirm: (forceUpdate) async {
-                final result = await ref
+                await ref
                     .read(downloadProvider.notifier)
                     .downloadModUpdates(mods: [mod], forceUpdate: forceUpdate);
-
-                if (context.mounted) {
-                  showSnackBar(context, result.summaryMessage);
-                }
               },
             );
           }
@@ -342,19 +326,7 @@ void showModContextMenu(
               context,
               'Are you sure you want to delete\n${mod.saveName}?',
               () async {
-                try {
-                  await ref.read(modsProvider.notifier).deleteMod(mod);
-                  if (context.mounted) {
-                    showSnackBar(
-                      context,
-                      '${mod.saveName} deleted successfully',
-                    );
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    showSnackBar(context, 'Failed to delete mod: $e');
-                  }
-                }
+                await ref.read(modsProvider.notifier).deleteMod(mod);
               },
             );
           }
@@ -472,21 +444,9 @@ void _showBackupSubmenu(
               context,
               'Are you sure you want to delete this backup?\n\n${mod.backup!.filename}',
               () async {
-                try {
-                  final backupName = mod.backup!.filename;
-
-                  await ref
-                      .read(existingBackupsProvider.notifier)
-                      .deleteBackup(mod.backup!);
-
-                  if (context.mounted) {
-                    showSnackBar(context, '$backupName deleted successfully');
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    showSnackBar(context, 'Failed to delete backup: $e');
-                  }
-                }
+                await ref
+                    .read(existingBackupsProvider.notifier)
+                    .deleteBackup(mod.backup!);
               },
             );
           }

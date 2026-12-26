@@ -19,8 +19,6 @@ import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
     show copyToClipboard;
 import 'package:tts_mod_vault/src/shared/platform/files.dart'
     show openInFileExplorer;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
-    show showSnackBar;
 
 void showBackupContextMenu(
   BuildContext context,
@@ -105,21 +103,9 @@ void showBackupContextMenu(
               context,
               'Are you sure you want to delete this backup?\n\n${backup.filename}',
               () async {
-                try {
-                  final backupName = backup.filename;
-
-                  await ref
-                      .read(existingBackupsProvider.notifier)
-                      .deleteBackup(backup);
-
-                  if (context.mounted) {
-                    showSnackBar(context, '$backupName deleted successfully');
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    showSnackBar(context, 'Failed to delete backup: $e');
-                  }
-                }
+                await ref
+                    .read(existingBackupsProvider.notifier)
+                    .deleteBackup(backup);
               },
             );
           }

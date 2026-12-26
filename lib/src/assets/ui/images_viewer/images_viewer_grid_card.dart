@@ -275,7 +275,8 @@ class ImagesViewerGridCard extends HookConsumerWidget {
 
               final deleted = await ref
                   .read(deleteAssetsProvider.notifier)
-                  .deleteSingleAsset(asset.filePath, AssetTypeEnum.image);
+                  .deleteSingleAsset(
+                      asset.filePath, AssetTypeEnum.image, selectedMod);
 
               if (!context.mounted) break;
               if (deleted) {
@@ -287,6 +288,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
                     .read(modsProvider.notifier)
                     .refreshModsWithSharedAssets({filename},
                         excludeEntryKey: selectedMod.entryKey);
+                // The log isn't visible from this page.
                 if (context.mounted) showSnackBar(context, 'File deleted');
               } else {
                 showSnackBar(context, 'Failed to delete file');

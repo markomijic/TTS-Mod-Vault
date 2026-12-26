@@ -3,6 +3,8 @@ import 'dart:typed_data' show Uint8List;
 import 'dart:io'
     show Directory, File, FileSystemEntityType, FileSystemException, Platform, RandomAccessFile;
 
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/workshop/workshop_file.dart'
     show recoverWorkshopJson;
 import 'package:material_ui/material_ui.dart' show debugPrint;
@@ -69,9 +71,13 @@ class UpdateUrlPrefixesResult {
   final bool updated;
   final String jsonString;
 
+  /// Files that kept their old name, by path, with the reason.
+  final Map<String, String> failedRenames;
+
   UpdateUrlPrefixesResult({
     required this.updated,
     required this.jsonString,
+    this.failedRenames = const {},
   });
 }
 
@@ -401,9 +407,9 @@ Map<String, String> _extractUrlsWithRegex(String jsonString) {
 Future<UpdateUrlPrefixesResult> updateUrlPrefixesFilesIsolate(
   UpdateUrlPrefixesParams params,
 ) async {
-  bool updatedFiles = false;
   final renames = <(String, String)>[];
-  String jsonString = await File(params.modJsonFilePath).readAsString();
+  final before = await File(params.modJsonFilePath).readAsString();
+  var jsonString = before;
 
   for (final asset in params.assets.entries) {
     final url = asset.key;
@@ -414,14 +420,12 @@ Future<UpdateUrlPrefixesResult> updateUrlPrefixesFilesIsolate(
           params.newPrefix
               .contains('https://steamusercontent-a.akamaihd.net')) {
         jsonString = jsonString.replaceAll(oldPrefix, params.newPrefix);
-        updatedFiles = true;
         continue;
       }
 
       if (url.startsWith(oldPrefix)) {
         final newUrl = url.replaceFirst(oldPrefix, params.newPrefix);
         jsonString = jsonString.replaceAll(url, newUrl);
-        updatedFiles = true;
 
         if (params.renameFile && filePath != null) {
           renames.add((filePath, newUrl));
@@ -430,36 +434,42 @@ Future<UpdateUrlPrefixesResult> updateUrlPrefixesFilesIsolate(
     }
   }
 
-  if (updatedFiles) {
+  final isChanged = jsonString != before;
+  if (isChanged) {
     await File(params.modJsonFilePath).writeAsString(jsonString);
   }
   // After the definition, so that no file loses its entry if writing fails.
+  final failedRenames = <String, String>{};
   for (final (filePath, newUrl) in renames) {
-    await renameAssetFile(filePath, newUrl);
+    final reason = await renameAssetFile(filePath, newUrl);
+    if (reason != null) failedRenames[filePath] = reason;
   }
 
   return UpdateUrlPrefixesResult(
-    updated: updatedFiles,
+    updated: isChanged || renames.isNotEmpty,
     jsonString: jsonString,
+    failedRenames: failedRenames,
   );
 }
 
-Future<void> renameAssetFile(
+/// Returns the reason when the file keeps its name.
+Future<String?> renameAssetFile(
   String currentFilePath,
   String newAssetUrl,
 ) async {
   try {
     final file = File(currentFilePath);
 
-    if (!file.existsSync()) return;
+    if (!file.existsSync()) return null;
 
     final newFileName = getFileNameFromURL(newAssetUrl);
     final fileExtension = path.extension(currentFilePath);
     final newPath = path.join(file.parent.path, '$newFileName$fileExtension');
 
     await file.rename(newPath);
+    return null;
   } catch (e) {
-    debugPrint('_renameAssetFileError: $e');
+    return failureReason(e);
   }
 }
 

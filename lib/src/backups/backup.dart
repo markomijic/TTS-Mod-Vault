@@ -30,6 +30,8 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show existingBackupsProvider;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
     show bulkActionsProvider;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
@@ -40,10 +42,6 @@ class BackupNotifier extends StateNotifier<BackupState> {
   final Ref ref;
 
   BackupNotifier(this.ref) : super(const BackupState());
-
-  void resetMessage() {
-    state = state.copyWith(message: "");
-  }
 
   /// Metadata-only archives succeed with an empty set of asset paths.
   /// Fails without [replaceExisting] if there's already a file to be replaced,
@@ -60,6 +58,10 @@ class BackupNotifier extends StateNotifier<BackupState> {
           ? BackupStatusEnum.backingUp
           : BackupStatusEnum.awaitingBackupFolder,
     );
+    final log = ref.read(logProvider.notifier);
+    // A bulk action has its own first and last line.
+    final isBulk =
+        ref.read(bulkActionsProvider).status != BulkActionsStatusEnum.idle;
 
     try {
       final defaultDir = ref.read(directoriesProvider).backupsDir;
@@ -70,6 +72,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
             );
       if (folder == null) return const BackupOutcome.cancelled();
       state = state.copyWith(status: BackupStatusEnum.backingUp);
+      if (!isBulk) log.info('Backup started: ${mod.saveName}', mod: mod);
 
       final directories = ref.read(directoriesProvider);
       final notifier = ref.read(directoriesProvider.notifier);
@@ -124,21 +127,21 @@ class BackupNotifier extends StateNotifier<BackupState> {
         fileSize: stat.size,
       ));
 
-      var message = 'Backup created and verified at ${target.path}';
       if (sources.missing > 0 || sources.ambiguous > 0) {
-        final warning = 'Skipped assets: ${sources.missing} missing, '
-            '${sources.ambiguous} ambiguous.';
-        ref.read(logProvider.notifier).addWarning('${mod.saveName}: $warning');
-        message = '$message\n$warning';
-      }
-      if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
-        state = state.copyWith(message: message);
+        log.warning(
+          'Backup finished without some assets: ${mod.saveName}, '
+          '${sources.missing} missing, ${sources.ambiguous} ambiguous',
+          details: {'Backup': target.path},
+          mod: mod,
+        );
+      } else if (!isBulk) {
+        log.success('Backup finished and verified: ${mod.saveName}',
+            details: {'Backup': target.path}, mod: mod);
       }
       return BackupOutcome.created(sources.assets);
     } catch (error) {
-      final message = 'Backup failed for ${mod.saveName}: $error';
-      ref.read(logProvider.notifier).addError(message);
-      state = state.copyWith(message: message);
+      log.error('Backup failed: ${mod.saveName}, ${failureReason(error)}',
+          mod: mod);
       return const BackupOutcome.failed();
     } finally {
       state = state.copyWith(status: BackupStatusEnum.idle);

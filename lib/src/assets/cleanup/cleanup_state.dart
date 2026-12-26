@@ -3,14 +3,13 @@ enum CleanUpStatusEnum {
   scanning,
   awaitingConfirmation,
   deleting,
-  completed,
-  error,
 }
 
 class CleanUpState {
   final CleanUpStatusEnum status;
   final List<String> filesToDelete;
 
+  /// Why the last cleanup stopped. The log shows it to the user.
   final String? errorMessage;
 
   const CleanUpState({

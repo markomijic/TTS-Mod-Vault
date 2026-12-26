@@ -27,6 +27,8 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
         selectedModTypeProvider,
         modsProvider,
         sortAndFilterProvider;
+import 'package:tts_mod_vault/src/logging/log_entry.dart' show LogLevel;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
@@ -551,7 +553,10 @@ void main() {
         contains('https://example.net/Before.png'));
 
     await file.delete();
-    await expectLater(change('https://example.net/'), throwsA(anything));
+    container.read(logProvider.notifier).clear();
+    await change('https://example.net/');
+    expect(container.read(logProvider).entries.last.message,
+        startsWith('URLs not updated: Before, '));
     expect(urls[entry.entryKey], isNull);
     await container.read(cleanupProvider.notifier).startCleanup((_) {});
     expect(
@@ -577,10 +582,16 @@ void main() {
     await library.loadModsData();
     final entries = library.getAllMods();
     await file.delete();
-    await expectLater(
-        container.read(bulkActionsProvider.notifier).updateUrlPrefixesAllMods(
-            entries, ['https://example.org/'], 'https://example.net/', false),
-        throwsA(anything));
+    await container.read(bulkActionsProvider.notifier).updateUrlPrefixesAllMods(
+        entries, ['https://example.org/'], 'https://example.net/', false);
+    expect(
+        container
+            .read(logProvider)
+            .entries
+            .where((entry) => entry.level == LogLevel.error)
+            .single
+            .message,
+        startsWith('Bulk URL update stopped at Before: '));
     expect(container.read(actionInProgressProvider), isFalse);
     expect(library.getAllMods().single.jsonFilePath, other.path);
     expect(

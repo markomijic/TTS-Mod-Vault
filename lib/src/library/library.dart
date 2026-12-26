@@ -53,6 +53,10 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
         multiModsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
+import 'package:tts_mod_vault/src/shared/formatting.dart' show countOf;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
     show storageProvider;
 import 'package:tts_mod_vault/src/backups/backup_filename.dart'
@@ -83,6 +87,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       ref.read(loadingMessageProvider.notifier).state = message;
     }
     progress('Loading');
+    ref.read(logProvider.notifier).info('Loading the library');
     state = const AsyncValue.loading();
     AssetFoldersScan? assets;
     _notIndexed.clear();
@@ -135,12 +140,43 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
           !allProcessedMods.any((mod) => mod.jsonFilePath == multiMods.first)) {
         resetSelectedMod();
       }
+      _logLoaded(state.requireValue);
     } catch (error, stack) {
+      ref
+          .read(logProvider.notifier)
+          .error('Library not loaded: ${failureReason(error)}');
       state = AsyncValue.error(error, stack);
     } finally {
       assets?.cancel();
     }
     return state;
+  }
+
+  void _logLoaded(ModsState loaded) {
+    final log = ref.read(logProvider.notifier);
+    final counts = '${countOf(loaded.mods.length, 'mod')}, '
+        '${countOf(loaded.saves.length, 'save')}'
+        '${loaded.savedObjects.isEmpty ? '' : ', '
+            '${countOf(loaded.savedObjects.length, 'saved object')}'}';
+    if (loaded.loadWarnings.isEmpty && loaded.skippedPaths.isEmpty) {
+      log.info('Library loaded: $counts');
+      return;
+    }
+    final skipped = loaded.skippedPaths.length;
+    log.warning(
+      'Library partially loaded: $counts'
+      '${skipped > 0 ? ', $skipped skipped' : ''}',
+      details: {
+        if (loaded.loadWarnings.isNotEmpty)
+          'Problems': loaded.loadWarnings.join('\n'),
+        if (skipped > 0)
+          'Skipped': [
+            for (final MapEntry(key: path, value: reason)
+                in loaded.skippedPaths.entries)
+              '$path ($reason)',
+          ].join('\n'),
+      },
+    );
   }
 
   Future<Map<String, String>> getUrlsByMod(
@@ -390,26 +426,32 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   /// Copies a save's JSON file (and its sibling image) into [targetFolder] using
   /// [fileName] as the new base name, then registers it as a mod.
   ///
-  /// Returns a result message describing the outcome. If a file with the chosen
-  /// name already exists in [targetFolder], nothing is copied and a warning
-  /// message is returned.
-  Future<String> saveAsMod(
+  /// The log has the outcome. If a file with the chosen name already exists in
+  /// [targetFolder], nothing is copied.
+  Future<void> saveAsMod(
     Mod save,
     String targetFolder,
     String fileName,
   ) async {
+    final log = ref.read(logProvider.notifier);
+    void logFailure(String reason) => log.error(
+        'Not saved as mod: ${save.saveName}, $reason',
+        details: {'Folder': targetFolder},
+        mod: save);
     try {
       // Strip any user-typed extension to avoid e.g. ".json.json"
       final baseName = p.basenameWithoutExtension(fileName.trim());
       if (baseName.isEmpty) {
-        return 'Please enter a valid file name';
+        logFailure('the file name is not valid');
+        return;
       }
 
       final targetPath = p.join(targetFolder, '$baseName.json');
 
       // Warn and abort on collision instead of overwriting
       if (File(targetPath).existsSync()) {
-        return 'A file named "$baseName.json" already exists in the target folder';
+        logFailure('$baseName.json already exists in the folder');
+        return;
       }
 
       // Ensure the target folder exists
@@ -426,17 +468,35 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
             await imageSource.copy(p.join(targetFolder, '$baseName.png'));
           }
         } catch (e) {
-          debugPrint('saveAsMod - image copy failed: $e');
+          log.warning(
+              'Image not copied: ${save.saveName}, ${failureReason(e)}',
+              mod: save);
         }
       }
 
       // Register the copied file as a mod
-      await addSingleMod(targetPath, ModTypeEnum.mod);
-
-      return '${save.saveName} saved as mod successfully';
+      Mod? added;
+      var reason = '';
+      try {
+        added = await indexSingleMod(targetPath, ModTypeEnum.mod);
+      } catch (error) {
+        reason = failureReason(error);
+      }
+      if (added == null) {
+        log.warning(
+          'Saved, but not in the library yet: ${save.saveName}. '
+          'Refresh to add it.',
+          details: {
+            'Saved to': targetPath,
+            if (reason.isNotEmpty) 'Reason': reason,
+          },
+        );
+        return;
+      }
+      log.success('Saved as mod: ${save.saveName}',
+          details: {'Saved to': targetPath});
     } catch (e) {
-      debugPrint('saveAsMod error: $e');
-      return 'Failed to save as mod: $e';
+      logFailure(failureReason(e));
     }
   }
 
@@ -963,7 +1023,9 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     ref.read(multiModsProvider.notifier).state = {};
   }
 
+  /// The log has the result.
   Future<void> deleteMod(Mod mod) async {
+    final log = ref.read(logProvider.notifier);
     try {
       if (!_isLoaded) return;
 
@@ -984,6 +1046,8 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       // Clean up cached storage data
       await ref.read(storageProvider).deleteMod(mod.entryKey);
       ref.read(libraryUrlsProvider).remove(mod.entryKey);
+      log.success('Deleted ${mod.modType.label}: ${mod.saveName}',
+          details: {'File': mod.jsonFilePath});
       // A load may have started meanwhile, or failed.
       if (!_isLoaded) return;
 
@@ -1016,8 +1080,9 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
       resetSelectedMod();
     } catch (e) {
-      debugPrint('deleteMod error: $e');
-      rethrow;
+      log.error(
+          '${mod.saveName}: ${mod.modType.label} not deleted, ${failureReason(e)}',
+          mod: mod);
     }
   }
 
@@ -1031,6 +1096,23 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       return null;
     }
   }
+
+  /// Each file that kept its name, which no longer fits the URL.
+  void logFailedRenames(Mod mod, Map<String, String> reasons) {
+    for (final MapEntry(key: path, value: reason) in reasons.entries) {
+      ref.read(logProvider.notifier).error(
+        '${mod.saveName}: ${p.basename(path)} not renamed, $reason',
+        details: {'File': path},
+        mod: mod,
+      );
+    }
+  }
+
+  void _logUnreadable(Mod mod, {required bool isChanged}) =>
+      ref.read(logProvider.notifier).error(
+          '${isChanged ? 'URLs changed, but the file is not complete' : 'URLs not updated, the file is not complete'}'
+          ': ${mod.saveName}',
+          mod: mod);
 
   Future<void> updateModAsset({
     required Mod selectedMod,
@@ -1056,7 +1138,10 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         );
 
         if (renameFile && oldAsset.filePath != null) {
-          await renameAssetFile(oldAsset.filePath!, newAssetUrl);
+          final reason = await renameAssetFile(oldAsset.filePath!, newAssetUrl);
+          if (reason != null) {
+            logFailedRenames(selectedMod, {oldAsset.filePath!: reason});
+          }
           await ref
               .read(existingAssetListsProvider.notifier)
               .setExistingAssetsListByType(assetType);
@@ -1064,7 +1149,10 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
         final jsonURLs = _urlsOfComplete(selectedMod.jsonFilePath,
             await File(selectedMod.jsonFilePath).readAsBytes());
-        if (jsonURLs == null) return;
+        if (jsonURLs == null) {
+          _logUnreadable(selectedMod, isChanged: true);
+          return;
+        }
         completeMod = await getCompleteMod(
           selectedMod,
           jsonURLs,
@@ -1076,20 +1164,30 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       }
 
       updateMod(completeMod);
+      ref.read(logProvider.notifier).success(
+        'URL replaced: ${selectedMod.saveName}',
+        details: {'Old URL': oldAsset.url, 'New URL': newAssetUrl},
+        mod: selectedMod,
+      );
     } catch (e) {
-      debugPrint('updateModAsset error: $e');
+      ref.read(logProvider.notifier).error(
+        'URL not replaced: ${selectedMod.saveName}, ${failureReason(e)}',
+        details: {'Old URL': oldAsset.url, 'New URL': newAssetUrl},
+        mod: selectedMod,
+      );
       state = AsyncValue.error(e, StackTrace.current);
     }
   }
 
   /// Renames the mod by replacing the top-level "SaveName" value in its JSON
-  /// file. Returns `false` when the file has no "SaveName" property (e.g. saved
-  /// objects), in which case nothing is changed.
+  /// file. Returns `false` when that failed, or when the file has no "SaveName"
+  /// property (e.g. saved objects) and nothing is changed. The log says which.
   Future<bool> renameMod(
     Mod mod,
     String newSaveName, {
     bool renameBackup = false,
   }) async {
+    final log = ref.read(logProvider.notifier);
     try {
       final trimmedName = newSaveName.trim();
 
@@ -1098,7 +1196,12 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         RenameModParams(mod.jsonFilePath, trimmedName),
       );
 
-      if (!renamed) return false;
+      if (!renamed) {
+        log.warning(
+            'Not renamed: ${mod.saveName} has no "SaveName" to change',
+            mod: mod);
+        return false;
+      }
 
       // The same URLs, but no longer from the file as it was scanned.
       final libraryUrls = ref.read(libraryUrlsProvider);
@@ -1128,6 +1231,14 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
               .renameBackupFile(mod.backup!, newBackupFilename);
           if (renamedBackup != null) {
             updatedBackup = renamedBackup;
+          } else {
+            log.warning(
+              'Backup not renamed: ${mod.backup!.filename}. It is missing, in '
+              'use, or the new name is taken, and may no longer match '
+              '$trimmedName.',
+              details: {'Backup': mod.backup!.filepath},
+              mod: mod,
+            );
           }
         }
       }
@@ -1155,9 +1266,11 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       );
 
       updateMod(updatedMod);
+      log.success('Renamed: ${mod.saveName} is now $trimmedName',
+          mod: updatedMod);
       return true;
     } catch (e) {
-      debugPrint('renameMod error: $e');
+      log.error('Not renamed: ${mod.saveName}, ${failureReason(e)}', mod: mod);
       return false;
     }
   }
@@ -1194,9 +1307,12 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     );
     final modJsonFilePath = mod.jsonFilePath;
 
+    final log = ref.read(logProvider.notifier);
     final libraryUrls = ref.read(libraryUrlsProvider);
     Mod? completeMod;
     Map<String, String>? urls;
+    var failedRenames = 0;
+    log.info('URL update started: ${mod.saveName}', mod: mod);
     libraryUrls.beginEdit(mod.entryKey);
     try {
       final result = await compute(
@@ -1209,9 +1325,14 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
           assets,
         ),
       );
+      logFailedRenames(mod, result.failedRenames);
+      failedRenames = result.failedRenames.length;
       final jsonURLs =
           _urlsOfComplete(modJsonFilePath, utf8.encode(result.jsonString));
-      if (jsonURLs == null) return;
+      if (jsonURLs == null) {
+        _logUnreadable(mod, isChanged: result.updated);
+        return;
+      }
 
       if (result.updated) {
         await ref
@@ -1224,11 +1345,28 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         );
       }
       urls = jsonURLs;
+    } catch (error) {
+      log.error('URLs not updated: ${mod.saveName}, ${failureReason(error)}',
+          mod: mod);
+      return;
     } finally {
       libraryUrls.endEdit(mod.entryKey, urls);
     }
 
-    if (completeMod != null) updateMod(completeMod);
+    if (completeMod == null) {
+      log.info('URL update finished: ${mod.saveName}, nothing to change',
+          mod: mod);
+      return;
+    }
+    updateMod(completeMod);
+    if (failedRenames > 0) {
+      log.warning(
+          'URL update finished: ${mod.saveName}, '
+          '${countOf(failedRenames, 'file')} not renamed',
+          mod: mod);
+    } else {
+      log.success('URL update finished: ${mod.saveName}', mod: mod);
+    }
   }
 }
 

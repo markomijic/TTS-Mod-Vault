@@ -63,6 +63,13 @@ If you enable asset deletion after a bulk backup, the deletion policy also appli
 - Remove unused cached files that aren't part of your installed mods, saves, or saved objects
 - **Backup information caching** – Faster loading times with cached backup data
 
+### Log
+
+- See when each action started, how it ended and every file that failed, in a panel below the list
+- Filter by text or level, copy the details of a failure and go to its mod
+- New warnings and errors are counted until you open the panel, so nothing is missed while you're away
+- The last five runs are kept in log files of up to 1 MB each. They contain mod names, URLs and folder paths. Check them before you share one
+
 ### Settings & Configuration
 
 - Separately set paths for your Mods folder and Saves folder

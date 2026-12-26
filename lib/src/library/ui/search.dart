@@ -57,6 +57,14 @@ class Search extends HookConsumerWidget {
       return () => focusNode.removeListener(onFocusChange);
     }, []);
 
+    // Something else can clear the search, such as going to an entry it hides.
+    ref.listen(searchQueryProvider, (_, query) {
+      if (query.isNotEmpty || controller.text.isEmpty) return;
+      debounceTimer.value?.cancel();
+      controller.clear();
+      isExpanded.value = false;
+    });
+
     void onSearchChanged(String value) {
       if (ref.read(actionInProgressProvider)) return;
 

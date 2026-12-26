@@ -6,6 +6,8 @@ import 'package:archive/archive_io.dart'
     show Archive, ArchiveFile, InputFileStream, OutputFileStream, ZipDecoder;
 import 'package:path/path.dart' as p;
 
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
@@ -37,7 +39,9 @@ typedef RestoreResult = ({
   ModTypeEnum kind,
   bool keptCurrent,
   Map<AssetTypeEnum, Map<String, String>> assets,
-  List<String> failed,
+
+  /// The reason by path.
+  Map<String, String> failed,
 });
 
 typedef _Local = ({
@@ -315,7 +319,7 @@ Future<RestoreResult?> _restore(
   }
 
   final assets = <AssetTypeEnum, Map<String, String>>{};
-  final failed = <String>[];
+  final failed = <String, String>{};
   for (final (index, entry) in plan.indexed) {
     events.send((index + 1, plan.length));
     if (index == 0 && kept) {
@@ -329,9 +333,9 @@ Future<RestoreResult?> _restore(
         (assets[type] ??= {})[p.basenameWithoutExtension(entry.path)] =
             entry.path;
       }
-    } on Exception {
+    } on Exception catch (error) {
       if (index == 0) rethrow;
-      failed.add(entry.path);
+      failed[entry.path] = failureReason(error);
     }
   }
   return (

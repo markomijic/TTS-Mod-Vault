@@ -32,19 +32,13 @@ class RenameModDialog extends HookConsumerWidget {
 
       isRenaming.value = true;
 
-      final renamed = await ref.read(modsProvider.notifier).renameMod(
+      await ref.read(modsProvider.notifier).renameMod(
             mod,
             name,
             renameBackup: hasBackup && renameBackup.value,
           );
 
-      if (context.mounted) {
-        Navigator.of(context).pop();
-        showSnackBar(
-          context,
-          renamed ? 'Renamed to "$name"' : 'No "SaveName" property to rename',
-        );
-      }
+      if (context.mounted) Navigator.of(context).pop();
     }
 
     return BackdropFilter(

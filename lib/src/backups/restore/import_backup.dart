@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
@@ -10,6 +9,8 @@ import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
@@ -30,6 +31,8 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
     ModTypeEnum modType,
     String? pngSourcePath,
   ) async {
+    final log = ref.read(logProvider.notifier);
+    log.info('JSON import started: ${p.basename(sourcePath)}');
     try {
       state = const ImportBackupState();
 
@@ -47,29 +50,41 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
           final pngTargetPath = p.join(destinationFolder, '$jsonBaseName.png');
           await File(pngSourcePath).copy(pngTargetPath);
         } catch (e) {
-          debugPrint('PNG copy failed: $e');
           // PNG failure doesn't prevent JSON import from succeeding
+          log.warning('Image not imported: ${failureReason(e)}',
+              details: {'Image': pngSourcePath});
         }
       }
 
       // Add the mod to the app state
-      await _indexImport(targetPath, modType);
+      if (await _indexImport(targetPath, modType)) {
+        log.success('JSON import finished: $fileName',
+            details: {'Saved to': targetPath});
+      }
     } catch (e) {
-      debugPrint('importJson error: $e');
+      log.error(
+          'JSON import failed: ${p.basename(sourcePath)}, ${failureReason(e)}',
+          details: {'File': sourcePath});
     }
   }
 
-  Future<void> _indexImport(String path, ModTypeEnum kind) async {
+  /// Whether the library shows it now.
+  Future<bool> _indexImport(String path, ModTypeEnum kind) async {
+    var reason = '';
     try {
       final entry =
           await ref.read(modsProvider.notifier).indexSingleMod(path, kind);
-      if (entry != null) return;
+      if (entry != null) return true;
     } catch (error) {
-      ref
-          .read(logProvider.notifier)
-          .addWarning('Indexing failed for $path: $error');
+      reason = failureReason(error);
     }
+    ref.read(logProvider.notifier).warning(
+      'Imported, but not in the library yet: ${p.basename(path)}. '
+      'Refresh to add it.',
+      details: {'Saved to': path, if (reason.isNotEmpty) 'Reason': reason},
+    );
     state = state.copyWith(unindexedPath: path);
+    return false;
   }
 
   Future<Set<String>> importBackupFromPath(
@@ -100,18 +115,24 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
         index.addExistingAssets(entry.key, entry.value);
       }
       if (result.failed.isNotEmpty) {
-        state = state.copyWith(failedPaths: result.failed);
-        ref.read(logProvider.notifier).addWarning(
-              'Could not restore: ${result.failed.join(", ")}',
-            );
+        state = state.copyWith(failedPaths: result.failed.keys.toList());
+        for (final MapEntry(key: path, value: reason)
+            in result.failed.entries) {
+          ref.read(logProvider.notifier).error(
+            '${p.basename(filePath)}: could not restore '
+            '${p.basename(path)}, $reason',
+            details: {'File': path, 'Backup': filePath},
+          );
+        }
       }
       await _indexImport(result.jsonPath, result.kind);
       return result.assets.values.expand((values) => values.keys).toSet();
     } catch (error) {
       state = state.copyWith(failedPaths: [filePath]);
-      ref
-          .read(logProvider.notifier)
-          .addError('Import failed for $filePath: $error');
+      ref.read(logProvider.notifier).error(
+        'Import failed: ${p.basename(filePath)}, ${failureReason(error)}',
+        details: {'Backup': filePath},
+      );
       return {};
     }
   }

@@ -6,6 +6,8 @@ import 'package:bson/bson.dart' show BsonBinary, BsonCodec;
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:dio/dio.dart' show Dio, Headers, Options, ResponseType;
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/workshop/workshop_file.dart';
 
 enum InstallStatus { installed, current, needsReindex, failed }
@@ -85,14 +87,14 @@ Future<InstallResult> installWorkshopItem({
       throw const FormatException('Mod is not available on the Workshop');
     }
   } catch (error) {
-    return InstallResult(InstallStatus.failed, error: error.toString());
+    return InstallResult(InstallStatus.failed, error: failureReason(error));
   }
   try {
     final name = await index(target.path);
     if (name != null) return InstallResult(InstallStatus.installed, name: name);
   } catch (error) {
     return InstallResult(InstallStatus.needsReindex,
-        error: 'JSON saved. Refresh the library: $error');
+        error: 'JSON saved. Refresh the library: ${failureReason(error)}');
   }
   return const InstallResult(InstallStatus.needsReindex,
       error: 'JSON saved. Refresh the library to finish indexing.');

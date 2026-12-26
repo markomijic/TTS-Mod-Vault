@@ -8,6 +8,9 @@ import 'package:flutter_hooks/flutter_hooks.dart'
         useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, HookConsumerWidget, WidgetRef;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/assets/ui/assets_tooltip.dart'
     show HelpTooltip;
 import 'package:tts_mod_vault/src/assets/ui/assets_url.dart' show AssetsUrl;
@@ -688,10 +691,11 @@ class _AudioAssetsButton extends ConsumerWidget {
                     choice,
                   );
                 } catch (error) {
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Could not update audio settings: $error')),
-                  );
+                  ref.read(logProvider.notifier).error(
+                        'Audio setting not saved: ${selectedMod.saveName}, '
+                        '${failureReason(error)}',
+                        mod: selectedMod,
+                      );
                 }
               },
               child: Row(

@@ -14,6 +14,7 @@ import 'package:tts_mod_vault/src/library/ui/mods_selector.dart'
 import 'package:tts_mod_vault/src/library/ui/mods_view.dart' show ModsView;
 import 'package:tts_mod_vault/src/library/ui/search.dart' show Search;
 import 'package:tts_mod_vault/src/library/ui/sort_button.dart' show SortButton;
+import 'package:tts_mod_vault/src/logging/ui/log_panel.dart' show WithLogPanel;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/shared/widgets/error_message.dart'
@@ -104,7 +105,7 @@ class ModsColumn extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final type = ref.watch(selectedModTypeProvider);
 
-    return Column(
+    return WithLogPanel(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -148,9 +149,8 @@ class ModsColumn extends ConsumerWidget {
             child: ModsView(),
           ),
         ),
-        //  LogPanel(),
         BulkActionsProgressBar(),
       ],
-    );
+    ));
   }
 }

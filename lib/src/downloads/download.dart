@@ -32,7 +32,14 @@ import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show libraryUrlsProvider, modsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
+    show BulkActionsStatusEnum;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
+import 'package:tts_mod_vault/src/shared/formatting.dart' show countOf;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/assets/asset_extension.dart'
@@ -60,8 +67,11 @@ class DownloadOutcome {
   final Mod? mod;
   final DownloadValidationResult? validation;
 
+  /// How many files could not be downloaded. The log has a line for each.
+  final int failed;
+
   const DownloadOutcome(this.status,
-      {this.filenames = const {}, this.mod, this.validation});
+      {this.filenames = const {}, this.mod, this.validation, this.failed = 0});
 }
 
 class DownloadNotifier extends StateNotifier<DownloadState> {
@@ -114,17 +124,33 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
     }
     final token = _activeDownload = CancelToken();
     final downloaded = <String>{};
+    final log = ref.read(logProvider.notifier);
+    var failed = 0;
     try {
       state = const DownloadState(
           isDownloading: true, statusMessage: 'Starting download');
-      if (mod != null) {
-        ref
-            .read(logProvider.notifier)
-            .addInfo('Starting download for: ${mod.saveName}');
-      }
+      // A bulk action has its own first and last line.
+      final isBulk =
+          ref.read(bulkActionsProvider).status != BulkActionsStatusEnum.idle;
+      final title = mod?.saveName ?? 'files';
+      if (!isBulk) log.info('Download started: $title', mod: mod);
       for (final group in groups.entries) {
         if (token.isCancelled) break;
-        downloaded.addAll(await _downloadGroup(group.value, group.key, token));
+        final result =
+            await _downloadGroup(group.value, group.key, token, mod);
+        downloaded.addAll(result.filenames);
+        failed += result.failed;
+      }
+      if (!isBulk) {
+        final counts = '${countOf(downloaded.length, 'file')} downloaded'
+            '${failed > 0 ? ', $failed failed' : ''}';
+        if (token.isCancelled) {
+          log.warning('Download cancelled: $title, $counts', mod: mod);
+        } else if (failed > 0) {
+          log.warning('Download finished: $title, $counts', mod: mod);
+        } else {
+          log.success('Download finished: $title, $counts', mod: mod);
+        }
       }
       Mod? updated;
       DownloadValidationResult? validation;
@@ -138,12 +164,6 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         if (!token.isCancelled) {
           validation = await validateModAfterDownload(updated);
         }
-        final log = ref.read(logProvider.notifier);
-        if (token.isCancelled) {
-          log.addWarning('Download cancelled: ${mod.saveName}');
-        } else {
-          log.addSuccess('Download completed: ${mod.saveName}');
-        }
       }
       return DownloadOutcome(
           token.isCancelled
@@ -151,7 +171,8 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
               : DownloadStatus.completed,
           filenames: downloaded,
           mod: updated,
-          validation: token.isCancelled ? null : validation);
+          validation: token.isCancelled ? null : validation,
+          failed: failed);
     } finally {
       _activeDownload = null;
       state = const DownloadState();
@@ -226,9 +247,14 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
   }
 
   // MARK: DL FILES
-  Future<List<String>> _downloadGroup(List<String> modAssetListUrls,
-      AssetTypeEnum type, CancelToken cancelToken) async {
-    if (modAssetListUrls.isEmpty || cancelToken.isCancelled) return [];
+  Future<({List<String> filenames, int failed})> _downloadGroup(
+      List<String> modAssetListUrls,
+      AssetTypeEnum type,
+      CancelToken cancelToken,
+      Mod? mod) async {
+    if (modAssetListUrls.isEmpty || cancelToken.isCancelled) {
+      return (filenames: const <String>[], failed: 0);
+    }
 
     final urls = modAssetListUrls.where((url) {
       final fileName = getFileNameFromURL(url);
@@ -239,6 +265,17 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
 
     // Track successful downloads
     final List<(String, String)> successfulDownloads = [];
+
+    var failed = 0;
+    void logFailure(String url, String reason) {
+      failed++;
+      ref.read(logProvider.notifier).error(
+        '${mod == null ? '' : '${mod.saveName}: '}'
+        '${type.fileLabel} not downloaded, $reason',
+        details: {'URL': url, 'Reason': reason},
+        mod: mod,
+      );
+    }
 
     try {
       state = state.copyWith(
@@ -327,13 +364,15 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           // Check for HTML error pages
           if (firstContent.contains('<html>') ||
               firstContent.contains('<!DOCTYPE')) {
-            debugPrint("File is a HTML error page");
             isErrorPage = true;
           }
 
           if (cancelToken.isCancelled || isErrorPage) {
             if (await tempFile.exists()) {
               await tempFile.delete();
+            }
+            if (isErrorPage && !cancelToken.isCancelled) {
+              logFailure(url, 'the server sent a web page instead of the file');
             }
           } else {
             final finalPath = p.join(
@@ -360,7 +399,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           if (e is DioException && e.type == DioExceptionType.cancel) {
             debugPrint('Download cancelled for $urlForLog');
           } else {
-            debugPrint('Error occurred while downloading files: $e');
+            logFailure(urlForLog, failureReason(e));
           }
         } finally {
           progressByJob.remove(jobId);
@@ -385,7 +424,12 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
 
       await Future.wait(workers);
     } catch (e) {
-      debugPrint('downloadAllFiles error: $e');
+      failed++;
+      ref.read(logProvider.notifier).error(
+        '${mod == null ? '' : '${mod.saveName}: '}'
+        '${type.label} not downloaded, ${failureReason(e)}',
+        mod: mod,
+      );
     } finally {
       // Add successful downloads to existing assets list
       if (successfulDownloads.isNotEmpty) {
@@ -398,7 +442,10 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       }
     }
 
-    return successfulDownloads.map((e) => e.$1).toList();
+    return (
+      filenames: successfulDownloads.map((e) => e.$1).toList(),
+      failed: failed,
+    );
   }
 
   // MARK: Resolve URL
@@ -811,6 +858,16 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         bool cancelled,
       })> checkModUrlsLive(Mod mod, {bool forceDomainRefresh = true}) async {
     final invalidUrls = <String>[];
+    final log = ref.read(logProvider.notifier);
+    final isBulk =
+        ref.read(bulkActionsProvider).status != BulkActionsStatusEnum.idle;
+    void logCancelled() {
+      if (!isBulk) {
+        log.warning('URL check cancelled: ${mod.saveName}', mod: mod);
+      }
+    }
+
+    if (!isBulk) log.info('URL check started: ${mod.saveName}', mod: mod);
 
     final allAssets = mod.getAllAssets();
     final domainResults = await checkDomainsForUrls(
@@ -818,6 +875,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       forceRefresh: forceDomainRefresh,
     );
     if (_lastDomainCheckWasCancelled) {
+      logCancelled();
       return (
         invalidUrls: invalidUrls,
         unreachableDomains: const <String>[],
@@ -893,6 +951,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       );
     }
     if (checkToken.isCancelled) {
+      logCancelled();
       // Return partial results without persisting them on the mod.
       return (
         invalidUrls: invalidUrls,
@@ -905,6 +964,25 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       await ref
           .read(modsProvider.notifier)
           .updateModInvalidUrls(mod, invalidUrls);
+    }
+    if (invalidUrls.isNotEmpty || unreachableDomains.isNotEmpty) {
+      log.warning(
+        '${mod.saveName}: ${[
+          if (invalidUrls.isNotEmpty)
+            countOf(invalidUrls.length, 'invalid URL'),
+          if (unreachableDomains.isNotEmpty)
+            countOf(unreachableDomains.length, 'unreachable domain'),
+        ].join(', ')}',
+        details: {
+          if (invalidUrls.isNotEmpty) 'Invalid': invalidUrls.join('\n'),
+          if (unreachableDomains.isNotEmpty)
+            'Unreachable': unreachableDomains.join('\n'),
+        },
+        mod: mod,
+      );
+    } else if (!isBulk) {
+      log.success('URL check finished: ${mod.saveName}, no invalid URLs',
+          mod: mod);
     }
     return (
       invalidUrls: invalidUrls,
@@ -926,6 +1004,12 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         skippedCount: 0,
         summaryMessage: 'No mods selected',
       );
+    }
+    if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
+      ref.read(logProvider.notifier).info(
+          'Mod update started: '
+          '${mods.length == 1 ? mods.first.saveName : countOf(mods.length, 'mod')}',
+          mod: mods.length == 1 ? mods.first : null);
     }
 
     try {
@@ -960,7 +1044,17 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         };
         if (status == ModUpdateStatus.updated) updated++;
         if (status == ModUpdateStatus.upToDate) current++;
-        if (result.error != null) errors.add('[$id] ${result.error}');
+        if (result.error != null) {
+          errors.add('[$id] ${result.error}');
+          final log = ref.read(logProvider.notifier);
+          if (result.status == InstallStatus.needsReindex) {
+            log.warning('Updated, but not in the library yet: ${mod.saveName}',
+                details: {'Reason': result.error!}, mod: mod);
+          } else {
+            log.error('Mod not updated: ${mod.saveName}, ${result.error}',
+                mod: mod);
+          }
+        }
         results.add(ModUpdateResult(
             modId: id,
             modName: mod.saveName,
@@ -979,13 +1073,16 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       } else if (updated == 1 && mods.length == 1) {
         summary = 'Updated ${mods.first.saveName}';
       }
+      // Each failure has a line already, and a bulk action adds its own result.
       if (errors.isNotEmpty) {
-        ref
-            .read(logProvider.notifier)
-            .addWarning('$summary (${errors.length} failed)');
         summary += '\n\nFailed:\n${errors.join('\n')}';
-      } else if (updated > 0) {
-        ref.read(logProvider.notifier).addSuccess(summary);
+      } else if (ref.read(bulkActionsProvider).status ==
+          BulkActionsStatusEnum.idle) {
+        ref.read(logProvider.notifier).success(
+            current == 1 && mods.length == 1
+                ? 'Already up to date: ${mods.first.saveName}'
+                : summary,
+            mod: mods.length == 1 ? mods.first : null);
       }
       return DownloadModUpdatesResult(
           results: results,
@@ -1008,6 +1105,8 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       return 'No mod IDs provided';
     }
 
+    final log = ref.read(logProvider.notifier);
+    log.info('Workshop download started: ${countOf(modIds.length, 'mod')}');
     try {
       state = state.copyWith(
         // isDownloading: true, // Commented out to not show download progress bar in selected mod view
@@ -1033,6 +1132,9 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           success: result.status == InstallStatus.installed,
           errorMessage: result.error,
         ));
+        if (result.status != InstallStatus.installed) {
+          log.error('Workshop mod $modId: ${result.error ?? 'not downloaded'}');
+        }
 
         // Update progress after completing current mod
         state = state.copyWith(
@@ -1050,22 +1152,12 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       final summary = DownloadByIdSummary(downloadResults);
       final message = summary.toDisplayString();
 
-      if (modIds.length == 1) {
-        if (summary.successCount > 0) {
-          ref.read(logProvider.notifier).addSuccess(message);
-        } else {
-          ref.read(logProvider.notifier).addError(message);
-        }
+      final result = 'Workshop download finished: '
+          '${summary.successCount} of ${countOf(summary.totalCount, 'mod')} downloaded';
+      if (summary.failCount > 0) {
+        log.warning(result);
       } else {
-        if (summary.failCount > 0) {
-          ref.read(logProvider.notifier).addWarning(
-                'Downloaded ${summary.successCount} of ${summary.totalCount} mods successfully (${summary.failCount} failed)',
-              );
-        } else {
-          ref.read(logProvider.notifier).addSuccess(
-                'Downloaded ${summary.successCount} of ${summary.totalCount} mods successfully',
-              );
-        }
+        log.success(result);
       }
 
       return message;
@@ -1075,7 +1167,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         progress: 0.0,
         statusMessage: null,
       );
-      ref.read(logProvider.notifier).addError('Download mods by ID error: $e');
+      log.error('Workshop download failed: ${failureReason(e)}');
       return 'Error: $e';
     }
   }

@@ -12,3 +12,6 @@ String? formatTimestamp(String? timestamp) {
     return null;
   }
 }
+
+/// Such as "1 file" and "2 files".
+String countOf(int count, String noun) => '$count $noun${count == 1 ? '' : 's'}';

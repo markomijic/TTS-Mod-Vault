@@ -31,8 +31,6 @@ import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart'
     show showJsonConflictDialog;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show showConfirmDialog, showConfirmDialogWithCheckbox;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
-    show showSnackBar;
 import 'package:tts_mod_vault/src/app/help/help_dialog.dart'
     show showHelpDialog;
 
@@ -133,25 +131,21 @@ class Sidebar extends HookConsumerWidget {
                     final cleanupNotifier = ref.read(cleanupProvider.notifier);
                     await cleanupNotifier.startCleanup(
                       (count) {
-                        if (count > 0) {
-                          final itemTypes =
-                              ref.read(settingsProvider).showSavedObjects
-                                  ? "mods, saves and saved objects"
-                                  : "mods and saves";
+                        final itemTypes =
+                            ref.read(settingsProvider).showSavedObjects
+                                ? "mods, saves and saved objects"
+                                : "mods and saves";
 
-                          showConfirmDialog(
-                            context,
-                            '$count asset files found that are not used by any of your $itemTypes.\n\nAre you sure you want to delete them?',
-                            () async {
-                              await cleanupNotifier.executeDelete();
-                            },
-                            () {
-                              cleanupNotifier.resetState();
-                            },
-                          );
-                        } else {
-                          showSnackBar(context, 'No files found to delete');
-                        }
+                        showConfirmDialog(
+                          context,
+                          '$count asset files found that are not used by any of your $itemTypes.\n\nAre you sure you want to delete them?',
+                          () async {
+                            await cleanupNotifier.executeDelete();
+                          },
+                          () {
+                            cleanupNotifier.cancel();
+                          },
+                        );
                       },
                     );
                   },

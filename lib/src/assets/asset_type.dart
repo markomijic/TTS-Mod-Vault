@@ -34,5 +34,14 @@ enum AssetTypeEnum {
   final String label;
   final List<String> subtypes;
 
+  /// For one file, at the start of a sentence.
+  String get fileLabel => switch (this) {
+        assetBundle => 'Asset bundle',
+        audio => 'Audio file',
+        image => 'Image',
+        model => 'Model',
+        pdf => 'PDF',
+      };
+
   const AssetTypeEnum(this.label, this.subtypes);
 }

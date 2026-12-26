@@ -16,17 +16,28 @@ import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show libraryUrlsProvider, modsProvider;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
+import 'package:tts_mod_vault/src/shared/formatting.dart' show countOf;
+import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
 import 'package:tts_mod_vault/src/assets/asset_name.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
-    show PostBackupDeletionEnum;
+    show BulkActionsStatusEnum, PostBackupDeletionEnum;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 
 class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
   DeleteAssetsNotifier();
+
+  /// Files that could not be deleted, and entries without a safe answer, since
+  /// the app started. A bulk action compares it with the number before.
+  int get problems => _problems;
+  var _problems = 0;
 
   void resetState() {
     state = const DeleteAssetsState();
@@ -42,6 +53,7 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
       status: DeleteAssetsStatusEnum.scanning,
       statusMessage: 'Scanning for assets that can be safely deleted...',
     );
+    final log = ref.read(logProvider.notifier);
 
     try {
       // Get all existing assets from the selected mod
@@ -49,15 +61,15 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
           selectedMod.getAllAssets().where((a) => a.fileExists);
 
       if (existingModAssets.isEmpty) {
-        state = state.copyWith(
-          status: DeleteAssetsStatusEnum.completed,
-          statusMessage: 'No asset files found for ${selectedMod.saveName}',
-        );
+        log.info('No asset files to delete: ${selectedMod.saveName}',
+            mod: selectedMod);
+        state = state.copyWith(status: DeleteAssetsStatusEnum.completed);
         return;
       }
 
       final result = await _plan(selectedMod, existingModAssets.toList());
       if (result == null) {
+        _logUnknownOwners(selectedMod);
         state = state.copyWith(
           status: DeleteAssetsStatusEnum.error,
           errorMessage: _ownershipWarning,
@@ -66,10 +78,9 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
       }
 
       if (result.filesToDelete.isEmpty && result.sharedFilesToDelete.isEmpty) {
-        state = state.copyWith(
-          status: DeleteAssetsStatusEnum.completed,
-          statusMessage: 'No asset files found for ${selectedMod.saveName}',
-        );
+        log.info('No asset files to delete: ${selectedMod.saveName}',
+            mod: selectedMod);
+        state = state.copyWith(status: DeleteAssetsStatusEnum.completed);
         return;
       }
 
@@ -96,10 +107,34 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
             'Found ${result.filesToDelete.length} asset(s) that can be safely deleted',
       );
     } catch (e) {
+      log.error(
+          'Asset files not deleted: ${selectedMod.saveName}, ${failureReason(e)}',
+          mod: selectedMod);
       state = state.copyWith(
         status: DeleteAssetsStatusEnum.error,
         errorMessage: 'Error scanning assets: $e',
       );
+    }
+  }
+
+  void _logUnknownOwners(Mod mod) {
+    _problems++;
+    ref.read(logProvider.notifier).warning(
+      'Asset files not deleted: ${mod.saveName}, it is not known which other '
+      'mods use them',
+      details: {'Reason': _ownershipWarning},
+      mod: mod,
+    );
+  }
+
+  void _logDeleted(Mod mod, int deleted, int failed) {
+    final log = ref.read(logProvider.notifier);
+    final result =
+        'Asset files deleted: ${mod.saveName}, ${countOf(deleted, 'file')}';
+    if (failed == 0) {
+      log.success(result, mod: mod);
+    } else {
+      log.warning('$result, $failed failed', mod: mod);
     }
   }
 
@@ -129,7 +164,8 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     return _planInWorker(name, candidates, urls, kinds);
   }
 
-  Future<List<String>> executeDelete({bool includeShared = false}) async {
+  Future<List<String>> executeDelete(Mod mod,
+      {bool includeShared = false}) async {
     if (state.status != DeleteAssetsStatusEnum.awaitingConfirmation) {
       return [];
     }
@@ -139,12 +175,16 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
       currentFile: 0,
       statusMessage: 'Deleting assets...',
     );
+    ref
+        .read(logProvider.notifier)
+        .info('Deleting asset files: ${mod.saveName}', mod: mod);
 
     try {
       final filesToDelete = includeShared
           ? [...state.filesToDelete, ...state.sharedFilesToDelete]
           : state.filesToDelete;
-      final deleted = await _delete(filesToDelete);
+      final (:deleted, :failed) = await _delete(filesToDelete, mod);
+      _logDeleted(mod, deleted.length, failed);
 
       state = state.copyWith(
         status: DeleteAssetsStatusEnum.completed,
@@ -154,6 +194,9 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
 
       return deleted;
     } catch (e) {
+      ref.read(logProvider.notifier).error(
+          'Asset files not deleted: ${mod.saveName}, ${failureReason(e)}',
+          mod: mod);
       state = state.copyWith(
         status: DeleteAssetsStatusEnum.error,
         errorMessage: 'Error deleting assets: $e',
@@ -162,24 +205,30 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     }
   }
 
-  Future<List<String>> _delete(List<Asset> assets,
+  Future<({List<String> deleted, int failed})> _delete(
+      List<Asset> assets, Mod mod,
       {Set<String>? archivedPaths}) async {
     final directories = ref.read(directoriesProvider.notifier);
     final types = assets.map((asset) => asset.type).toSet();
     final roots = {
       for (final type in types) type: directories.getDirectoryByType(type)
     };
-    final deleted = await Isolate.run(() => deletePlannedAssets(
-          assets,
-          roots,
-          archivedPaths: archivedPaths,
-        ));
+    final (deleted, failures) = await _deleteInWorker(
+        assets, roots, archivedPaths);
+    _problems += failures.length;
+    for (final MapEntry(key: path, value: reason) in failures.entries) {
+      ref.read(logProvider.notifier).error(
+        '${mod.saveName}: ${p.basename(path)} not deleted, $reason',
+        details: {'File': path},
+        mod: mod,
+      );
+    }
     for (final type in types) {
       await ref
           .read(existingAssetListsProvider.notifier)
           .setExistingAssetsListByType(type);
     }
-    return deleted;
+    return (deleted: deleted, failed: failures.length);
   }
 
   /// Whether [getModsSharingAsset] knows the assets of the whole library. If
@@ -252,21 +301,36 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
 
   /// Deletes a single asset file by its file path.
   /// Returns true if deleted successfully.
-  Future<bool> deleteSingleAsset(String? filePath, AssetTypeEnum type) async {
-    if (filePath == null || filePath.isEmpty) return false;
+  Future<bool> deleteSingleAsset(
+      String? filePath, AssetTypeEnum type, Mod mod) async {
+    final log = ref.read(logProvider.notifier);
+    void logFailure(String reason) => log.error(
+          '${mod.saveName}: '
+          '${filePath == null ? 'file' : p.basename(filePath)} not deleted, '
+          '$reason',
+          details: {'File': ?filePath},
+          mod: mod,
+        );
+    if (filePath == null || filePath.isEmpty) {
+      logFailure('its place is not known');
+      return false;
+    }
 
     try {
       final file = File(filePath);
       if (await file.exists()) {
         await file.delete();
+        log.success('${mod.saveName}: ${p.basename(filePath)} deleted',
+            details: {'File': filePath}, mod: mod);
         // Refresh the asset list for this type
         await ref
             .read(existingAssetListsProvider.notifier)
             .setExistingAssetsListByType(type);
         return true;
       }
+      logFailure('it no longer exists');
     } catch (e) {
-      return false;
+      logFailure(failureReason(e));
     }
     return false;
   }
@@ -310,7 +374,7 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     try {
       final scanResult = await _plan(mod, existingModAssets.toList());
       if (scanResult == null) {
-        ref.read(logProvider.notifier).addWarning(_ownershipWarning);
+        _logUnknownOwners(mod);
         return [];
       }
 
@@ -330,14 +394,20 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
         return [];
       }
 
-      return await _delete(filesToDelete, archivedPaths: archivedPaths);
+      final result =
+          await _delete(filesToDelete, mod, archivedPaths: archivedPaths);
+      // A bulk action adds them up in its last line.
+      if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
+        _logDeleted(mod, result.deleted.length, result.failed);
+      }
+      return result.deleted;
     } finally {
       state = state.copyWith(status: DeleteAssetsStatusEnum.idle);
     }
   }
 }
 
-// On its own, so that the closure doesn't carry the selected entry along. That
+// These are on their own, so that the closures don't carry the entry along. That
 // can hold the files of the whole library.
 Future<ScanResult> _planInWorker(
   String name,
@@ -351,3 +421,19 @@ Future<ScanResult> _planInWorker(
           urls.map((key, urls) => MapEntry(key, urls.toMap())),
           kinds,
         ));
+
+Future<(List<String>, Map<String, String>)> _deleteInWorker(
+  List<Asset> assets,
+  Map<AssetTypeEnum, String> roots,
+  Set<String>? archivedPaths,
+) =>
+    Isolate.run(() async {
+      final failures = <String, String>{};
+      final deleted = await deletePlannedAssets(
+        assets,
+        roots,
+        archivedPaths: archivedPaths,
+        failures: failures,
+      );
+      return (deleted, failures);
+    });

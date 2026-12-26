@@ -13,8 +13,6 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show settingsProvider;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show showConfirmDialog;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
-    show showSnackBar;
 
 class ToolsMenu extends ConsumerWidget {
   const ToolsMenu({super.key});
@@ -37,24 +35,20 @@ class ToolsMenu extends ConsumerWidget {
           onPressed: () async {
             await cleanupNotifier.startCleanup(
               (count) {
-                if (count > 0) {
-                  final itemTypes = ref.read(settingsProvider).showSavedObjects
-                      ? "mods, saves and saved objects"
-                      : "mods and saves";
+                final itemTypes = ref.read(settingsProvider).showSavedObjects
+                    ? "mods, saves and saved objects"
+                    : "mods and saves";
 
-                  showConfirmDialog(
-                    context,
-                    '$count files found that are not used by any of your $itemTypes.\nAre you sure you want to delete them?',
-                    () async {
-                      await cleanupNotifier.executeDelete();
-                    },
-                    () {
-                      cleanupNotifier.resetState();
-                    },
-                  );
-                } else {
-                  showSnackBar(context, 'No files found to delete');
-                }
+                showConfirmDialog(
+                  context,
+                  '$count files found that are not used by any of your $itemTypes.\nAre you sure you want to delete them?',
+                  () async {
+                    await cleanupNotifier.executeDelete();
+                  },
+                  () {
+                    cleanupNotifier.cancel();
+                  },
+                );
               },
             );
           },

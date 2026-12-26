@@ -39,26 +39,22 @@ class BackupState {
   final BackupStatusEnum status;
   final int totalCount;
   final int currentCount;
-  final String message;
 
   const BackupState({
     this.status = BackupStatusEnum.idle,
     this.totalCount = 0,
     this.currentCount = 0,
-    this.message = "",
   });
 
   BackupState copyWith({
     BackupStatusEnum? status,
     int? totalCount,
     int? currentCount,
-    String? message,
   }) {
     return BackupState(
       status: status ?? this.status,
       totalCount: totalCount ?? this.totalCount,
       currentCount: currentCount ?? this.currentCount,
-      message: message ?? this.message,
     );
   }
 }

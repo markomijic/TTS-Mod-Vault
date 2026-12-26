@@ -133,17 +133,13 @@ class SaveAsModDialog extends HookConsumerWidget {
 
                             isSaving.value = true;
 
-                            final message =
-                                await ref.read(modsProvider.notifier).saveAsMod(
-                                      save,
-                                      targetDirectory.value,
-                                      fileName,
-                                    );
+                            await ref.read(modsProvider.notifier).saveAsMod(
+                                  save,
+                                  targetDirectory.value,
+                                  fileName,
+                                );
 
-                            if (context.mounted) {
-                              Navigator.of(context).pop();
-                              showSnackBar(context, message);
-                            }
+                            if (context.mounted) Navigator.of(context).pop();
                           },
                     icon: Icon(Icons.drive_file_move),
                     label: const Text('Save as Mod'),

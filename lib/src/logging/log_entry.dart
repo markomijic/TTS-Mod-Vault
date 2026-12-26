@@ -1,46 +1,85 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 
 enum LogLevel {
-  info,
-  success,
-  warning,
-  error,
+  info('Info'),
+  success('Success'),
+  warning('Warning'),
+  error('Error');
+
+  const LogLevel(this.label);
+
+  final String label;
+
+  bool get isProblem => this == warning || this == error;
+}
+
+/// The library entry that a line is about. Not the [Mod] itself, which can hold
+/// the files of the whole library.
+class LogMod {
+  const LogMod({required this.name, required this.path, required this.type});
+
+  LogMod.of(Mod mod)
+      : name = mod.saveName.isEmpty ? mod.jsonFileName : mod.saveName,
+        path = mod.jsonFilePath,
+        type = mod.modType;
+
+  final String name;
+  final String path;
+  final ModTypeEnum type;
 }
 
 class LogEntry {
-  final String message;
-  final LogLevel level;
-  final DateTime timestamp;
-
   LogEntry({
-    required this.message,
+    required this.id,
+    required this.time,
     required this.level,
-    DateTime? timestamp,
-  }) : timestamp = timestamp ?? DateTime.now();
+    required this.message,
+    this.details = const {},
+    this.mod,
+  });
 
-  /// Get the color associated with this log level
-  Color get color {
-    switch (level) {
-      case LogLevel.info:
-        return Colors.white;
-      case LogLevel.success:
-        return Colors.green;
-      case LogLevel.warning:
-        return Colors.yellow.shade700;
-      case LogLevel.error:
-        return Colors.red;
+  /// Unique while the app runs, in the order of the entries.
+  final int id;
+  final DateTime time;
+  final LogLevel level;
+
+  /// One line that says it all, with the name of the mod.
+  final String message;
+
+  /// More to read after opening the line, such as the full URL, by label.
+  final Map<String, String> details;
+  final LogMod? mod;
+
+  static final _clock = DateFormat('HH:mm:ss');
+  static final _date = DateFormat('yyyy-MM-dd HH:mm:ss');
+
+  late final String clock = _clock.format(time);
+  late final String _searched = [
+    message,
+    ...details.values,
+    ?mod?.name,
+    ?mod?.path,
+  ].join('\n').toLowerCase();
+
+  /// [query] in lowercase.
+  bool contains(String query) => _searched.contains(query);
+
+  /// As in the log file and on the clipboard. Indented lines belong to the line
+  /// above them.
+  String toText() {
+    final text = StringBuffer(_date.format(time))
+      ..write(' ${level.name.toUpperCase().padRight(7)} ')
+      ..write(_indent(message));
+    for (final MapEntry(:key, :value) in {
+      ...details,
+      'JSON': ?mod?.path,
+    }.entries) {
+      text.write('\n    $key: ${_indent(value)}');
     }
+    return text.toString();
   }
 
-  /// Format the timestamp in human-readable format (HH:mm:ss)
-  String get formattedTimestamp {
-    final formatter = DateFormat('HH:mm:ss');
-    return formatter.format(timestamp);
-  }
-
-  /// Get the full log line with timestamp
-  String get fullLogLine {
-    return '[$formattedTimestamp] $message';
-  }
+  static String _indent(String text) =>
+      text.trimRight().replaceAll(RegExp(r'\r?\n'), '\n      ');
 }

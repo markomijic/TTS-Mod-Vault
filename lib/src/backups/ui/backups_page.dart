@@ -11,6 +11,7 @@ import 'package:tts_mod_vault/src/backups/ui/backup_sort_button.dart'
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_actions_progress_bar.dart'
     show BulkActionsProgressBar;
 import 'package:tts_mod_vault/src/library/ui/search.dart' show Search;
+import 'package:tts_mod_vault/src/logging/ui/log_panel.dart' show WithLogPanel;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
@@ -21,7 +22,7 @@ class BackupsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
+    return WithLogPanel(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -44,7 +45,7 @@ class BackupsPage extends ConsumerWidget {
         ),
         BulkActionsProgressBar(),
       ],
-    );
+    ));
   }
 }
 

@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/assets/asset_name.dart';
 import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart';
 
@@ -76,10 +78,12 @@ ScanResult planAssetDeletion(
 
 /// Recheck the approved paths against the current directory. Never substitute
 /// a different extension or a newly discovered alias after confirmation.
+/// Paths that can't be read or deleted go into [failures], with the reason.
 Future<List<String>> deletePlannedAssets(
   List<Asset> assets,
   Map<AssetTypeEnum, String> directories, {
   Set<String>? archivedPaths,
+  Map<String, String>? failures,
 }) async {
   final deleted = <String>[];
   for (final type in AssetTypeEnum.values) {
@@ -100,23 +104,30 @@ Future<List<String>> deletePlannedAssets(
         if (!candidates.containsKey(key)) continue;
         matches[key] = matches.containsKey(key) ? null : p.normalize(file.path);
       }
-    } on FileSystemException {
+    } on FileSystemException catch (error) {
+      failures?[root] = failureReason(error);
       // A partial directory listing cannot establish uniqueness.
       continue;
     }
     for (final entry in matches.entries) {
       final path = entry.value;
       final asset = candidates[entry.key]!;
-      if (path == null || !p.equals(asset.filePath!, path)) continue;
+      if (path == null || !p.equals(asset.filePath!, path)) {
+        failures?[asset.filePath!] =
+            'files changed since the check, or several match it now';
+        continue;
+      }
       if (archivedPaths != null && !archivedPaths.contains(path)) continue;
       try {
         if (await FileSystemEntity.type(path, followLinks: false) !=
             FileSystemEntityType.file) {
+          failures?[path] = 'it is no longer a file';
           continue;
         }
         await File(path).delete();
         deleted.add(getFileNameFromURL(asset.url));
-      } on FileSystemException {
+      } on FileSystemException catch (error) {
+        failures?[path] = failureReason(error);
         // Preserve best-effort deletion and report only confirmed changes.
         continue;
       }

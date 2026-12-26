@@ -133,8 +133,6 @@ class SelectedModActionsMenu extends HookConsumerWidget {
                 break;
               case DeleteAssetsStatusEnum.awaitingConfirmation:
                 if (context.mounted) {
-                  final multipleAssets =
-                      deleteAssetsState.filesToDelete.length > 1;
                   final sharedInfo = deleteAssetsState.sharedAssetInfo;
 
                   // Build message about shared assets
@@ -164,7 +162,6 @@ class SelectedModActionsMenu extends HookConsumerWidget {
                   _showDeleteConfirmDialog(
                     context,
                     deleteAssetsState,
-                    multipleAssets,
                     sharedMessage,
                     sharedInfo,
                     deleteAssetsNotifier,
@@ -242,7 +239,6 @@ class SelectedModActionsMenu extends HookConsumerWidget {
 void _showDeleteConfirmDialog(
   BuildContext context,
   deleteAssetsState,
-  bool multipleAssets,
   String sharedMessage,
   SharedAssetInfo? sharedInfo,
   DeleteAssetsNotifier deleteAssetsNotifier,
@@ -260,14 +256,11 @@ void _showDeleteConfirmDialog(
         builder: (context, setState) {
           final safeCount = deleteAssetsState.filesToDelete.length;
           final sharedCount = deleteAssetsState.sharedFilesToDelete.length;
-          final totalCount =
-              includeShared ? safeCount + sharedCount : safeCount;
-          final isMultiple = totalCount != 1;
 
           String message;
           if (safeCount > 0) {
             message =
-                '${isMultiple ? appText.deleteUnsharedAssets(safeCount) : appText.deleteUnsharedAsset(safeCount)}$sharedMessage';
+                '${appText.deleteUnsharedAssets(safeCount)}$sharedMessage';
           } else {
             message =
                 appText.onlySharedAssets;
@@ -387,7 +380,6 @@ void _showDeleteConfirmDialog(
           _showDeleteConfirmDialog(
             context,
             deleteAssetsState,
-            multipleAssets,
             sharedMessage,
             sharedInfo,
             deleteAssetsNotifier,

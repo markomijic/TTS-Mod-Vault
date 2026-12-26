@@ -1,4 +1,4 @@
-import 'dart:io' show FileSystemException, exit;
+import 'dart:io' show exit;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
@@ -64,11 +64,10 @@ class DataFolderError extends StatelessWidget {
 String _describe(Object error) => switch (error) {
   CopyFailed(:final cause) => _describe(cause),
   DataInUse() => appText.anotherCopyOpen,
-  CopyProblem(:final kind, :final path) =>
-    '${FileSystemException(switch (kind) {
+  CopyProblem(:final kind, :final path) => '${switch (kind) {
       CopyProblemKind.changed => appText.filesChangedDuringTheCopy,
       CopyProblemKind.onlyInICloud => appText.notDownloadedFromIcloud,
       CopyProblemKind.different => appText.theCopyIsDifferent,
-    }, path)}',
+    }}\n($path)',
   _ => '$error',
 };

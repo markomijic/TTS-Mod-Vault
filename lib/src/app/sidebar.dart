@@ -88,6 +88,7 @@ class Sidebar extends HookConsumerWidget {
                   onPressed: () => showConfirmDialogWithCheckbox(
                     context,
                     title: appText.refreshAllData,
+                    confirmLabel: appText.refresh,
                     onConfirm: (checkboxValue) async => await ref
                         .read(modsProvider.notifier)
                         .loadModsData(clearCache: checkboxValue),
@@ -116,9 +117,8 @@ class Sidebar extends HookConsumerWidget {
                           () async {
                             await cleanupNotifier.executeDelete();
                           },
-                          () {
-                            cleanupNotifier.cancel();
-                          },
+                          onCancel: cleanupNotifier.cancel,
+                          confirmLabel: appText.delete,
                         );
                       },
                     );

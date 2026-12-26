@@ -79,7 +79,7 @@ void main() {
     ));
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('Back up'));
     await tester.pumpAndSettle();
     return confirmed;
   }
@@ -93,13 +93,13 @@ void main() {
       (tester) async {
     target.createSync();
     final confirmed = await confirm(tester, mod());
-    expect(find.text('Backup already exists'), findsOneWidget);
+    expect(find.text('There is already a backup'), findsOneWidget);
     await tester.tap(find.text('Keep it'));
     await tester.pumpAndSettle();
     expect(confirmed, isEmpty);
     expect(find.byType(SingleModBackupDialog), findsOneWidget);
 
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('Back up'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Replace'));
     await tester.pumpAndSettle();
@@ -121,6 +121,6 @@ void main() {
     final confirmed =
         await confirm(tester, mod(backup: p.join(root.path, 'Game.ttsmod')));
     expect(confirmed, isEmpty);
-    expect(find.text('Backup already exists'), findsOneWidget);
+    expect(find.text('There is already a backup'), findsOneWidget);
   });
 }

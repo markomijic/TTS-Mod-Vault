@@ -60,8 +60,8 @@ void main() {
         expect(find.byType(BulkUrlCheckResultsDialog), findsOneWidget);
         expect(
             find.text(mode == 'cancelled'
-                ? 'URL Check Cancelled'
-                : 'URL Check Complete'),
+                ? 'URL check cancelled'
+                : 'URL check finished'),
             findsOneWidget);
       }
     });

@@ -68,7 +68,7 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining('Not downloaded from iCloud'), findsOneWidget);
+    expect(find.textContaining('only in iCloud'), findsOneWidget);
     expect(find.textContaining('appdata.hive'), findsOneWidget);
 
     // Now it's about the new folder, and Retry copies again.

@@ -24,11 +24,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get helpFeedback => 'Help & Feedback';
+  String get helpFeedback => 'Help & feedback';
 
   @override
   String failedToOpen(Object url) {
-    return 'Failed to open: $url';
+    return 'Could not open $url';
   }
 
   @override
@@ -38,7 +38,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noNewUpdatesFound => 'No new updates found';
 
   @override
-  String get endorseOnNexusmods => 'Endorse on NexusMods';
+  String get endorseOnNexusmods => 'Endorse on Nexus Mods';
 
   @override
   String get supportOnKoFi => 'Support on Ko-fi';
@@ -54,7 +54,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearCacheHint =>
-      'This option also discards saved information about your backups and the results of URL checks\n\nBackups are read again, which takes longer if you have many\n\nYour asset files won\'t be affected';
+      'Also forgets what the Vault knows about your backups, and the results of URL checks.\n\nAll backups are read again, which takes longer if you have many.\n\nYour asset files stay as they are.';
 
   @override
   String get clearVaultCache => 'Clear Vault cache';
@@ -69,8 +69,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modsAndSaves => 'mods and saves';
 
   @override
-  String cleanupConfirm(Object count, Object types) {
-    return '$count asset files found that are not used by any of your $types.\n\nAre you sure you want to delete them?';
+  String cleanupConfirm(int count, Object types) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count asset files aren\'t',
+      one: '1 asset file isn\'t',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'them',
+      one: 'it',
+    );
+    return '$_temp0 used by any of your $types.\n\nDo you want to delete $_temp1?';
   }
 
   @override
@@ -80,7 +92,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importJson => 'Import JSON';
 
   @override
-  String get downloadWorkshopMods => 'Download Workshop Mods';
+  String get downloadWorkshopMods => 'Download Workshop mods';
 
   @override
   String get settings => 'Settings';
@@ -94,7 +106,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startWithNewSettingsHint =>
-      'You can also start with new settings. The earlier ones stay in the Documents folder, but the Vault will not copy them later.';
+      'You can also start with new settings. The earlier ones stay in the Documents folder, but the Vault won\'t copy them later.';
 
   @override
   String get retry => 'Retry';
@@ -107,49 +119,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get foldersNotFound =>
-      'Mods and/or Saves folders have not been found, please locate them manually.\nTabletop Simulator data folder usually contains folders: DLC, Mods, Saves, Screenshots.\nOnly Mods and Saves folders are required.';
+      'The Mods or Saves folder wasn\'t found. Choose them yourself.\nThe data folder of Tabletop Simulator usually has the folders DLC, Mods, Saves and Screenshots.\nOnly Mods and Saves are needed.';
 
   @override
-  String get separateFolders => 'I have separate Mods and Saves folders';
+  String get separateFolders =>
+      'My Mods and Saves folders are in different places';
 
   @override
   String modsFolderPath(Object path) {
-    return 'Mods folder path: $path';
+    return 'Mods folder: $path';
   }
 
   @override
   String savesFolderPath(Object path) {
-    return 'Saves folder path: $path';
+    return 'Saves folder: $path';
   }
 
   @override
-  String get selectTtsDataFolder => 'Select TTS data folder';
+  String get selectTtsDataFolder => 'Choose TTS data folder';
 
   @override
-  String get failedToOpenFilePicker => 'Failed to open file picker';
+  String get failedToOpenFilePicker => 'Could not open the file picker';
 
   @override
-  String get invalidModsFolder => 'Invalid Mods folder';
+  String get invalidModsFolder => 'No Mods folder was found there';
 
   @override
   String get invalidTabletopSimulatorDataFolder =>
-      'Invalid Tabletop Simulator data folder';
+      'No Mods and Saves folders were found there';
 
   @override
-  String get selectModsFolder => 'Select Mods folder';
+  String get selectModsFolder => 'Choose Mods folder';
 
   @override
-  String get selectSavesFolder => 'Select Saves folder';
+  String get selectSavesFolder => 'Choose Saves folder';
 
   @override
-  String get invalidSavesFolder => 'Invalid Saves folder';
+  String get invalidSavesFolder => 'No Saves folder was found there';
 
   @override
   String get load => 'Load';
 
   @override
-  String cleanupConfirmShort(Object count, Object types) {
-    return '$count files found that are not used by any of your $types.\nAre you sure you want to delete them?';
+  String cleanupConfirmShort(int count, Object types) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files aren\'t',
+      one: '1 file isn\'t',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'them',
+      one: 'it',
+    );
+    return '$_temp0 used by any of your $types.\nDo you want to delete $_temp1?';
   }
 
   @override
@@ -157,14 +182,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearCacheConfirm =>
-      'This will clear the Vault\'s cache and reload mod information from your files.\n\nYour downloaded asset files will not be affected.\n\nContinue?';
+      'This clears the Vault\'s cache and reads your library again.\n\nYour asset files stay as they are.';
 
   @override
   String get tools => 'Tools';
 
   @override
   String updateAvailable(Object currentVersion, Object latestVersion) {
-    return 'Your version: $currentVersion\nLatest version: $latestVersion\n\nA new application version is available.\nWould you like to open the download page?';
+    return 'A new version is available.\n\nYour version: $currentVersion\nLatest version: $latestVersion\n\nDo you want to open the download page?';
   }
 
   @override
@@ -186,7 +211,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String folderListingStopped(Object folder) {
-    return 'Listing $folder stopped';
+    return 'reading $folder stopped';
   }
 
   @override
@@ -221,15 +246,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cleanupNeedsFullScan =>
-      'Library scan incomplete. Resolve load issues and refresh before cleanup.';
+      'Not all of the library could be read. Fix the load issues and refresh before a cleanup.';
 
   @override
-  String get noModsAvailableCancellingCleanup =>
-      'no mods available, cancelling cleanup';
+  String get noModsAvailableCancellingCleanup => 'the library is empty';
 
   @override
   String get cleanupNeedsReferences =>
-      'Asset references incomplete. Refresh before cleanup.';
+      'Not all assets of the library are known. Refresh before a cleanup.';
 
   @override
   String cleanupSkippedAFolder(Object reason) {
@@ -279,7 +303,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanningForDeletion =>
-      'Scanning for assets that can be safely deleted...';
+      'Looking for assets that can be safely deleted...';
 
   @override
   String noAssetFilesToDelete(Object name) {
@@ -287,13 +311,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String allAssetsShared(Object count) {
-    return 'All $count asset(s) are shared with other mods';
+  String allAssetsShared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'All $count assets are',
+      one: 'The only asset is',
+    );
+    return '$_temp0 shared with other mods';
   }
 
   @override
-  String assetsCanBeDeleted(Object count) {
-    return 'Found $count asset(s) that can be safely deleted';
+  String assetsCanBeDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count assets',
+      one: '1 asset',
+    );
+    return 'Found $_temp0 that can be safely deleted';
   }
 
   @override
@@ -303,12 +339,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String errorScanningAssets(Object error) {
-    return 'Error scanning assets: $error';
+    return 'Could not check the assets: $error';
   }
 
   @override
   String assetsNotDeletedUnknownUse(Object name) {
-    return 'Asset files not deleted: $name, it is not known which other mods use them';
+    return 'Asset files not deleted: $name, it isn\'t known which other mods use them';
   }
 
   @override
@@ -321,7 +357,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deletionSkippedUnknownUse =>
-      'Deletion skipped. Duplicate library entries or missing references prevent checking which mods share these assets.';
+      'Nothing was deleted. The library has duplicate entries or some that can\'t be read, so it isn\'t known which mods share these assets.';
 
   @override
   String get deletingAssets => 'Deleting assets...';
@@ -332,13 +368,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String assetsDeleted(Object count) {
-    return 'Successfully deleted $count asset(s)';
+  String assetsDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count assets',
+      one: '1 asset',
+    );
+    return '$_temp0 deleted';
   }
 
   @override
   String errorDeletingAssets(Object error) {
-    return 'Error deleting assets: $error';
+    return 'Could not delete the assets: $error';
   }
 
   @override
@@ -348,7 +390,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetListMayBeOld(Object reason) {
-    return 'The list of asset files may be old, refresh the library: $reason';
+    return 'The list of asset files may be out of date. Refresh the library: $reason';
   }
 
   @override
@@ -358,7 +400,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filesWord => 'files';
 
   @override
-  String get itsPlaceIsNotKnown => 'its place is not known';
+  String get itsPlaceIsNotKnown => 'it isn\'t known where it is';
 
   @override
   String fileDeletedFor(Object name, Object file) {
@@ -369,16 +411,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itNoLongerExists => 'it no longer exists';
 
   @override
-  String get openFile => 'Open File';
+  String get openFile => 'Open file';
 
   @override
-  String get openInFileExplorer => 'Open in File Explorer';
+  String get openInFileExplorer => 'Open in file explorer';
 
   @override
-  String get openUrlInBrowser => 'Open URL in Browser';
+  String get openUrlInBrowser => 'Open URL in browser';
 
   @override
-  String get checkIfInvalid => 'Check if invalid';
+  String get checkIfInvalid => 'Check if valid';
 
   @override
   String get checkIfShared => 'Check if shared';
@@ -387,7 +429,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyUrl => 'Copy URL';
 
   @override
-  String get copyFilename => 'Copy Filename';
+  String get copyFilename => 'Copy file name';
 
   @override
   String get download => 'Download';
@@ -402,10 +444,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get urlIsValid => 'URL is valid';
 
   @override
-  String get urlIsNotValid => 'URL is not valid';
+  String get urlIsNotValid => 'URL is invalid';
 
   @override
-  String get assetNotShared => 'Asset is not shared with other mods';
+  String get assetNotShared => 'No other mod uses this asset';
 
   @override
   String get deleteSharedAssetFile => 'Delete shared asset file';
@@ -417,11 +459,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteFileConfirm(Object warning, Object file) {
-    return '${warning}Are you sure you want to delete this file?\n\n$file';
+    return '${warning}Do you want to delete this file?\n\n$file';
   }
 
   @override
-  String get viewDetails => 'View Details';
+  String get viewDetails => 'View details';
 
   @override
   String get delete => 'Delete';
@@ -452,44 +494,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectedModHelp =>
-      '• Left/right-click a URL to see options\n• Double-click a PDF thumbnail to open the file \n• Download button: Attempt to download all missing asset files\n• Backup button: Create and verify a backup of the entry and its available assets\n• Menu button: additional options';
+      '• Left-click or right-click a URL to see options\n• Double-click a PDF thumbnail to open the file\n• Download: gets all missing asset files\n• Back up: creates and checks a backup with all asset files you have\n• Menu: more actions';
 
   @override
   String get fileDeleted => 'File deleted';
 
   @override
-  String get failedToDeleteFile => 'Failed to delete file';
+  String get failedToDeleteFile => 'Could not delete the file';
 
   @override
-  String get failedToLoadImage => 'Failed to load image';
+  String get failedToLoadImage => 'Could not load the image';
 
   @override
   String get imagesViewerHelp =>
-      '• Double-click to open image file\n• Left/Right-click to see options';
+      '• Double-click an image to open the file\n• Left-click or right-click it to see options';
 
   @override
   String get notDownloadedYet => 'Not downloaded';
 
   @override
-  String get failedToLoadPdf => 'Failed to load PDF';
+  String get failedToLoadPdf => 'Could not load the PDF';
 
   @override
   String get sharingUnknown =>
-      'Not every mod could be read, so this file may also be used by another one. Refresh to check again.';
+      'Not every mod could be read, so another one may also use this file. Refresh to check again.';
 
   @override
   String assetSharedWith(Object entries) {
-    return 'This asset is shared with $entries.';
+    return 'This asset is also used by $entries.';
   }
 
   @override
-  String get sharedAsset => 'Shared Asset';
+  String get sharedAsset => 'Shared asset';
 
   @override
-  String get notAZipFile => 'Not a ZIP file';
+  String get notAZipFile => 'it is not a ZIP file';
 
   @override
-  String get zipListDamaged => 'The list of files is damaged';
+  String get zipListDamaged => 'the list of files is damaged';
 
   @override
   String backupStarted(Object name) {
@@ -498,7 +540,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupUnavailableAfterWriting =>
-      'Backup unavailable after writing';
+      'the backup is not there after writing it';
 
   @override
   String backupFinishedIncomplete(
@@ -506,7 +548,7 @@ class AppLocalizationsEn extends AppLocalizations {
     Object missing,
     Object ambiguous,
   ) {
-    return 'Backup finished without some assets: $name, $missing missing, $ambiguous ambiguous';
+    return 'Backup finished without some assets: $name, $missing missing, $ambiguous with several matches';
   }
 
   @override
@@ -529,7 +571,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outOfDate => 'Out of date';
 
   @override
-  String get assetCountMismatch => 'Asset count mismatch';
+  String get assetCountMismatch => 'Different number of assets';
 
   @override
   String get noBackup => 'No backup';
@@ -553,10 +595,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get oldest => 'Oldest';
 
   @override
-  String get hasMatchingMod => 'Has matching mod';
+  String get hasMatchingMod => 'Has a clear match';
 
   @override
-  String get noMatchingMod => 'No matching mod';
+  String get noMatchingMod => 'No clear match';
 
   @override
   String sizeMegabytes(Object size) {
@@ -577,67 +619,71 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get missingBackupSource => 'Missing backup source';
+  String get missingBackupSource => 'a file for the backup is missing';
 
   @override
-  String get sourceOutsideBackupRoot => 'Source outside backup root';
+  String get sourceOutsideBackupRoot =>
+      'a file for the backup is outside its folder';
 
   @override
   String fileChanged(Object path) {
-    return 'File changed: $path';
+    return 'file changed: $path';
   }
 
   @override
-  String get unexpectedBackupEntryCount => 'Unexpected backup entry count';
+  String get unexpectedBackupEntryCount =>
+      'the backup has a wrong number of files';
 
   @override
   String unexpectedBackupEntryFor(Object file) {
-    return 'Unexpected backup entry for $file';
+    return 'the backup has another file in place of $file';
   }
 
   @override
   String incorrectSizeFor(Object file) {
-    return 'Incorrect size for $file';
+    return '$file has a wrong size in the backup';
   }
 
   @override
   String shortReadFor(Object file) {
-    return 'Short read for $file';
+    return '$file is incomplete in the backup';
   }
 
   @override
   String checksumMismatchFor(Object file) {
-    return 'Checksum mismatch for $file';
+    return '$file is damaged in the backup';
   }
 
   @override
-  String get aFileAlreadyExists => 'A file already exists';
+  String get aFileAlreadyExists => 'there is already a file';
 
   @override
-  String get theExistingBackupChanged => 'The existing backup changed';
+  String get theExistingBackupChanged => 'the existing backup changed';
 
   @override
-  String get invalidArchiveEntry => 'Invalid archive entry';
+  String get invalidArchiveEntry =>
+      'the backup has a file that can\'t be restored';
 
   @override
-  String get unknownBackupFolder => 'Unknown backup folder';
+  String get unknownBackupFolder => 'the backup has an unknown folder';
 
   @override
-  String get missingRestoreFolder => 'Missing restore folder';
+  String get missingRestoreFolder => 'the folder to restore to is not set';
 
   @override
   String get restoreFolderMismatch =>
-      'Restore folder does not match the entry type';
+      'the folder doesn\'t fit what is in the backup';
 
   @override
-  String get expectedOneLibraryJson => 'Expected one library JSON';
+  String get expectedOneLibraryJson =>
+      'the backup must have the JSON file of one mod, save or saved object';
 
   @override
   String get invalidOrDuplicateRestoreDestination =>
-      'Invalid or duplicate restore destination';
+      'the backup has a file twice, or one outside its folder';
 
   @override
-  String get linkedRestoreFolder => 'Linked restore folder';
+  String get linkedRestoreFolder => 'the folder to restore to is a link';
 
   @override
   String jsonImportStarted(Object file) {
@@ -681,8 +727,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String importBackupsTitle(Object count) {
-    return 'Import $count backups?';
+  String importBackupsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count backups',
+      one: '1 backup',
+    );
+    return 'Import $_temp0?';
   }
 
   @override
@@ -697,7 +749,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String importAllConfirm(Object backups) {
-    return '$backups will be imported into Tabletop Simulator.\n\nAre you sure?';
+    return '$backups will be imported into Tabletop Simulator.\n\nDo you want to continue?';
   }
 
   @override
@@ -705,7 +757,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteBackupConfirm(Object file) {
-    return 'Are you sure you want to delete this backup?\n\n$file';
+    return 'Do you want to delete this backup?\n\n$file';
   }
 
   @override
@@ -728,7 +780,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteAllConfirm(Object warning, Object backups) {
-    return '$warning\n\nAre you sure you want to delete $backups?';
+    return '$warning\n\nDo you really want to delete $backups?';
   }
 
   @override
@@ -740,7 +792,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bulkActionsLimitedHint =>
-      'Bulk actions will apply only to the current selection because of search and/or filters';
+      'Bulk actions only apply to what the search and filters show';
 
   @override
   String get importAllBackups => 'Import all';
@@ -757,7 +809,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bulkActions => 'Bulk actions';
 
   @override
-  String get importBackup => 'Import Backup';
+  String get importBackup => 'Import backup';
 
   @override
   String filtersActive(Object count) {
@@ -779,16 +831,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get matchingMod => 'Matching mod';
+  String get matchingMod => 'Library';
 
   @override
   String matchingModActive(Object count) {
-    return 'Matching mod ($count)';
+    return 'Library ($count)';
   }
 
   @override
   String selectFolderForBackup(Object name) {
-    return 'Select a folder to backup $name';
+    return 'Choose a folder for the backup of $name';
   }
 
   @override
@@ -798,22 +850,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupVerificationFor(Object name) {
-    return 'Verifying backup for $name';
+    return 'Checking the backup of $name';
   }
 
   @override
-  String get command => 'command';
+  String get command => 'Command';
 
   @override
-  String get controlButton => 'control button';
+  String get controlButton => 'Control';
 
   @override
   String backupsHelp(Object key) {
-    return '• Left-click a backup to see what\'s inside and actions\n• Right-click a backup to see the actions here\n• Left-click while holding $key to select multiple backups\n• A green icon means that the mod, save or saved object is in your library\n• Bulk actions are affected by search and filters';
+    return '• Left-click a backup to see its files and actions\n• Right-click a backup to see its actions right there\n• Hold $key and left-click to select several backups\n• A green icon means that the mod, save or saved object is in your library\n• Bulk actions only apply to what the search and filters show';
   }
 
   @override
-  String get selectNewFolder => 'Select new folder';
+  String get selectNewFolder => 'Choose another folder';
 
   @override
   String get replace => 'Replace';
@@ -844,30 +896,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'The asset files are imported either way.';
 
   @override
-  String get selectFolder => 'Select folder';
+  String get selectFolder => 'Choose folder';
 
   @override
   String jsonFilepath(Object file) {
-    return 'JSON filepath: $file';
+    return 'JSON file: $file';
   }
 
   @override
-  String get selectJson => 'Select JSON';
+  String get selectJson => 'Choose JSON file';
 
   @override
   String imageFilepath(Object file) {
-    return 'Image filepath: $file';
+    return 'Image: $file';
   }
 
   @override
   String get clearSelection => 'Clear selection';
 
   @override
-  String get selectImageOptional => 'Select Image (Optional)';
+  String get selectImageOptional => 'Choose image (optional)';
 
   @override
   String savedAsPng(Object file) {
-    return 'Will be saved as: $file.png';
+    return 'Saved as: $file.png';
   }
 
   @override
@@ -879,62 +931,73 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get conflictTitle => 'Backup is older than your current file';
+  String get conflictTitle => 'The backup is older than your file';
 
   @override
   String conflictQuestion(Object file) {
-    return 'The backup for \"$file\" contains an older version of the file than the one you currently have.\n\nChoose which file to keep:';
+    return 'The backup of \"$file\" has an older version of the file than you have now.\n\nWhich one do you want to keep?';
   }
 
   @override
-  String get notAvailable => 'N/A';
+  String get notAvailable => 'Unknown';
 
   @override
-  String conflictCurrentFile(Object date, Object assets) {
-    return 'Your current file: $date\n$assets asset files';
+  String conflictCurrentFile(Object date, int assets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      assets,
+      locale: localeName,
+      other: '$assets asset files',
+      one: '1 asset file',
+    );
+    return 'Your file: $date\n$_temp0';
   }
 
   @override
-  String conflictBackupFile(Object date, Object assets) {
-    return 'Backup file: $date\n$assets asset files';
+  String conflictBackupFile(Object date, int assets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      assets,
+      locale: localeName,
+      other: '$assets asset files',
+      one: '1 asset file',
+    );
+    return 'File in the backup: $date\n$_temp0';
   }
 
   @override
   String get conflictAssetsNote =>
-      'Either way, the asset files from the backup will be imported — only the JSON file is affected by your choice.';
+      'This is only about the JSON file. The asset files are imported either way.';
 
   @override
-  String get useBackupJsonFile => 'Use backup JSON file';
+  String get useBackupJsonFile => 'Use the backup\'s file';
 
   @override
-  String get keepCurrentJsonFile => 'Keep current JSON file';
+  String get keepCurrentJsonFile => 'Keep my file';
 
   @override
   String get renameOldBackupsIntro =>
-      'Rename mod backups created by TTS Mod Vault versions 1.0.0 - 1.1.0 to match backup naming format in 1.2.0 to work with Backup State feature';
+      'Backups of mods made with TTS Mod Vault 1.0.0 to 1.1.0 need a new name, so that the app finds them';
 
   @override
   String get renameOldBackupsHelp =>
-      'TTS Mod Vault versions 1.0.0 - 1.1.0 used a mod backup name format that did not fully match the one used by TTS Mod Backup.\n\nIn version 1.2.0 the Backup State feature has been added and made to work with mod backups created by TTS Mod Backup.\nThis tool can rename mod backups made with TTS Mod Vault 1.0.0 - 1.1.0 to use the new mod backup name format and therefore work with the new Backup State feature.\n\nNote that this applies only to backups of mods and no other types (saves & saved objects)!\nIf you find any issue where the new format does not match what TTS Mod Backup would have created, please let me know (Help -> Help & Feedback).\nApologies for any inconvenience this may have caused, and thank you for your understanding.';
+      'TTS Mod Vault 1.0.0 to 1.1.0 named backups of mods a bit differently than TTS Mod Backup does.\n\nSince 1.2.0 the names are the same, and the app needs them to find the backup of a mod. This tool renames older backups.\n\nIt\'s only for backups of mods. Deselect backups of saves and saved objects, or the app won\'t find them anymore.\nIf a new name isn\'t what TTS Mod Backup would use, please let me know under Help → Help & feedback.';
 
   @override
-  String get currentName => 'Current Name';
+  String get currentName => 'Current name';
 
   @override
-  String get fixedName => 'Fixed Name';
+  String get fixedName => 'New name';
 
   @override
-  String get backupFolderMissing =>
-      'Set your backups folder in Settings first!';
+  String get backupFolderMissing => 'Choose a backup folder in Settings first.';
 
   @override
-  String get allFilesAreCorrectlyNamed => 'All files are correctly named!';
+  String get allFilesAreCorrectlyNamed => 'All files have the right name.';
 
   @override
-  String get selectAll => 'Select All';
+  String get selectAll => 'Select all';
 
   @override
-  String get deselectAll => 'Deselect All';
+  String get deselectAll => 'Deselect all';
 
   @override
   String selectedOf(Object count, Object total) {
@@ -943,25 +1006,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get renameOldBackupsAfter =>
-      'Data will be refreshed after renaming files.\nIf a file under new name already exists it will be skipped.';
+      'The library refreshes afterwards.\nA file is skipped if its new name is already taken.';
 
   @override
   String get selectFilesToRename => 'Select files to rename';
 
   @override
   String get backupStateHint =>
-      'Set a backup folder in Settings to show backup state after a restart or data refresh\nOr disable Backup State feature in Settings to hide this warning';
+      'Without a backup folder in Settings, the backup state is gone after a restart or refresh.\nTurn off the backup state in Settings to hide this warning.';
 
   @override
   String get confirm => 'Confirm';
 
   @override
+  String get updateButton => 'Update';
+
+  @override
+  String get checkButton => 'Check';
+
+  @override
+  String get clearButton => 'Clear';
+
+  @override
   String backupEntryTitle(Object name) {
-    return 'Backup $name';
+    return 'Back up $name';
   }
 
   @override
-  String get backupLocation => 'Backup location:';
+  String get backupLocation => 'Location:';
 
   @override
   String get replaceExisting => 'Replace existing';
@@ -973,26 +1045,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get afterBackup => 'After backup:';
 
   @override
-  String get setAsDefaultBackupFolder => 'Set as default backup folder';
+  String get setAsDefaultBackupFolder => 'Use as the default backup folder';
 
   @override
   String get defaultFolderHint =>
-      'After the backup finishes, this folder will be saved as your default backup folder and a full data reload will run.';
+      'After the backup, this folder becomes your default backup folder and the library refreshes.';
 
   @override
   String backupTo(Object folder) {
-    return 'Backup to: $folder';
+    return 'Back up to: $folder';
   }
 
   @override
-  String get noFolderSelected => '(select folder)';
+  String get noFolderSelected => '(no folder chosen)';
 
   @override
-  String get backupAlreadyExists => 'Backup already exists';
+  String get backupAlreadyExists => 'There is already a backup';
 
   @override
   String replaceUnknownBackup(Object path) {
-    return 'Replace this file? It can hold assets that are no longer on this computer.\n\n$path';
+    return 'Do you want to replace this file? It can have assets that are no longer on this computer.\n\n$path';
   }
 
   @override
@@ -1008,8 +1080,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notImported => 'Not imported';
 
   @override
-  String backupSummary(Object status, Object size, Object assets, Object date) {
-    return '$status\n$size\n$assets asset files\n$date';
+  String backupSummary(Object status, Object size, int assets, Object date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      assets,
+      locale: localeName,
+      other: '$assets asset files',
+      one: '1 asset file',
+    );
+    return '$status\n$size\n$_temp0\n$date';
   }
 
   @override
@@ -1029,7 +1107,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readingTheBackup => 'Reading the backup...';
 
   @override
-  String get backupEmpty => 'There are no files in this backup';
+  String get backupEmpty => 'This backup has no files';
 
   @override
   String get noFilesMatchTheSearch => 'No files match the search';
@@ -1038,7 +1116,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupOfOlderVersion => 'Older backup of an imported mod';
 
   @override
-  String get importedFitsSeveralEntries => 'Imported, fits several entries';
+  String get importedFitsSeveralEntries => 'Imported, but fits several entries';
 
   @override
   String folderName(Object folder) {
@@ -1073,7 +1151,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fileCountsMayBeOld(Object reason) {
-    return 'The file counts of other mods may be old, refresh the library: $reason';
+    return 'The file counts of other mods may be out of date. Refresh the library: $reason';
   }
 
   @override
@@ -1106,7 +1184,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String preparingBackupsForAll(Object types) {
-    return 'Preparing backups for all $types';
+    return 'Preparing the backups of all $types';
   }
 
   @override
@@ -1124,7 +1202,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deletingAssetsOfEntry(Object name, Object current, Object total) {
-    return 'Deleting assets for \"$name\" ($current/$total)';
+    return 'Deleting assets of \"$name\" ($current/$total)';
   }
 
   @override
@@ -1144,7 +1222,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String keptFoundBackup(Object name) {
-    return '$name: kept a backup that was found in its place. No backup was made and no local files were deleted.';
+    return '$name: there was already a backup in its place. It was kept, no new one was made and no local files were deleted.';
   }
 
   @override
@@ -1157,7 +1235,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String downloadAndBackupEntry(Object name, Object current, Object total) {
-    return 'Downloading & backing up \"$name\" ($current/$total)';
+    return 'Downloading and backing up \"$name\" ($current/$total)';
   }
 
   @override
@@ -1183,7 +1261,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String checkingUrlsOfEntry(Object name, Object current, Object total) {
-    return 'Checking URLs for \"$name\" ($current/$total)';
+    return 'Checking URLs of \"$name\" ($current/$total)';
   }
 
   @override
@@ -1206,7 +1284,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String updatingUrlsOfEntry(Object name, Object current, Object total) {
-    return 'Updating URLs for \"$name\" ($current/$total)';
+    return 'Updating URLs of \"$name\" ($current/$total)';
   }
 
   @override
@@ -1224,7 +1302,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bulkUrlUpdateStopped(Object name, Object reason, Object mods) {
-    return 'Bulk URL update stopped at $name: $reason, $mods changed before';
+    return 'Bulk URL update stopped at $name: $reason. $mods changed before that.';
   }
 
   @override
@@ -1262,8 +1340,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String importSeveralTitle(Object count) {
-    return 'Import of $count backups';
+  String importSeveralTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count backups',
+      one: '1 backup',
+    );
+    return 'Import of $_temp0';
   }
 
   @override
@@ -1313,42 +1397,43 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cancellingDeletionOfBackups => 'Cancelling deletion of backups';
+  String get cancellingDeletionOfBackups =>
+      'Cancelling the deletion of backups';
 
   @override
   String cancellingUrlCheckForAll(Object types) {
-    return 'Cancelling URL check for all $types';
+    return 'Cancelling the URL check of all $types';
   }
 
   @override
   String cancellingDownloadOfAll(Object types) {
-    return 'Cancelling download of all $types';
+    return 'Cancelling the download of all $types';
   }
 
   @override
-  String get cancellingImportingBackups => 'Cancelling importing backups';
+  String get cancellingImportingBackups => 'Cancelling the import of backups';
 
   @override
   String cancellingBackupOfAll(Object types) {
-    return 'Cancelling backup of all $types';
+    return 'Cancelling the backup of all $types';
   }
 
   @override
   String cancellingUrlUpdateForAll(Object types) {
-    return 'Cancelling URL update for all $types';
+    return 'Cancelling the URL update of all $types';
   }
 
   @override
   String cancellingDownloadBackupOfAll(Object types) {
-    return 'Cancelling download & backup of all $types';
+    return 'Cancelling the download and backup of all $types';
   }
 
   @override
-  String get cancellingUpdatingMods => 'Cancelling updating mods';
+  String get cancellingUpdatingMods => 'Cancelling the update of mods';
 
   @override
   String cancellingAssetDeletionForAll(Object types) {
-    return 'Cancelling asset deletion for all $types';
+    return 'Cancelling the asset deletion of all $types';
   }
 
   @override
@@ -1361,7 +1446,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get none => 'None';
 
   @override
-  String get deleteNonSharedAssets => 'Delete non-shared assets';
+  String get deleteNonSharedAssets => 'Delete assets that no other mod uses';
 
   @override
   String get deleteAllAssets => 'Delete all assets';
@@ -1375,99 +1460,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadAll => 'Download all';
 
   @override
-  String get backupAll => 'Backup all';
+  String get backupAll => 'Back up all';
 
   @override
-  String get downloadBackupAll => 'Download & backup all';
+  String get downloadBackupAll => 'Download & back up all';
 
   @override
   String get updateAllMods => 'Update all mods';
 
   @override
   String get workshopUpdateHint =>
-      'Check for updates and download newer versions from Steam Workshop';
+      'Looks for updates in the Steam Workshop and downloads newer versions.';
 
   @override
-  String get forceUpdate => 'Force update';
+  String get forceUpdate => 'Download even if up to date';
 
   @override
   String get forceUpdateHint =>
-      'Re-download all mods even if already up to date';
+      'Downloads all mods again, even if they are up to date';
 
   @override
   String get workshopUpdateWarning =>
-      'This feature has been tested with various mods, however it\'s recommended to let\nTabletop Simulator handle updates for subscribed mods to avoid unexpected issues.';
+      'This works with various mods, but it\'s safer to let Tabletop Simulator\nupdate the mods you\'re subscribed to.';
 
   @override
-  String get checkForAllInvalidUrls => 'Check for all invalid URLs';
+  String get checkForAllInvalidUrls => 'Check all URLs';
 
   @override
   String get checkAllUrlsConfirm =>
-      'This checks every asset URL across all listed mods with a network request per asset, which may take a while.\n\nContinue?';
+      'This sends a request for every asset URL of all listed mods, which can take a while.';
 
   @override
   String get updateAllUrls => 'Update all URLs';
 
   @override
   String verifyingBackupProgress(Object current, Object total) {
-    return 'Verifying backup ($current/$total)';
+    return 'Checking backup ($current/$total)';
   }
 
   @override
   String get cancelAll => 'Cancel all';
 
   @override
-  String get ifBackupAlreadyExists => 'If backup already exists:';
+  String get ifBackupAlreadyExists => 'If there is already a backup:';
 
   @override
   String get defaultFolderHintBulk =>
-      'After the backups finish, this folder will be saved as your default backup folder and a full data reload will run.';
+      'After the backups, this folder becomes your default backup folder and the library refreshes.';
 
   @override
   String saveNewBackupsTo(Object folder) {
-    return 'Save new backups to: $folder';
+    return 'New backups go to: $folder';
   }
 
   @override
-  String get sharedAssets => 'Shared assets:';
+  String get sharedAssets => 'What to delete:';
 
   @override
-  String get updateCancelled => 'Update Cancelled';
+  String get updateCancelled => 'Update cancelled';
 
   @override
-  String get updateComplete => 'Update Complete';
+  String get updateComplete => 'Update finished';
 
   @override
   String get updatedTitle => 'Updated';
 
   @override
-  String get upToDateTitle => 'Already Up to Date';
+  String get upToDateTitle => 'Already up to date';
 
   @override
   String get failedTitle => 'Failed';
 
   @override
-  String get upToDateSummary => 'Up to Date';
+  String get upToDateSummary => 'Up to date';
 
   @override
-  String get urlCheckCancelled => 'URL Check Cancelled';
+  String get urlCheckCancelled => 'URL check cancelled';
 
   @override
   String get urlCheckIncomplete =>
-      'URL Check Complete with Unreachable Domains';
+      'URL check finished, some domains can\'t be reached';
 
   @override
-  String get urlCheckComplete => 'URL Check Complete';
+  String get urlCheckComplete => 'URL check finished';
 
   @override
   String get noIssuesInCompletedChecks =>
-      'No issues found in completed checks.';
+      'No problems in the mods that were fully checked.';
 
   @override
   String get allUrlsAreValid => 'All URLs are valid';
 
   @override
-  String get copyAllInvalidUrls => 'Copy all invalid URLs';
+  String get copyAllInvalidUrls => 'Copy invalid URLs';
 
   @override
   String get modsWithInvalidUrls => 'Mods with invalid URLs';
@@ -1476,18 +1561,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidUrls => 'Invalid URLs';
 
   @override
-  String get unreachableDomains => 'Unreachable domains';
+  String get unreachableDomains => 'Domains that can\'t be reached';
 
   @override
   String get modsChecked => 'Mods checked';
 
   @override
-  String invalidAndUnreachable(
-    Object name,
-    Object invalid,
-    Object unreachable,
-  ) {
-    return '$name ($invalid invalid, $unreachable unreachable)';
+  String invalidAndUnreachable(Object name, int invalid, int unreachable) {
+    String _temp0 = intl.Intl.pluralLogic(
+      invalid,
+      locale: localeName,
+      other: '$invalid invalid URLs',
+      one: '1 invalid URL',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      unreachable,
+      locale: localeName,
+      other: '$unreachable domains',
+      one: '1 domain',
+    );
+    return '$name ($_temp0, $_temp1 not reached)';
   }
 
   @override
@@ -1552,12 +1645,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String checkedResourcesNone(Object total) {
-    return 'Checked 0/$total resources';
+    return 'Checked 0/$total URLs';
   }
 
   @override
   String checkedResources(Object current, Object total) {
-    return 'Checked $current/$total resources';
+    return 'Checked $current/$total URLs';
   }
 
   @override
@@ -1584,7 +1677,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailInvalid => 'Invalid';
 
   @override
-  String get detailUnreachable => 'Unreachable';
+  String get detailUnreachable => 'Not reached';
 
   @override
   String urlCheckOfEntryFinished(Object name) {
@@ -1623,8 +1716,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String updatedModsOf(Object count, Object total) {
-    return 'Updated $count of $total mods';
+  String updatedModsOf(Object count, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total mods',
+      one: '1 mod',
+    );
+    return 'Updated $count of $_temp0';
   }
 
   @override
@@ -1633,7 +1732,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get oneModUpToDate => 'Mod is already up to date';
+  String get oneModUpToDate => 'The mod is already up to date';
 
   @override
   String get allModsUpToDate => 'All mods are already up to date';
@@ -1654,7 +1753,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noModIdsProvided => 'No mod IDs provided';
+  String get noModIdsProvided => 'No mod IDs entered';
 
   @override
   String workshopDownloadStarted(Object mods) {
@@ -1696,33 +1795,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancellingDownloads => 'Cancelling downloads';
 
   @override
-  String get downloadResults => 'Download Results';
+  String get downloadResults => 'Download results';
 
   @override
   String get copy => 'Copy';
 
   @override
-  String get downloadCheckResults => 'Download check results';
+  String get downloadCheckResults => 'Results of the download check';
 
   @override
-  String get domainsUnreachable => 'Domains unreachable';
+  String get domainsUnreachable => 'Domains that can\'t be reached';
 
   @override
   String get domainsUnreachableHelp =>
-      'These domains could not be reached from the current network. Their resources were not marked invalid.';
+      'These domains can\'t be reached from your network now. Their URLs were not marked as invalid.';
 
   @override
-  String get invalidResources => 'Invalid resources';
+  String get invalidResources => 'Invalid URLs';
 
   @override
   String get invalidResourcesHelp =>
-      'The domains are reachable, but these resource URLs are invalid.';
+      'The domains can be reached, but these URLs don\'t work.';
 
   @override
-  String get domainReachabilityResults => 'Domain reachability results';
+  String get domainReachabilityResults => 'Domain check';
 
   @override
-  String get noDomainsFound => 'No domains were found in Mods or Saves.';
+  String get noDomainsFound => 'No domains found in your mods and saves.';
 
   @override
   String reachabilitySummary(
@@ -1730,32 +1829,32 @@ class AppLocalizationsEn extends AppLocalizations {
     Object unreachable,
     Object total,
   ) {
-    return '$reachable reachable, $unreachable unreachable ($total total)';
+    return '$reachable reached, $unreachable not reached ($total in total)';
   }
 
   @override
-  String get reachable => 'Reachable';
+  String get reachable => 'Reached';
 
   @override
-  String get unreachable => 'Unreachable';
+  String get unreachable => 'Not reached';
 
   @override
   String get downloadCancelled => 'Download cancelled';
 
   @override
   String get cleanupStillRuns =>
-      ' The selected cleanup will still run for archived files.';
+      ' Asset files that are in the backup will still be deleted afterwards, as you chose.';
 
   @override
   String backupAfterCancelQuestion(Object name, Object cleanup) {
-    return 'Back up the files available for \"$name\"? Missing files will be left out.$cleanup';
+    return 'Do you want to back up the files you have of \"$name\"? Missing files are left out.$cleanup';
   }
 
   @override
   String get stop => 'Stop';
 
   @override
-  String get backUpAvailableFiles => 'Back up available files';
+  String get backUpAvailableFiles => 'Back up what I have';
 
   @override
   String get cancellingUrlCheck => 'Cancelling URL check';
@@ -1767,27 +1866,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noInvalidUrlsReachable =>
-      'No invalid URLs found on reachable domains';
+      'No invalid URLs on the domains that can be reached';
 
   @override
   String get noInvalidUrlsCancelled =>
-      'No invalid URLs found before cancelling';
+      'No invalid URLs found before you cancelled';
 
   @override
   String domainsUnreachableOf(Object count) {
-    return 'Domains unreachable: $count';
+    return 'Domains that can\'t be reached: $count';
   }
 
   @override
-  String get reCheck => 'Re-check';
+  String get reCheck => 'Check again';
 
   @override
   String get updateUrlsHelp =>
-      'The Update URLs feature works by replacing the beginning of URLs, or even entire URLs, of \"Old prefix\" with \"New prefix\"\n\nYou can enter multiple old prefixes by separating them with the | pipe symbol\nIn Settings you can create Update URLs presets which will then be available here\n\nUsing single old prefix:\n• Old prefix: http://pastebin.com/raw.php?i=\n• New prefix: https://pastebin.com/raw/\n\nIf your mod contains: http://pastebin.com/raw.php?i=1234, http://pastebin.com/raw.php?i=example\nThey will be updated to: https://pastebin.com/raw/1234, https://pastebin.com/raw/example\n\nUsing multiple old prefixes:\n• Old prefixes: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\n• New prefix: https://pastebin.com/raw/\n\nIf your mod contains: http://pastebin.com/raw.php?i=abcd, http://pastebin.com/raw/5678, http://pastebin.com/example2\nThey will be updated to: https://pastebin.com/raw/abcd, https://pastebin.com/raw/5678, https://pastebin.com/raw/example2';
+      '\"Update URLs\" replaces the beginning of URLs, or whole URLs. The old prefix is what to look for, the new prefix is what to put there.\n\nYou can enter several old prefixes with a | (pipe) between them.\nPresets from the settings are available here too.\n\nWith one old prefix:\n• Old prefix: http://pastebin.com/raw.php?i=\n• New prefix: https://pastebin.com/raw/\n\nBefore: http://pastebin.com/raw.php?i=1234, http://pastebin.com/raw.php?i=example\nAfter: https://pastebin.com/raw/1234, https://pastebin.com/raw/example\n\nWith several old prefixes:\n• Old prefixes: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\n• New prefix: https://pastebin.com/raw/\n\nBefore: http://pastebin.com/raw.php?i=abcd, http://pastebin.com/raw/5678, http://pastebin.com/example2\nAfter: https://pastebin.com/raw/abcd, https://pastebin.com/raw/5678, https://pastebin.com/raw/example2';
 
   @override
   String get updateUrlsInstruction =>
-      'You can enter multiple old prefixes by separating them with the | pipe symbol\n\nFor example: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\nThere must be exactly one new prefix, for example: https://pastebin.com/raw/';
+      'You can enter several old prefixes with a | (pipe) between them.\n\nFor example: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\nThere must be one new prefix, for example: https://pastebin.com/raw/';
 
   @override
   String get missing => 'Missing';
@@ -1834,7 +1933,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String libraryPartiallyLoaded(Object counts, Object skipped) {
-    return 'Library partially loaded: $counts$skipped';
+    return 'Library partly loaded: $counts$skipped';
   }
 
   @override
@@ -1844,7 +1943,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailSkipped => 'Skipped';
 
   @override
-  String get refreshToRetryIndexing => 'Refresh to retry indexing';
+  String get refreshToRetryIndexing => 'Refresh to try again';
 
   @override
   String notSavedAsMod(Object name, Object reason) {
@@ -1855,11 +1954,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailFolder => 'Folder';
 
   @override
-  String get fileNameInvalid => 'the file name is not valid';
+  String get fileNameInvalid => 'the file name is invalid';
 
   @override
   String jsonExistsInFolder(Object file) {
-    return '$file.json already exists in the folder';
+    return '$file.json is already in the folder';
   }
 
   @override
@@ -1889,11 +1988,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get urlsChangedFileIncomplete =>
-      'URLs changed, but the file is not complete';
+      'URLs changed, but the file is incomplete';
 
   @override
   String get urlsNotUpdatedFileIncomplete =>
-      'URLs not updated, the file is not complete';
+      'URLs not updated, the file is incomplete';
 
   @override
   String urlReplaced(Object name) {
@@ -1918,7 +2017,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupNotRenamed(Object backup, Object name) {
-    return 'Backup not renamed: $backup. It is missing, in use, or the new name is taken, and may no longer match $name.';
+    return 'Backup not renamed: $backup. It\'s missing or in use, or the new name is taken. The app may no longer find it for $name.';
   }
 
   @override
@@ -1957,47 +2056,78 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get expectedACompleteJsonObject => 'Expected a complete JSON object';
+  String get expectedACompleteJsonObject =>
+      'the file is incomplete or not a JSON object';
 
   @override
   String bytesRead(Object count, Object total) {
-    return 'Only $count of $total bytes read';
+    return 'only $count of $total bytes read';
   }
 
   @override
   String couldNotRecoverWorkshopFile(Object error) {
-    return 'Could not recover Workshop file: $error';
+    return 'Could not restore the Workshop file: $error';
   }
 
   @override
   String incompleteScanOf(Object folder, Object error) {
-    return 'Incomplete scan of $folder: $error';
+    return 'Not everything in $folder could be read: $error';
   }
 
   @override
-  String get libraryFolderUnavailable => 'Library folder unavailable';
+  String get libraryFolderUnavailable => 'the library folder is not there';
 
   @override
-  String get listingItemsToLoad => 'Creating lists of items to load';
+  String get listingItemsToLoad => 'Looking for mods and saves';
 
   @override
-  String get emptyEntryDefinition => 'Empty entry definition';
+  String get emptyEntryDefinition => 'The file is empty';
 
   @override
-  String get couldNotReadEntryMetadata => 'Could not read entry metadata';
+  String get couldNotReadEntryMetadata => 'Could not read the file';
 
   @override
-  String loadingAllCounts(Object mods, Object saves, Object savedObjects) {
-    return 'Loading $mods mods, $saves saves and $savedObjects saved objects';
+  String loadingAllCounts(int mods, int saves, int savedObjects) {
+    String _temp0 = intl.Intl.pluralLogic(
+      mods,
+      locale: localeName,
+      other: '$mods mods',
+      one: '1 mod',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      saves,
+      locale: localeName,
+      other: '$saves saves',
+      one: '1 save',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      savedObjects,
+      locale: localeName,
+      other: '$savedObjects saved objects',
+      one: '1 saved object',
+    );
+    return 'Loading $_temp0, $_temp1 and $_temp2';
   }
 
   @override
-  String loadingModsAndSaves(Object mods, Object saves) {
-    return 'Loading $mods mods and $saves saves';
+  String loadingModsAndSaves(int mods, int saves) {
+    String _temp0 = intl.Intl.pluralLogic(
+      mods,
+      locale: localeName,
+      other: '$mods mods',
+      one: '1 mod',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      saves,
+      locale: localeName,
+      other: '$saves saves',
+      one: '1 save',
+    );
+    return 'Loading $_temp0 and $_temp1';
   }
 
   @override
-  String get loadingExistingAssetFiles => 'Loading existing asset files';
+  String get loadingExistingAssetFiles => 'Loading asset files';
 
   @override
   String get modSingular => 'mod';
@@ -2027,26 +2157,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedObjectPlural => 'saved objects';
 
   @override
-  String get backupButton => 'Backup';
+  String get backupButton => 'Back up';
 
   @override
-  String get viewImages => 'View Images';
+  String get viewImages => 'View images';
 
   @override
-  String get checkForInvalidUrls => 'Check for invalid URLs';
+  String get checkForInvalidUrls => 'Check URLs';
 
   @override
   String get copyMissingUrls => 'Copy missing URLs';
 
   @override
-  String get noMissingAssetsFound => 'No missing assets found';
+  String get noMissingAssetsFound => 'No missing assets';
 
   @override
   String get deleteAssetFiles => 'Delete asset files';
 
   @override
   String sharedAssetsKept(Object entries) {
-    return '\n\nAssets shared with other $entries will NOT be deleted.';
+    return '\n\nShared assets are only deleted if you check the box below. They are also used by $entries.';
   }
 
   @override
@@ -2054,19 +2184,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlySharedAssets =>
-      'All assets are shared with other mods. Check the box below to delete them anyway.';
+      'Other mods use all of these assets. Check the box below to delete them anyway.';
 
   @override
-  String get thisActionCannotBeUndone => 'This action cannot be undone.';
+  String get thisActionCannotBeUndone => 'This can\'t be undone.';
 
   @override
-  String get sharedAssetsDetails => 'Shared Assets Details';
+  String get sharedAssetsDetails => 'Shared assets';
 
   @override
-  String get copiedToClipboard => 'Copied to clipboard';
+  String get copiedToClipboard => 'Copied';
 
   @override
-  String get copyAll => 'Copy All';
+  String get copyAll => 'Copy all';
 
   @override
   String get all => 'All';
@@ -2099,14 +2229,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String audioUsesGlobal(Object state) {
-    return 'Using global setting ($state)';
+    return 'Uses the global setting ($state)';
   }
 
   @override
-  String get overrideShowAudioAssets => 'Override: Show audio assets';
+  String get overrideShowAudioAssets => 'Audio is always shown here';
 
   @override
-  String get overrideHideAudioAssets => 'Override: Hide audio assets';
+  String get overrideHideAudioAssets => 'Audio is always hidden here';
 
   @override
   String get useGlobalSetting => 'Use global setting';
@@ -2128,7 +2258,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pleaseEnterAValidName => 'Please enter a valid name';
+  String get pleaseEnterAValidName => 'Enter a valid name';
 
   @override
   String renameEntry(Object type) {
@@ -2137,14 +2267,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get renameHint =>
-      'Updates the \"SaveName\" inside the JSON file. The JSON file name is not changed.';
+      'Changes the \"SaveName\" in the JSON file. The name of the file stays.';
 
   @override
   String get name => 'Name';
 
   @override
   String renameBackupToo(Object type) {
-    return 'Rename the backup file to keep it matching this $type';
+    return 'Rename the backup too, so that it still belongs to this $type';
   }
 
   @override
@@ -2164,18 +2294,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String editsJsonFile(Object type) {
-    return 'This action will edit your $type JSON file';
+    return 'This changes the JSON file of your $type';
   }
 
   @override
   String get apply => 'Apply';
 
   @override
-  String get saveAsMod => 'Save as Mod';
+  String get saveAsMod => 'Save as mod';
 
   @override
   String get saveAsModHint =>
-      'Copies this save\'s file and image into the selected folder so it appears as a mod.\nThe original save is kept.';
+      'Copies the file and image of this save to the chosen folder, so that it appears as a mod.\nThe save stays.';
 
   @override
   String get fileName => 'File name';
@@ -2186,7 +2316,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pleaseEnterAValidFileName => 'Please enter a valid file name';
+  String get pleaseEnterAValidFileName => 'Enter a valid file name';
 
   @override
   String get hideExample => 'Hide example';
@@ -2195,7 +2325,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showExample => 'Show example';
 
   @override
-  String get copyPipeSymbolToClipboard => 'Copy | pipe symbol to clipboard';
+  String get copyPipeSymbolToClipboard => 'Copy the | (pipe)';
 
   @override
   String get oldPrefix => 'Old prefix';
@@ -2208,7 +2338,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String editsJsonFiles(Object type) {
-    return 'This action will edit your $type JSON files';
+    return 'This changes the JSON file of every chosen $type that has these URLs';
   }
 
   @override
@@ -2226,7 +2356,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noFoldersAvailable => 'No folders available';
+  String get noFoldersAvailable => 'No folders';
 
   @override
   String get backups => 'Backups';
@@ -2237,24 +2367,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String assetsDownloadedSomeInvalid(Object count) {
-    return 'All available assets downloaded\n$count invalid resource URL(s)';
+  String assetsDownloadedSomeInvalid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invalid URLs',
+      one: '1 invalid URL',
+    );
+    return 'All available assets downloaded\n$_temp0';
   }
 
   @override
   String get allAssetsDownloaded => 'All assets downloaded';
 
   @override
-  String get audioAlwaysHiddenCard => 'Override: hide audio assets';
+  String get audioAlwaysHiddenCard => 'Audio is always hidden here';
 
   @override
   String backupCounts(Object inBackup, Object existing) {
-    return '\n\nBackup asset files count: $inBackup\nExisting asset files count: $existing';
+    return '\n\nAsset files in the backup: $inBackup\nAsset files you have: $existing';
   }
 
   @override
   String backupDates(Object updated, Object backedUp, Object counts) {
-    return 'Update: $updated\nBackup: $backedUp$counts';
+    return 'Updated: $updated\nBacked up: $backedUp$counts';
   }
 
   @override
@@ -2264,45 +2400,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateFromSteamWorkshop => 'Update from Steam Workshop';
 
   @override
-  String get copyName => 'Copy Name';
+  String get copyName => 'Copy name';
 
   @override
-  String get goToBackup => 'Go to Backup';
+  String get goToBackup => 'Go to backup';
 
   @override
-  String get openBackupInFileExplorer => 'Open Backup in File Explorer';
+  String get openBackupInFileExplorer => 'Open backup in file explorer';
 
   @override
-  String get copyBackupFilename => 'Copy Backup Filename';
+  String get copyBackupFilename => 'Copy backup file name';
 
   @override
-  String get deleteBackup => 'Delete Backup';
+  String get deleteBackup => 'Delete backup';
 
   @override
   String get backupGone => 'The backup is no longer there';
 
   @override
   String get finishActionFirst =>
-      'Finish your current action before viewing images';
+      'You can view images when the current action is done';
 
   @override
   String get updateMod => 'Update mod';
 
   @override
   String get workshopUpdateHintOne =>
-      'Check for updates and download newer version from Steam Workshop';
+      'Looks for an update in the Steam Workshop and downloads it.';
 
   @override
-  String get forceUpdateHintOne => 'Re-download mod even if already up to date';
+  String get forceUpdateHintOne =>
+      'Downloads the mod again, even if it\'s up to date';
 
   @override
   String deleteEntryConfirm(Object name) {
-    return 'Are you sure you want to delete\n$name?';
+    return 'Do you want to delete\n$name?';
   }
 
   @override
   String libraryPartlyLoadedNotice(Object count) {
-    return 'Library partially loaded · $count skipped';
+    return 'Library partly loaded, $count skipped';
   }
 
   @override
@@ -2313,7 +2450,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String modsHelp(Object type, Object key, Object types) {
-    return '• Left-click a $type to see assets and actions\n• Right-click a $type to see additional actions\n• Left-click while holding $key to select multiple $types\n• Hovering over the backup icon on $types shows times and file count mismatches\n• Hovering over the Mods/Saves selector shows the number of Mods and Saves\n• Bulk actions are affected by search and filters';
+    return '• Left-click a $type to see its assets and actions\n• Right-click a $type to see more actions\n• Hold $key and left-click to select several $types\n• Hover over the backup icon to see dates, and file counts if the backup isn\'t up to date\n• Hover over Mods and Saves at the top to see how many there are of each\n• Bulk actions only apply to what the search and filters show';
   }
 
   @override
@@ -2325,7 +2462,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get downloadBackup => 'Download & Backup';
+  String get downloadBackup => 'Download & back up';
 
   @override
   String get updateMods => 'Update mods';
@@ -2335,7 +2472,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkSelectedUrlsConfirm =>
-      'This checks every asset URL across all selected mods with a network request per asset, which may take a while.\n\nContinue?';
+      'This sends a request for every asset URL of all selected mods, which can take a while.';
 
   @override
   String get accessDenied => 'access denied';
@@ -2442,7 +2579,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get jumpToLatest => 'Jump to latest';
 
   @override
-  String get invalidBackupsFolder => 'Invalid Backups folder';
+  String get invalidBackupsFolder => 'The backup folder is not there';
 
   @override
   String get edit => 'Edit';
@@ -2463,7 +2600,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureSettings => 'Features';
 
   @override
-  String get updateUrlsPresets => 'Update URLs Presets';
+  String get updateUrlsPresets => 'URL presets';
 
   @override
   String couldNotSaveSettings(Object error) {
@@ -2471,37 +2608,37 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fontSizeInvalid => 'Please enter a number between 1 and 99';
+  String get fontSizeInvalid => 'Enter a number between 1 and 99';
 
   @override
   String get resetToDefaults => 'Reset to defaults';
 
   @override
-  String get modsFolder => 'Mods Folder';
+  String get modsFolder => 'Mods folder';
 
   @override
   String get subfoldersIncluded =>
-      'All subfolders of the chosen folder are included\nData will be refreshed if saving changes to a folder';
+      'All its subfolders are included.\nThe library refreshes when you save another folder.';
 
   @override
-  String get select => 'Select';
+  String get select => 'Choose';
 
   @override
-  String get savesFolder => 'Saves Folder';
+  String get savesFolder => 'Saves folder';
 
   @override
-  String get allowCustomSavesFolderPath => 'Allow custom Saves folder path';
+  String get allowCustomSavesFolderPath => 'Allow any Saves folder';
 
   @override
   String get customSavesFolderHint =>
-      'When enabled, the Saves folder is not required to be named \"Saves\"';
+      'The Saves folder can then have a name other than \"Saves\"';
 
   @override
-  String get backupsFolder => 'Backups Folder';
+  String get backupsFolder => 'Backup folder';
 
   @override
   String get backupsFolderHint =>
-      'Backup Folder is required for Backup State feature to work after a restart or data refresh\nSubfolders are searched for backups, but linked folders are not\nData will be refreshed if saving changes to a folder';
+      'Without one, there is no list of backups, and the backup state is gone after a restart or refresh.\nSubfolders are searched too, but linked folders are not.\nThe library refreshes when you save another folder.';
 
   @override
   String get reset => 'Reset';
@@ -2511,45 +2648,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get excludedSubfoldersHint =>
-      'Subfolders inside Mods, Saves, and Saved Objects listed here will not be processed\nThe library refreshes when you save changes\nNames are case-sensitive';
+      'The app leaves out subfolders of Mods, Saves and Saved Objects with these names.\nThe library refreshes when you save changes.\nUpper and lower case matter.';
 
   @override
   String get addSubfolderName => 'Add subfolder name';
 
   @override
-  String get checkForUpdatesOnStart => 'Check for updates on start';
+  String get checkForUpdatesOnStart => 'Check for updates when the app starts';
 
   @override
   String get showSavedObjects => 'Show Saved Objects';
 
   @override
   String get showSavedObjectsHint =>
-      'Show Saved Objects next to Mods and Saves. The library refreshes when you save changes.';
+      'Shows Saved Objects next to Mods and Saves. The library refreshes when you save changes.';
 
   @override
-  String get forceJsonName => 'Force JSON name in Backup filename';
+  String get forceJsonName =>
+      'Always put the JSON file name in the backup name';
 
   @override
   String get forceJsonNameHint =>
-      'By default, the JSON filename is included in the Mod backup filename only if the JSON filename is a number.\nThis setting has no effect on backups of Saves and Saved Objects because they already always include the JSON filename.\n\nMod backup filenames example:\nJSON file name: 1234.json + Mod name: ExampleGame => Backup name: ExampleGame (1234).ttsmod\nJSON file name: test.json + Mod name: ExampleGame => Backup name: ExampleGame.ttsmod\n\nBy enabling this setting, the JSON filename will be included even if it\'s not a number.\nJSON file name: test.json + Mod name: ExampleGame => Backup name: ExampleGame (test).ttsmod\n\nAdditionally, when this setting is enabled and the tool tries to find a matching backup file, it will first try to find it\nby name containing the JSON filename (ExampleGame (test).ttsmod). If that fails, it will try to find it without\nthe JSON filename (ExampleGame.ttsmod).';
+      'Normally, the backup name of a mod only has the JSON file name if that\'s a number.\nBackups of saves always have it, and backups of saved objects never do.\n\nWithout this setting:\n1234.json of the mod ExampleGame: ExampleGame (1234).ttsmod\ntest.json of the mod ExampleGame: ExampleGame.ttsmod\n\nWith this setting:\ntest.json of the mod ExampleGame: ExampleGame (test).ttsmod\n\nThe app then looks for a backup with the JSON file name first (ExampleGame (test).ttsmod),\nand for one without it after that (ExampleGame.ttsmod).';
 
   @override
-  String get showBackupState => 'Show Backup State';
+  String get showBackupState => 'Show backup state';
 
   @override
   String get showBackupStateHint =>
-      'Backups Folder is required to show Backup State after a restart or data refresh';
+      'Needs a backup folder to show it after a restart or refresh';
 
   @override
-  String get excludeAudioAssets => 'Exclude audio assets';
+  String get excludeAudioAssets => 'Exclude audio';
 
   @override
   String get excludeAudioHint =>
-      'When enabled, audio assets will not be available for download and backup unless modified on per-mod basis\nData will be refreshed after changing this setting';
+      'Audio isn\'t downloaded or backed up, unless you turn it on for a mod.\nThe library refreshes when you save this change.';
 
   @override
-  String get presetsSavedHint =>
-      'Presets are saved when you press the \"Save\" button';
+  String get presetsSavedHint => 'Presets are saved when you press \"Save\"';
 
   @override
   String get addPreset => 'Add preset';
@@ -2565,75 +2702,75 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get modsAsList => 'Display mods as a list instead of grid';
+  String get modsAsList => 'Show mods as a list';
 
   @override
-  String get backupsAsList => 'Display backups as a list instead of grid';
+  String get backupsAsList => 'Show backups as a list';
 
   @override
-  String get modNamesOnCards => 'Display mod names on grid cards';
+  String get modNamesOnCards => 'Show mod names in the grid';
 
   @override
   String get pdfThumbnails => 'Show PDF thumbnails instead of URLs';
 
   @override
   String get pdfThumbnailsHint =>
-      'Sets the default view for the PDF section when a mod is opened\nYou can still toggle between URLs and thumbnails';
+      'How PDFs are shown when you open a mod.\nYou can still switch between URLs and thumbnails there.';
 
   @override
-  String get defaultModSort => 'Default mod sort';
+  String get defaultModSort => 'Default order of mods';
 
   @override
-  String get defaultBackupSort => 'Default backup sort';
+  String get defaultBackupSort => 'Default order of backups';
 
   @override
-  String get assetUrlFontSize => 'Asset URL font size';
+  String get assetUrlFontSize => 'Font size of asset URLs';
 
   @override
   String get fontSizeHelp =>
-      'Range: 1-99 (up to 1 decimal place)\nDefault value: 12.0';
+      'From 1 to 99, with up to one decimal place.\nDefault: 12.0';
 
   @override
-  String get numberOfConcurrentDownloads => 'Number of concurrent downloads';
+  String get numberOfConcurrentDownloads => 'Downloads at the same time';
 
   @override
   String get concurrentDownloadsHint =>
-      'Lower the value if you experience working URLs failing to download when downloading from multiple URLs at once\nDefault value: 5';
+      'Try a lower number if working URLs fail to download.\nDefault: 5';
 
   @override
   String get checkingDomains => 'Checking domains...';
 
   @override
-  String get checkAllDomains => 'Check all Mods and Saves domains';
+  String get checkAllDomains => 'Check all domains';
 
   @override
   String get checkAllDomainsHint =>
-      'Checks every unique domain referenced by Mods and Saves, including excluded domains. Any HTTP response means the domain is reachable.';
+      'Checks every domain that your mods and saves use, including excluded ones. A domain counts as reached when it answers at all.';
 
   @override
   String get excludedDomains => 'Excluded domains';
 
   @override
   String get excludedDomainsHint =>
-      'Domains listed here are excluded from asset downloads\nExample: imgur.com\nNames are case-sensitive';
+      'No asset files are downloaded from these domains.\nExample: imgur.com\nUpper and lower case matter.';
 
   @override
   String get addDomainName => 'Add domain name';
 
   @override
-  String get addPresetTitle => 'Add Preset';
+  String get addPresetTitle => 'Add preset';
 
   @override
-  String get editPreset => 'Edit Preset';
+  String get editPreset => 'Edit preset';
 
   @override
-  String get presetLabel => 'Preset Label';
+  String get presetLabel => 'Name of the preset';
 
   @override
-  String get oldUrlPrefix => 'Old URL Prefix';
+  String get oldUrlPrefix => 'Old URL prefix';
 
   @override
-  String get newUrlPrefix => 'New URL Prefix';
+  String get newUrlPrefix => 'New URL prefix';
 
   @override
   String sizeBytes(Object bytes) {
@@ -2653,11 +2790,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String textCopied(Object text) {
-    return '$text copied to clipboard';
+    return 'Copied $text';
   }
 
   @override
-  String get selectLocalFolder => 'Select a folder on the local file system.';
+  String get selectLocalFolder =>
+      'Choose a folder on this computer or a connected drive.';
 
   @override
   String libraryLoadFailed(Object error) {
@@ -2668,7 +2806,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filesChangedDuringTheCopy => 'Files changed during the copy';
 
   @override
-  String get notDownloadedFromIcloud => 'Not downloaded from iCloud';
+  String get notDownloadedFromIcloud =>
+      'A file is only in iCloud. Download it first.';
 
   @override
   String get theCopyIsDifferent => 'The copy is different';
@@ -2687,77 +2826,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String downloadedModSuccessfully(Object name) {
-    return 'Mod downloaded successfully: $name';
+    return 'Mod downloaded: $name';
   }
 
   @override
   String get unknownError => 'Unknown error';
 
   @override
-  String downloadedModsOf(Object count, Object total) {
-    return 'Downloaded $count of $total mods successfully';
+  String downloadedModsOf(Object count, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total mods',
+      one: '1 mod',
+    );
+    return 'Downloaded $count of $_temp0';
   }
 
   @override
-  String get downloadedList => '\nSuccessfully downloaded:';
+  String get downloadedList => '\nDownloaded:';
 
   @override
   String get failedList => '\nFailed:';
 
   @override
-  String get enterModIds => 'Enter mod ID(s) separated by comma';
+  String get enterModIds => 'Enter mod IDs, separated by commas';
 
   @override
-  String get incompleteWorkshopJson => 'Incomplete Workshop JSON';
+  String get incompleteWorkshopJson => 'the Workshop file is incomplete';
 
   @override
-  String get expectedARegularFile => 'Expected a regular file';
+  String get expectedARegularFile => 'this is not a file';
 
   @override
   String get workshopInstallUnresolved =>
-      'Resolve previous Workshop installation before updating';
+      'an earlier Workshop update was interrupted, resolve that first';
 
   @override
   String get workshopJsonNotReplaced =>
-      'Windows could not replace Workshop JSON';
+      'Windows could not replace the Workshop file';
 
   @override
-  String get invalidWorkshopId => 'Invalid Workshop ID';
+  String get invalidWorkshopId => 'invalid Workshop ID';
 
   @override
   String workshopHttpError(Object code) {
-    return 'Workshop returned HTTP $code';
+    return 'the Workshop answered with HTTP $code';
   }
 
   @override
-  String get notATabletopMod => 'Not an available Tabletop Simulator mod';
+  String get notATabletopMod =>
+      'this is not an available Tabletop Simulator mod';
 
   @override
   String get workshopUpdateTimeUnavailable =>
-      'Workshop update time unavailable';
+      'the Workshop has no update time for it';
 
   @override
-  String get workshopFileUnavailable => 'Workshop file unavailable';
+  String get workshopFileUnavailable => 'the Workshop has no file for it';
 
   @override
-  String get notOnWorkshop => 'Mod is not available on the Workshop';
+  String get notOnWorkshop => 'the mod is not on the Workshop';
 
   @override
   String savedRefreshReason(Object reason) {
-    return 'JSON saved. Refresh the library: $reason';
+    return 'the file was saved, refresh the library: $reason';
   }
 
   @override
   String get savedRefreshToFinish =>
-      'JSON saved. Refresh the library to finish indexing.';
+      'the file was saved, refresh the library to see it';
 
   @override
   String bsonDownloadFailed(Object url) {
-    return 'Failed to download BSON from $url';
+    return 'could not download $url';
   }
 
   @override
-  String get emptyWorkshopData => 'Empty Workshop data';
+  String get emptyWorkshopData => 'the Workshop file is empty';
 
   @override
   String modCount(int count) {
@@ -2874,8 +3020,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unreachable domains',
-      one: '1 unreachable domain',
+      other: '$count domains not reached',
+      one: '1 domain not reached',
     );
     return '$_temp0';
   }
@@ -2907,8 +3053,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Copied $count missing URLs to clipboard',
-      one: 'Copied 1 missing URL to clipboard',
+      other: 'Copied $count missing URLs',
+      one: 'Copied 1 missing URL',
     );
     return '$_temp0';
   }
@@ -2958,12 +3104,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String deleteUnsharedAsset(Object count) {
-    return 'Delete $count asset file that is only used by this mod?';
-  }
-
-  @override
-  String deleteUnsharedAssets(Object count) {
-    return 'Delete $count asset files that are only used by this mod?';
+  String deleteUnsharedAssets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count asset files',
+      one: '1 asset file',
+    );
+    return 'Do you want to delete $_temp0 that no other mod uses?';
   }
 }

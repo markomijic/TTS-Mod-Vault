@@ -191,7 +191,7 @@ void main() {
 
   for (final choice in [
     'Stop',
-    'Back up available files',
+    'Back up what I have',
     'dismiss',
     'closed view'
   ]) {
@@ -214,7 +214,7 @@ void main() {
                   : const SizedBox())));
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('cleanup'), findsOneWidget);
+      expect(find.textContaining('will still be deleted'), findsOneWidget);
       if (choice == 'closed view') {
         visible.value = false;
         await tester.pump();
@@ -223,10 +223,10 @@ void main() {
         await tester.tapAt(const Offset(5, 5));
       } else {
         await tester.tap(find.text(
-            choice == 'closed view' ? 'Back up available files' : choice));
+            choice == 'closed view' ? 'Back up what I have' : choice));
       }
       await tester.pumpAndSettle();
-      expect(confirmed, choice == 'Back up available files');
+      expect(confirmed, choice == 'Back up what I have');
     });
   }
 }

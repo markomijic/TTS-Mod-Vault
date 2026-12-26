@@ -130,6 +130,7 @@ Future<void> deleteBackup(BuildContext context, ExistingBackup backup) async {
   final confirmed = await askToConfirm(
     scope.context,
     appText.deleteBackupConfirm(backup.filename),
+    confirmLabel: appText.delete,
   );
   if (!confirmed || scope.isBusy) return;
   await scope.container

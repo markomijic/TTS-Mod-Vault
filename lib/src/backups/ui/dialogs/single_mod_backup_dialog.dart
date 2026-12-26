@@ -130,7 +130,7 @@ class SingleModBackupDialog extends HookConsumerWidget {
                 onPressed: effectiveFolder == null || effectiveFolder.isEmpty
                     ? null
                     : () => confirm(effectiveFolder),
-                child: Text(appText.confirm),
+                child: Text(appText.backupButton),
               ),
             ],
           ),

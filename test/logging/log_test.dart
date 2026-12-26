@@ -170,7 +170,7 @@ void main() {
     expect(lines(), [
       'info: Backup started: Catan',
       'warning: Backup finished without some assets: Catan, '
-          '3 missing, 0 ambiguous',
+          '3 missing, 0 with several matches',
     ]);
     await backup.createBackup(mods.single,
         backupDirectory: backups.path, replaceExisting: false);
@@ -274,7 +274,7 @@ void main() {
     expect(lines(), ['success: Renamed: Azul is now Azul 2']);
     await notifier.saveAsMod(mods.first, p.dirname(mods.first.jsonFilePath), 'Catan');
     expect(lines(),
-        ['error: Not saved as mod: Azul, Catan.json already exists in the folder']);
+        ['error: Not saved as mod: Azul, Catan.json is already in the folder']);
     await notifier.deleteMod(mods.last);
     expect(lines(), ['success: Deleted mod: Catan']);
   });
@@ -324,7 +324,7 @@ void main() {
     await notifier.updateUrlPrefixes(
         mods.single, ['https://elsewhere.org/'], 'https://x.org/', false);
     expect(lines().last,
-        'error: URLs not updated, the file is not complete: Catan');
+        'error: URLs not updated, the file is incomplete: Catan');
     await notifier.saveAsMod(
         mods.single, p.dirname(mods.single.jsonFilePath), 'Copy');
     expect(lines(), [
@@ -342,15 +342,15 @@ void main() {
     await download.downloadModUpdates(mods: [mods.first]);
     expect(lines(), [
       'info: Mod update started: 1',
-      'error: Mod not updated: 1, Workshop returned HTTP 503',
+      'error: Mod not updated: 1, the Workshop answered with HTTP 503',
     ]);
     await container
         .read(bulkActionsProvider.notifier)
         .updateModsAll(mods, false);
     expect(lines(), [
       'info: Bulk mod update started: 2 mods',
-      'error: Mod not updated: 1, Workshop returned HTTP 503',
-      'error: Mod not updated: 2, Workshop returned HTTP 503',
+      'error: Mod not updated: 1, the Workshop answered with HTTP 503',
+      'error: Mod not updated: 2, the Workshop answered with HTTP 503',
       'warning: Bulk mod update finished: 0 mods updated, '
           '0 already up to date, 2 failed',
     ]);
@@ -358,7 +358,7 @@ void main() {
         modIds: ['7'], targetDirectory: p.dirname(mods.first.jsonFilePath));
     expect(lines(), [
       'info: Workshop download started: 1 mod',
-      'error: Workshop mod 7: Workshop returned HTTP 503',
+      'error: Workshop mod 7: the Workshop answered with HTTP 503',
       'warning: Workshop download finished: 0 of 1 mod downloaded',
     ]);
   });
@@ -386,7 +386,7 @@ void main() {
     final entry = entries().last;
     expect(entry.level, LogLevel.warning);
     expect(entry.message,
-        'Library partially loaded: 1 mod, 0 saves, 1 skipped');
+        'Library partly loaded: 1 mod, 0 saves, 1 skipped');
     expect(entry.details['Skipped'], contains('Cut.json'));
   });
 

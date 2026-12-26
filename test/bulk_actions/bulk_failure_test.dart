@@ -179,7 +179,7 @@ void main() {
         [mods.first], PostBackupDeletionEnum.deleteAllAssets);
     expect(await images(), 2);
     expect(lines().sublist(1), [
-      'error: The list of asset files may be old, refresh the library: No drive',
+      'error: The list of asset files may be out of date. Refresh the library: No drive',
       'warning: Bulk asset deletion finished: 1 file of 1 mod deleted, '
           '1 problem',
     ]);
@@ -196,7 +196,7 @@ void main() {
     expect(lines(), [
       'info: Bulk asset deletion started: 3 mods',
       'error: Bulk asset deletion failed for Bad: Out of cards',
-      'error: The file counts of other mods may be old, refresh the library: '
+      'error: The file counts of other mods may be out of date. Refresh the library: '
           'No table',
       'warning: Bulk asset deletion finished: 2 files of 3 mods deleted, '
           '1 mod failed',

@@ -75,7 +75,7 @@ class BulkBackupDialog extends HookConsumerWidget {
                         );
                         Navigator.pop(context);
                       },
-                child: Text(appText.confirm),
+                child: Text(appText.backupButton),
               ),
             ],
           ),

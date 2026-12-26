@@ -289,6 +289,9 @@ instead of a `BuildContext`, because notifiers, enums and workers need it too.
 
 - Counted nouns use a plural message, such as `modCount`. Keep a sentence in one message with
   placeholders, so that a translation can change the order.
+- Only the first word and names have a capital, such as "Copy file name" and "Show Saved Objects".
+  The verb is "back up", and a button says what it does, such as "Delete" instead of "Confirm".
+  Reasons after a comma start small and have no period.
 - Stored and compared values are not text. The settings file has the `storedName` of a sort
   option, and `AssetTypeEnum.folderName` is a folder in Mods and in backups.
 - [data_folder.dart](../lib/src/storage/data_folder.dart) has to work without Flutter, so it only

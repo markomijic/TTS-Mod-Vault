@@ -118,13 +118,13 @@ abstract class AppLocalizations {
   /// No description provided for @helpFeedback.
   ///
   /// In en, this message translates to:
-  /// **'Help & Feedback'**
+  /// **'Help & feedback'**
   String get helpFeedback;
 
   /// No description provided for @failedToOpen.
   ///
   /// In en, this message translates to:
-  /// **'Failed to open: {url}'**
+  /// **'Could not open {url}'**
   String failedToOpen(Object url);
 
   /// No description provided for @checkForUpdates.
@@ -142,7 +142,7 @@ abstract class AppLocalizations {
   /// No description provided for @endorseOnNexusmods.
   ///
   /// In en, this message translates to:
-  /// **'Endorse on NexusMods'**
+  /// **'Endorse on Nexus Mods'**
   String get endorseOnNexusmods;
 
   /// No description provided for @supportOnKoFi.
@@ -172,7 +172,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearCacheHint.
   ///
   /// In en, this message translates to:
-  /// **'This option also discards saved information about your backups and the results of URL checks\n\nBackups are read again, which takes longer if you have many\n\nYour asset files won\'t be affected'**
+  /// **'Also forgets what the Vault knows about your backups, and the results of URL checks.\n\nAll backups are read again, which takes longer if you have many.\n\nYour asset files stay as they are.'**
   String get clearCacheHint;
 
   /// No description provided for @clearVaultCache.
@@ -202,8 +202,8 @@ abstract class AppLocalizations {
   /// No description provided for @cleanupConfirm.
   ///
   /// In en, this message translates to:
-  /// **'{count} asset files found that are not used by any of your {types}.\n\nAre you sure you want to delete them?'**
-  String cleanupConfirm(Object count, Object types);
+  /// **'{count, plural, =1{1 asset file isn\'t} other{{count} asset files aren\'t}} used by any of your {types}.\n\nDo you want to delete {count, plural, =1{it} other{them}}?'**
+  String cleanupConfirm(int count, Object types);
 
   /// No description provided for @importBackups.
   ///
@@ -220,7 +220,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadWorkshopMods.
   ///
   /// In en, this message translates to:
-  /// **'Download Workshop Mods'**
+  /// **'Download Workshop mods'**
   String get downloadWorkshopMods;
 
   /// No description provided for @settings.
@@ -244,7 +244,7 @@ abstract class AppLocalizations {
   /// No description provided for @startWithNewSettingsHint.
   ///
   /// In en, this message translates to:
-  /// **'You can also start with new settings. The earlier ones stay in the Documents folder, but the Vault will not copy them later.'**
+  /// **'You can also start with new settings. The earlier ones stay in the Documents folder, but the Vault won\'t copy them later.'**
   String get startWithNewSettingsHint;
 
   /// No description provided for @retry.
@@ -268,67 +268,67 @@ abstract class AppLocalizations {
   /// No description provided for @foldersNotFound.
   ///
   /// In en, this message translates to:
-  /// **'Mods and/or Saves folders have not been found, please locate them manually.\nTabletop Simulator data folder usually contains folders: DLC, Mods, Saves, Screenshots.\nOnly Mods and Saves folders are required.'**
+  /// **'The Mods or Saves folder wasn\'t found. Choose them yourself.\nThe data folder of Tabletop Simulator usually has the folders DLC, Mods, Saves and Screenshots.\nOnly Mods and Saves are needed.'**
   String get foldersNotFound;
 
   /// No description provided for @separateFolders.
   ///
   /// In en, this message translates to:
-  /// **'I have separate Mods and Saves folders'**
+  /// **'My Mods and Saves folders are in different places'**
   String get separateFolders;
 
   /// No description provided for @modsFolderPath.
   ///
   /// In en, this message translates to:
-  /// **'Mods folder path: {path}'**
+  /// **'Mods folder: {path}'**
   String modsFolderPath(Object path);
 
   /// No description provided for @savesFolderPath.
   ///
   /// In en, this message translates to:
-  /// **'Saves folder path: {path}'**
+  /// **'Saves folder: {path}'**
   String savesFolderPath(Object path);
 
   /// No description provided for @selectTtsDataFolder.
   ///
   /// In en, this message translates to:
-  /// **'Select TTS data folder'**
+  /// **'Choose TTS data folder'**
   String get selectTtsDataFolder;
 
   /// No description provided for @failedToOpenFilePicker.
   ///
   /// In en, this message translates to:
-  /// **'Failed to open file picker'**
+  /// **'Could not open the file picker'**
   String get failedToOpenFilePicker;
 
   /// No description provided for @invalidModsFolder.
   ///
   /// In en, this message translates to:
-  /// **'Invalid Mods folder'**
+  /// **'No Mods folder was found there'**
   String get invalidModsFolder;
 
   /// No description provided for @invalidTabletopSimulatorDataFolder.
   ///
   /// In en, this message translates to:
-  /// **'Invalid Tabletop Simulator data folder'**
+  /// **'No Mods and Saves folders were found there'**
   String get invalidTabletopSimulatorDataFolder;
 
   /// No description provided for @selectModsFolder.
   ///
   /// In en, this message translates to:
-  /// **'Select Mods folder'**
+  /// **'Choose Mods folder'**
   String get selectModsFolder;
 
   /// No description provided for @selectSavesFolder.
   ///
   /// In en, this message translates to:
-  /// **'Select Saves folder'**
+  /// **'Choose Saves folder'**
   String get selectSavesFolder;
 
   /// No description provided for @invalidSavesFolder.
   ///
   /// In en, this message translates to:
-  /// **'Invalid Saves folder'**
+  /// **'No Saves folder was found there'**
   String get invalidSavesFolder;
 
   /// No description provided for @load.
@@ -340,8 +340,8 @@ abstract class AppLocalizations {
   /// No description provided for @cleanupConfirmShort.
   ///
   /// In en, this message translates to:
-  /// **'{count} files found that are not used by any of your {types}.\nAre you sure you want to delete them?'**
-  String cleanupConfirmShort(Object count, Object types);
+  /// **'{count, plural, =1{1 file isn\'t} other{{count} files aren\'t}} used by any of your {types}.\nDo you want to delete {count, plural, =1{it} other{them}}?'**
+  String cleanupConfirmShort(int count, Object types);
 
   /// No description provided for @cleanUpUnusedFiles.
   ///
@@ -352,7 +352,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearCacheConfirm.
   ///
   /// In en, this message translates to:
-  /// **'This will clear the Vault\'s cache and reload mod information from your files.\n\nYour downloaded asset files will not be affected.\n\nContinue?'**
+  /// **'This clears the Vault\'s cache and reads your library again.\n\nYour asset files stay as they are.'**
   String get clearCacheConfirm;
 
   /// No description provided for @tools.
@@ -364,7 +364,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Your version: {currentVersion}\nLatest version: {latestVersion}\n\nA new application version is available.\nWould you like to open the download page?'**
+  /// **'A new version is available.\n\nYour version: {currentVersion}\nLatest version: {latestVersion}\n\nDo you want to open the download page?'**
   String updateAvailable(Object currentVersion, Object latestVersion);
 
   /// No description provided for @cancel.
@@ -400,7 +400,7 @@ abstract class AppLocalizations {
   /// No description provided for @folderListingStopped.
   ///
   /// In en, this message translates to:
-  /// **'Listing {folder} stopped'**
+  /// **'reading {folder} stopped'**
   String folderListingStopped(Object folder);
 
   /// No description provided for @assetbundles.
@@ -466,19 +466,19 @@ abstract class AppLocalizations {
   /// No description provided for @cleanupNeedsFullScan.
   ///
   /// In en, this message translates to:
-  /// **'Library scan incomplete. Resolve load issues and refresh before cleanup.'**
+  /// **'Not all of the library could be read. Fix the load issues and refresh before a cleanup.'**
   String get cleanupNeedsFullScan;
 
   /// No description provided for @noModsAvailableCancellingCleanup.
   ///
   /// In en, this message translates to:
-  /// **'no mods available, cancelling cleanup'**
+  /// **'the library is empty'**
   String get noModsAvailableCancellingCleanup;
 
   /// No description provided for @cleanupNeedsReferences.
   ///
   /// In en, this message translates to:
-  /// **'Asset references incomplete. Refresh before cleanup.'**
+  /// **'Not all assets of the library are known. Refresh before a cleanup.'**
   String get cleanupNeedsReferences;
 
   /// No description provided for @cleanupSkippedAFolder.
@@ -550,7 +550,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanningForDeletion.
   ///
   /// In en, this message translates to:
-  /// **'Scanning for assets that can be safely deleted...'**
+  /// **'Looking for assets that can be safely deleted...'**
   String get scanningForDeletion;
 
   /// No description provided for @noAssetFilesToDelete.
@@ -562,14 +562,14 @@ abstract class AppLocalizations {
   /// No description provided for @allAssetsShared.
   ///
   /// In en, this message translates to:
-  /// **'All {count} asset(s) are shared with other mods'**
-  String allAssetsShared(Object count);
+  /// **'{count, plural, =1{The only asset is} other{All {count} assets are}} shared with other mods'**
+  String allAssetsShared(int count);
 
   /// No description provided for @assetsCanBeDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Found {count} asset(s) that can be safely deleted'**
-  String assetsCanBeDeleted(Object count);
+  /// **'Found {count, plural, =1{1 asset} other{{count} assets}} that can be safely deleted'**
+  String assetsCanBeDeleted(int count);
 
   /// No description provided for @assetFilesNotDeleted.
   ///
@@ -580,13 +580,13 @@ abstract class AppLocalizations {
   /// No description provided for @errorScanningAssets.
   ///
   /// In en, this message translates to:
-  /// **'Error scanning assets: {error}'**
+  /// **'Could not check the assets: {error}'**
   String errorScanningAssets(Object error);
 
   /// No description provided for @assetsNotDeletedUnknownUse.
   ///
   /// In en, this message translates to:
-  /// **'Asset files not deleted: {name}, it is not known which other mods use them'**
+  /// **'Asset files not deleted: {name}, it isn\'t known which other mods use them'**
   String assetsNotDeletedUnknownUse(Object name);
 
   /// No description provided for @detailReason.
@@ -604,7 +604,7 @@ abstract class AppLocalizations {
   /// No description provided for @deletionSkippedUnknownUse.
   ///
   /// In en, this message translates to:
-  /// **'Deletion skipped. Duplicate library entries or missing references prevent checking which mods share these assets.'**
+  /// **'Nothing was deleted. The library has duplicate entries or some that can\'t be read, so it isn\'t known which mods share these assets.'**
   String get deletionSkippedUnknownUse;
 
   /// No description provided for @deletingAssets.
@@ -622,13 +622,13 @@ abstract class AppLocalizations {
   /// No description provided for @assetsDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Successfully deleted {count} asset(s)'**
-  String assetsDeleted(Object count);
+  /// **'{count, plural, =1{1 asset} other{{count} assets}} deleted'**
+  String assetsDeleted(int count);
 
   /// No description provided for @errorDeletingAssets.
   ///
   /// In en, this message translates to:
-  /// **'Error deleting assets: {error}'**
+  /// **'Could not delete the assets: {error}'**
   String errorDeletingAssets(Object error);
 
   /// No description provided for @fileNotDeleted.
@@ -640,7 +640,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetListMayBeOld.
   ///
   /// In en, this message translates to:
-  /// **'The list of asset files may be old, refresh the library: {reason}'**
+  /// **'The list of asset files may be out of date. Refresh the library: {reason}'**
   String assetListMayBeOld(Object reason);
 
   /// No description provided for @fileWord.
@@ -658,7 +658,7 @@ abstract class AppLocalizations {
   /// No description provided for @itsPlaceIsNotKnown.
   ///
   /// In en, this message translates to:
-  /// **'its place is not known'**
+  /// **'it isn\'t known where it is'**
   String get itsPlaceIsNotKnown;
 
   /// No description provided for @fileDeletedFor.
@@ -676,25 +676,25 @@ abstract class AppLocalizations {
   /// No description provided for @openFile.
   ///
   /// In en, this message translates to:
-  /// **'Open File'**
+  /// **'Open file'**
   String get openFile;
 
   /// No description provided for @openInFileExplorer.
   ///
   /// In en, this message translates to:
-  /// **'Open in File Explorer'**
+  /// **'Open in file explorer'**
   String get openInFileExplorer;
 
   /// No description provided for @openUrlInBrowser.
   ///
   /// In en, this message translates to:
-  /// **'Open URL in Browser'**
+  /// **'Open URL in browser'**
   String get openUrlInBrowser;
 
   /// No description provided for @checkIfInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Check if invalid'**
+  /// **'Check if valid'**
   String get checkIfInvalid;
 
   /// No description provided for @checkIfShared.
@@ -712,7 +712,7 @@ abstract class AppLocalizations {
   /// No description provided for @copyFilename.
   ///
   /// In en, this message translates to:
-  /// **'Copy Filename'**
+  /// **'Copy file name'**
   String get copyFilename;
 
   /// No description provided for @download.
@@ -742,13 +742,13 @@ abstract class AppLocalizations {
   /// No description provided for @urlIsNotValid.
   ///
   /// In en, this message translates to:
-  /// **'URL is not valid'**
+  /// **'URL is invalid'**
   String get urlIsNotValid;
 
   /// No description provided for @assetNotShared.
   ///
   /// In en, this message translates to:
-  /// **'Asset is not shared with other mods'**
+  /// **'No other mod uses this asset'**
   String get assetNotShared;
 
   /// No description provided for @deleteSharedAssetFile.
@@ -766,13 +766,13 @@ abstract class AppLocalizations {
   /// No description provided for @deleteFileConfirm.
   ///
   /// In en, this message translates to:
-  /// **'{warning}Are you sure you want to delete this file?\n\n{file}'**
+  /// **'{warning}Do you want to delete this file?\n\n{file}'**
   String deleteFileConfirm(Object warning, Object file);
 
   /// No description provided for @viewDetails.
   ///
   /// In en, this message translates to:
-  /// **'View Details'**
+  /// **'View details'**
   String get viewDetails;
 
   /// No description provided for @delete.
@@ -832,7 +832,7 @@ abstract class AppLocalizations {
   /// No description provided for @selectedModHelp.
   ///
   /// In en, this message translates to:
-  /// **'• Left/right-click a URL to see options\n• Double-click a PDF thumbnail to open the file \n• Download button: Attempt to download all missing asset files\n• Backup button: Create and verify a backup of the entry and its available assets\n• Menu button: additional options'**
+  /// **'• Left-click or right-click a URL to see options\n• Double-click a PDF thumbnail to open the file\n• Download: gets all missing asset files\n• Back up: creates and checks a backup with all asset files you have\n• Menu: more actions'**
   String get selectedModHelp;
 
   /// No description provided for @fileDeleted.
@@ -844,19 +844,19 @@ abstract class AppLocalizations {
   /// No description provided for @failedToDeleteFile.
   ///
   /// In en, this message translates to:
-  /// **'Failed to delete file'**
+  /// **'Could not delete the file'**
   String get failedToDeleteFile;
 
   /// No description provided for @failedToLoadImage.
   ///
   /// In en, this message translates to:
-  /// **'Failed to load image'**
+  /// **'Could not load the image'**
   String get failedToLoadImage;
 
   /// No description provided for @imagesViewerHelp.
   ///
   /// In en, this message translates to:
-  /// **'• Double-click to open image file\n• Left/Right-click to see options'**
+  /// **'• Double-click an image to open the file\n• Left-click or right-click it to see options'**
   String get imagesViewerHelp;
 
   /// No description provided for @notDownloadedYet.
@@ -868,37 +868,37 @@ abstract class AppLocalizations {
   /// No description provided for @failedToLoadPdf.
   ///
   /// In en, this message translates to:
-  /// **'Failed to load PDF'**
+  /// **'Could not load the PDF'**
   String get failedToLoadPdf;
 
   /// No description provided for @sharingUnknown.
   ///
   /// In en, this message translates to:
-  /// **'Not every mod could be read, so this file may also be used by another one. Refresh to check again.'**
+  /// **'Not every mod could be read, so another one may also use this file. Refresh to check again.'**
   String get sharingUnknown;
 
   /// No description provided for @assetSharedWith.
   ///
   /// In en, this message translates to:
-  /// **'This asset is shared with {entries}.'**
+  /// **'This asset is also used by {entries}.'**
   String assetSharedWith(Object entries);
 
   /// No description provided for @sharedAsset.
   ///
   /// In en, this message translates to:
-  /// **'Shared Asset'**
+  /// **'Shared asset'**
   String get sharedAsset;
 
   /// No description provided for @notAZipFile.
   ///
   /// In en, this message translates to:
-  /// **'Not a ZIP file'**
+  /// **'it is not a ZIP file'**
   String get notAZipFile;
 
   /// No description provided for @zipListDamaged.
   ///
   /// In en, this message translates to:
-  /// **'The list of files is damaged'**
+  /// **'the list of files is damaged'**
   String get zipListDamaged;
 
   /// No description provided for @backupStarted.
@@ -910,13 +910,13 @@ abstract class AppLocalizations {
   /// No description provided for @backupUnavailableAfterWriting.
   ///
   /// In en, this message translates to:
-  /// **'Backup unavailable after writing'**
+  /// **'the backup is not there after writing it'**
   String get backupUnavailableAfterWriting;
 
   /// No description provided for @backupFinishedIncomplete.
   ///
   /// In en, this message translates to:
-  /// **'Backup finished without some assets: {name}, {missing} missing, {ambiguous} ambiguous'**
+  /// **'Backup finished without some assets: {name}, {missing} missing, {ambiguous} with several matches'**
   String backupFinishedIncomplete(
     Object name,
     Object missing,
@@ -956,7 +956,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetCountMismatch.
   ///
   /// In en, this message translates to:
-  /// **'Asset count mismatch'**
+  /// **'Different number of assets'**
   String get assetCountMismatch;
 
   /// No description provided for @noBackup.
@@ -1004,13 +1004,13 @@ abstract class AppLocalizations {
   /// No description provided for @hasMatchingMod.
   ///
   /// In en, this message translates to:
-  /// **'Has matching mod'**
+  /// **'Has a clear match'**
   String get hasMatchingMod;
 
   /// No description provided for @noMatchingMod.
   ///
   /// In en, this message translates to:
-  /// **'No matching mod'**
+  /// **'No clear match'**
   String get noMatchingMod;
 
   /// No description provided for @sizeMegabytes.
@@ -1040,103 +1040,103 @@ abstract class AppLocalizations {
   /// No description provided for @missingBackupSource.
   ///
   /// In en, this message translates to:
-  /// **'Missing backup source'**
+  /// **'a file for the backup is missing'**
   String get missingBackupSource;
 
   /// No description provided for @sourceOutsideBackupRoot.
   ///
   /// In en, this message translates to:
-  /// **'Source outside backup root'**
+  /// **'a file for the backup is outside its folder'**
   String get sourceOutsideBackupRoot;
 
   /// No description provided for @fileChanged.
   ///
   /// In en, this message translates to:
-  /// **'File changed: {path}'**
+  /// **'file changed: {path}'**
   String fileChanged(Object path);
 
   /// No description provided for @unexpectedBackupEntryCount.
   ///
   /// In en, this message translates to:
-  /// **'Unexpected backup entry count'**
+  /// **'the backup has a wrong number of files'**
   String get unexpectedBackupEntryCount;
 
   /// No description provided for @unexpectedBackupEntryFor.
   ///
   /// In en, this message translates to:
-  /// **'Unexpected backup entry for {file}'**
+  /// **'the backup has another file in place of {file}'**
   String unexpectedBackupEntryFor(Object file);
 
   /// No description provided for @incorrectSizeFor.
   ///
   /// In en, this message translates to:
-  /// **'Incorrect size for {file}'**
+  /// **'{file} has a wrong size in the backup'**
   String incorrectSizeFor(Object file);
 
   /// No description provided for @shortReadFor.
   ///
   /// In en, this message translates to:
-  /// **'Short read for {file}'**
+  /// **'{file} is incomplete in the backup'**
   String shortReadFor(Object file);
 
   /// No description provided for @checksumMismatchFor.
   ///
   /// In en, this message translates to:
-  /// **'Checksum mismatch for {file}'**
+  /// **'{file} is damaged in the backup'**
   String checksumMismatchFor(Object file);
 
   /// No description provided for @aFileAlreadyExists.
   ///
   /// In en, this message translates to:
-  /// **'A file already exists'**
+  /// **'there is already a file'**
   String get aFileAlreadyExists;
 
   /// No description provided for @theExistingBackupChanged.
   ///
   /// In en, this message translates to:
-  /// **'The existing backup changed'**
+  /// **'the existing backup changed'**
   String get theExistingBackupChanged;
 
   /// No description provided for @invalidArchiveEntry.
   ///
   /// In en, this message translates to:
-  /// **'Invalid archive entry'**
+  /// **'the backup has a file that can\'t be restored'**
   String get invalidArchiveEntry;
 
   /// No description provided for @unknownBackupFolder.
   ///
   /// In en, this message translates to:
-  /// **'Unknown backup folder'**
+  /// **'the backup has an unknown folder'**
   String get unknownBackupFolder;
 
   /// No description provided for @missingRestoreFolder.
   ///
   /// In en, this message translates to:
-  /// **'Missing restore folder'**
+  /// **'the folder to restore to is not set'**
   String get missingRestoreFolder;
 
   /// No description provided for @restoreFolderMismatch.
   ///
   /// In en, this message translates to:
-  /// **'Restore folder does not match the entry type'**
+  /// **'the folder doesn\'t fit what is in the backup'**
   String get restoreFolderMismatch;
 
   /// No description provided for @expectedOneLibraryJson.
   ///
   /// In en, this message translates to:
-  /// **'Expected one library JSON'**
+  /// **'the backup must have the JSON file of one mod, save or saved object'**
   String get expectedOneLibraryJson;
 
   /// No description provided for @invalidOrDuplicateRestoreDestination.
   ///
   /// In en, this message translates to:
-  /// **'Invalid or duplicate restore destination'**
+  /// **'the backup has a file twice, or one outside its folder'**
   String get invalidOrDuplicateRestoreDestination;
 
   /// No description provided for @linkedRestoreFolder.
   ///
   /// In en, this message translates to:
-  /// **'Linked restore folder'**
+  /// **'the folder to restore to is a link'**
   String get linkedRestoreFolder;
 
   /// No description provided for @jsonImportStarted.
@@ -1196,8 +1196,8 @@ abstract class AppLocalizations {
   /// No description provided for @importBackupsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Import {count} backups?'**
-  String importBackupsTitle(Object count);
+  /// **'Import {count, plural, =1{1 backup} other{{count} backups}}?'**
+  String importBackupsTitle(int count);
 
   /// No description provided for @importTitle.
   ///
@@ -1214,7 +1214,7 @@ abstract class AppLocalizations {
   /// No description provided for @importAllConfirm.
   ///
   /// In en, this message translates to:
-  /// **'{backups} will be imported into Tabletop Simulator.\n\nAre you sure?'**
+  /// **'{backups} will be imported into Tabletop Simulator.\n\nDo you want to continue?'**
   String importAllConfirm(Object backups);
 
   /// No description provided for @importButton.
@@ -1226,7 +1226,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteBackupConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to delete this backup?\n\n{file}'**
+  /// **'Do you want to delete this backup?\n\n{file}'**
   String deleteBackupConfirm(Object file);
 
   /// No description provided for @deleteSelectedConfirm.
@@ -1256,7 +1256,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAllConfirm.
   ///
   /// In en, this message translates to:
-  /// **'{warning}\n\nAre you sure you want to delete {backups}?'**
+  /// **'{warning}\n\nDo you really want to delete {backups}?'**
   String deleteAllConfirm(Object warning, Object backups);
 
   /// No description provided for @deleteForGood.
@@ -1274,7 +1274,7 @@ abstract class AppLocalizations {
   /// No description provided for @bulkActionsLimitedHint.
   ///
   /// In en, this message translates to:
-  /// **'Bulk actions will apply only to the current selection because of search and/or filters'**
+  /// **'Bulk actions only apply to what the search and filters show'**
   String get bulkActionsLimitedHint;
 
   /// No description provided for @importAllBackups.
@@ -1304,7 +1304,7 @@ abstract class AppLocalizations {
   /// No description provided for @importBackup.
   ///
   /// In en, this message translates to:
-  /// **'Import Backup'**
+  /// **'Import backup'**
   String get importBackup;
 
   /// No description provided for @filtersActive.
@@ -1340,19 +1340,19 @@ abstract class AppLocalizations {
   /// No description provided for @matchingMod.
   ///
   /// In en, this message translates to:
-  /// **'Matching mod'**
+  /// **'Library'**
   String get matchingMod;
 
   /// No description provided for @matchingModActive.
   ///
   /// In en, this message translates to:
-  /// **'Matching mod ({count})'**
+  /// **'Library ({count})'**
   String matchingModActive(Object count);
 
   /// No description provided for @selectFolderForBackup.
   ///
   /// In en, this message translates to:
-  /// **'Select a folder to backup {name}'**
+  /// **'Choose a folder for the backup of {name}'**
   String selectFolderForBackup(Object name);
 
   /// No description provided for @backingUpName.
@@ -1364,31 +1364,31 @@ abstract class AppLocalizations {
   /// No description provided for @backupVerificationFor.
   ///
   /// In en, this message translates to:
-  /// **'Verifying backup for {name}'**
+  /// **'Checking the backup of {name}'**
   String backupVerificationFor(Object name);
 
   /// No description provided for @command.
   ///
   /// In en, this message translates to:
-  /// **'command'**
+  /// **'Command'**
   String get command;
 
   /// No description provided for @controlButton.
   ///
   /// In en, this message translates to:
-  /// **'control button'**
+  /// **'Control'**
   String get controlButton;
 
   /// No description provided for @backupsHelp.
   ///
   /// In en, this message translates to:
-  /// **'• Left-click a backup to see what\'s inside and actions\n• Right-click a backup to see the actions here\n• Left-click while holding {key} to select multiple backups\n• A green icon means that the mod, save or saved object is in your library\n• Bulk actions are affected by search and filters'**
+  /// **'• Left-click a backup to see its files and actions\n• Right-click a backup to see its actions right there\n• Hold {key} and left-click to select several backups\n• A green icon means that the mod, save or saved object is in your library\n• Bulk actions only apply to what the search and filters show'**
   String backupsHelp(Object key);
 
   /// No description provided for @selectNewFolder.
   ///
   /// In en, this message translates to:
-  /// **'Select new folder'**
+  /// **'Choose another folder'**
   String get selectNewFolder;
 
   /// No description provided for @replace.
@@ -1442,25 +1442,25 @@ abstract class AppLocalizations {
   /// No description provided for @selectFolder.
   ///
   /// In en, this message translates to:
-  /// **'Select folder'**
+  /// **'Choose folder'**
   String get selectFolder;
 
   /// No description provided for @jsonFilepath.
   ///
   /// In en, this message translates to:
-  /// **'JSON filepath: {file}'**
+  /// **'JSON file: {file}'**
   String jsonFilepath(Object file);
 
   /// No description provided for @selectJson.
   ///
   /// In en, this message translates to:
-  /// **'Select JSON'**
+  /// **'Choose JSON file'**
   String get selectJson;
 
   /// No description provided for @imageFilepath.
   ///
   /// In en, this message translates to:
-  /// **'Image filepath: {file}'**
+  /// **'Image: {file}'**
   String imageFilepath(Object file);
 
   /// No description provided for @clearSelection.
@@ -1472,13 +1472,13 @@ abstract class AppLocalizations {
   /// No description provided for @selectImageOptional.
   ///
   /// In en, this message translates to:
-  /// **'Select Image (Optional)'**
+  /// **'Choose image (optional)'**
   String get selectImageOptional;
 
   /// No description provided for @savedAsPng.
   ///
   /// In en, this message translates to:
-  /// **'Will be saved as: {file}.png'**
+  /// **'Saved as: {file}.png'**
   String savedAsPng(Object file);
 
   /// No description provided for @typeField.
@@ -1496,97 +1496,97 @@ abstract class AppLocalizations {
   /// No description provided for @conflictTitle.
   ///
   /// In en, this message translates to:
-  /// **'Backup is older than your current file'**
+  /// **'The backup is older than your file'**
   String get conflictTitle;
 
   /// No description provided for @conflictQuestion.
   ///
   /// In en, this message translates to:
-  /// **'The backup for \"{file}\" contains an older version of the file than the one you currently have.\n\nChoose which file to keep:'**
+  /// **'The backup of \"{file}\" has an older version of the file than you have now.\n\nWhich one do you want to keep?'**
   String conflictQuestion(Object file);
 
   /// No description provided for @notAvailable.
   ///
   /// In en, this message translates to:
-  /// **'N/A'**
+  /// **'Unknown'**
   String get notAvailable;
 
   /// No description provided for @conflictCurrentFile.
   ///
   /// In en, this message translates to:
-  /// **'Your current file: {date}\n{assets} asset files'**
-  String conflictCurrentFile(Object date, Object assets);
+  /// **'Your file: {date}\n{assets, plural, =1{1 asset file} other{{assets} asset files}}'**
+  String conflictCurrentFile(Object date, int assets);
 
   /// No description provided for @conflictBackupFile.
   ///
   /// In en, this message translates to:
-  /// **'Backup file: {date}\n{assets} asset files'**
-  String conflictBackupFile(Object date, Object assets);
+  /// **'File in the backup: {date}\n{assets, plural, =1{1 asset file} other{{assets} asset files}}'**
+  String conflictBackupFile(Object date, int assets);
 
   /// No description provided for @conflictAssetsNote.
   ///
   /// In en, this message translates to:
-  /// **'Either way, the asset files from the backup will be imported — only the JSON file is affected by your choice.'**
+  /// **'This is only about the JSON file. The asset files are imported either way.'**
   String get conflictAssetsNote;
 
   /// No description provided for @useBackupJsonFile.
   ///
   /// In en, this message translates to:
-  /// **'Use backup JSON file'**
+  /// **'Use the backup\'s file'**
   String get useBackupJsonFile;
 
   /// No description provided for @keepCurrentJsonFile.
   ///
   /// In en, this message translates to:
-  /// **'Keep current JSON file'**
+  /// **'Keep my file'**
   String get keepCurrentJsonFile;
 
   /// No description provided for @renameOldBackupsIntro.
   ///
   /// In en, this message translates to:
-  /// **'Rename mod backups created by TTS Mod Vault versions 1.0.0 - 1.1.0 to match backup naming format in 1.2.0 to work with Backup State feature'**
+  /// **'Backups of mods made with TTS Mod Vault 1.0.0 to 1.1.0 need a new name, so that the app finds them'**
   String get renameOldBackupsIntro;
 
   /// No description provided for @renameOldBackupsHelp.
   ///
   /// In en, this message translates to:
-  /// **'TTS Mod Vault versions 1.0.0 - 1.1.0 used a mod backup name format that did not fully match the one used by TTS Mod Backup.\n\nIn version 1.2.0 the Backup State feature has been added and made to work with mod backups created by TTS Mod Backup.\nThis tool can rename mod backups made with TTS Mod Vault 1.0.0 - 1.1.0 to use the new mod backup name format and therefore work with the new Backup State feature.\n\nNote that this applies only to backups of mods and no other types (saves & saved objects)!\nIf you find any issue where the new format does not match what TTS Mod Backup would have created, please let me know (Help -> Help & Feedback).\nApologies for any inconvenience this may have caused, and thank you for your understanding.'**
+  /// **'TTS Mod Vault 1.0.0 to 1.1.0 named backups of mods a bit differently than TTS Mod Backup does.\n\nSince 1.2.0 the names are the same, and the app needs them to find the backup of a mod. This tool renames older backups.\n\nIt\'s only for backups of mods. Deselect backups of saves and saved objects, or the app won\'t find them anymore.\nIf a new name isn\'t what TTS Mod Backup would use, please let me know under Help → Help & feedback.'**
   String get renameOldBackupsHelp;
 
   /// No description provided for @currentName.
   ///
   /// In en, this message translates to:
-  /// **'Current Name'**
+  /// **'Current name'**
   String get currentName;
 
   /// No description provided for @fixedName.
   ///
   /// In en, this message translates to:
-  /// **'Fixed Name'**
+  /// **'New name'**
   String get fixedName;
 
   /// No description provided for @backupFolderMissing.
   ///
   /// In en, this message translates to:
-  /// **'Set your backups folder in Settings first!'**
+  /// **'Choose a backup folder in Settings first.'**
   String get backupFolderMissing;
 
   /// No description provided for @allFilesAreCorrectlyNamed.
   ///
   /// In en, this message translates to:
-  /// **'All files are correctly named!'**
+  /// **'All files have the right name.'**
   String get allFilesAreCorrectlyNamed;
 
   /// No description provided for @selectAll.
   ///
   /// In en, this message translates to:
-  /// **'Select All'**
+  /// **'Select all'**
   String get selectAll;
 
   /// No description provided for @deselectAll.
   ///
   /// In en, this message translates to:
-  /// **'Deselect All'**
+  /// **'Deselect all'**
   String get deselectAll;
 
   /// No description provided for @selectedOf.
@@ -1598,7 +1598,7 @@ abstract class AppLocalizations {
   /// No description provided for @renameOldBackupsAfter.
   ///
   /// In en, this message translates to:
-  /// **'Data will be refreshed after renaming files.\nIf a file under new name already exists it will be skipped.'**
+  /// **'The library refreshes afterwards.\nA file is skipped if its new name is already taken.'**
   String get renameOldBackupsAfter;
 
   /// No description provided for @selectFilesToRename.
@@ -1610,7 +1610,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupStateHint.
   ///
   /// In en, this message translates to:
-  /// **'Set a backup folder in Settings to show backup state after a restart or data refresh\nOr disable Backup State feature in Settings to hide this warning'**
+  /// **'Without a backup folder in Settings, the backup state is gone after a restart or refresh.\nTurn off the backup state in Settings to hide this warning.'**
   String get backupStateHint;
 
   /// No description provided for @confirm.
@@ -1619,16 +1619,34 @@ abstract class AppLocalizations {
   /// **'Confirm'**
   String get confirm;
 
+  /// No description provided for @updateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateButton;
+
+  /// No description provided for @checkButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get checkButton;
+
+  /// No description provided for @clearButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearButton;
+
   /// No description provided for @backupEntryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Backup {name}'**
+  /// **'Back up {name}'**
   String backupEntryTitle(Object name);
 
   /// No description provided for @backupLocation.
   ///
   /// In en, this message translates to:
-  /// **'Backup location:'**
+  /// **'Location:'**
   String get backupLocation;
 
   /// No description provided for @replaceExisting.
@@ -1652,37 +1670,37 @@ abstract class AppLocalizations {
   /// No description provided for @setAsDefaultBackupFolder.
   ///
   /// In en, this message translates to:
-  /// **'Set as default backup folder'**
+  /// **'Use as the default backup folder'**
   String get setAsDefaultBackupFolder;
 
   /// No description provided for @defaultFolderHint.
   ///
   /// In en, this message translates to:
-  /// **'After the backup finishes, this folder will be saved as your default backup folder and a full data reload will run.'**
+  /// **'After the backup, this folder becomes your default backup folder and the library refreshes.'**
   String get defaultFolderHint;
 
   /// No description provided for @backupTo.
   ///
   /// In en, this message translates to:
-  /// **'Backup to: {folder}'**
+  /// **'Back up to: {folder}'**
   String backupTo(Object folder);
 
   /// No description provided for @noFolderSelected.
   ///
   /// In en, this message translates to:
-  /// **'(select folder)'**
+  /// **'(no folder chosen)'**
   String get noFolderSelected;
 
   /// No description provided for @backupAlreadyExists.
   ///
   /// In en, this message translates to:
-  /// **'Backup already exists'**
+  /// **'There is already a backup'**
   String get backupAlreadyExists;
 
   /// No description provided for @replaceUnknownBackup.
   ///
   /// In en, this message translates to:
-  /// **'Replace this file? It can hold assets that are no longer on this computer.\n\n{path}'**
+  /// **'Do you want to replace this file? It can have assets that are no longer on this computer.\n\n{path}'**
   String replaceUnknownBackup(Object path);
 
   /// No description provided for @keepIt.
@@ -1712,8 +1730,8 @@ abstract class AppLocalizations {
   /// No description provided for @backupSummary.
   ///
   /// In en, this message translates to:
-  /// **'{status}\n{size}\n{assets} asset files\n{date}'**
-  String backupSummary(Object status, Object size, Object assets, Object date);
+  /// **'{status}\n{size}\n{assets, plural, =1{1 asset file} other{{assets} asset files}}\n{date}'**
+  String backupSummary(Object status, Object size, int assets, Object date);
 
   /// No description provided for @selectABackup.
   ///
@@ -1742,7 +1760,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupEmpty.
   ///
   /// In en, this message translates to:
-  /// **'There are no files in this backup'**
+  /// **'This backup has no files'**
   String get backupEmpty;
 
   /// No description provided for @noFilesMatchTheSearch.
@@ -1760,7 +1778,7 @@ abstract class AppLocalizations {
   /// No description provided for @importedFitsSeveralEntries.
   ///
   /// In en, this message translates to:
-  /// **'Imported, fits several entries'**
+  /// **'Imported, but fits several entries'**
   String get importedFitsSeveralEntries;
 
   /// No description provided for @folderName.
@@ -1808,7 +1826,7 @@ abstract class AppLocalizations {
   /// No description provided for @fileCountsMayBeOld.
   ///
   /// In en, this message translates to:
-  /// **'The file counts of other mods may be old, refresh the library: {reason}'**
+  /// **'The file counts of other mods may be out of date. Refresh the library: {reason}'**
   String fileCountsMayBeOld(Object reason);
 
   /// No description provided for @bulkDownloadStarted.
@@ -1850,7 +1868,7 @@ abstract class AppLocalizations {
   /// No description provided for @preparingBackupsForAll.
   ///
   /// In en, this message translates to:
-  /// **'Preparing backups for all {types}'**
+  /// **'Preparing the backups of all {types}'**
   String preparingBackupsForAll(Object types);
 
   /// No description provided for @bulkBackupStarted.
@@ -1874,7 +1892,7 @@ abstract class AppLocalizations {
   /// No description provided for @deletingAssetsOfEntry.
   ///
   /// In en, this message translates to:
-  /// **'Deleting assets for \"{name}\" ({current}/{total})'**
+  /// **'Deleting assets of \"{name}\" ({current}/{total})'**
   String deletingAssetsOfEntry(Object name, Object current, Object total);
 
   /// No description provided for @backedUpOf.
@@ -1898,7 +1916,7 @@ abstract class AppLocalizations {
   /// No description provided for @keptFoundBackup.
   ///
   /// In en, this message translates to:
-  /// **'{name}: kept a backup that was found in its place. No backup was made and no local files were deleted.'**
+  /// **'{name}: there was already a backup in its place. It was kept, no new one was made and no local files were deleted.'**
   String keptFoundBackup(Object name);
 
   /// No description provided for @bulkDownloadAndBackupStarted.
@@ -1916,7 +1934,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadAndBackupEntry.
   ///
   /// In en, this message translates to:
-  /// **'Downloading & backing up \"{name}\" ({current}/{total})'**
+  /// **'Downloading and backing up \"{name}\" ({current}/{total})'**
   String downloadAndBackupEntry(Object name, Object current, Object total);
 
   /// No description provided for @bulkAssetDeletionStarted.
@@ -1952,7 +1970,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkingUrlsOfEntry.
   ///
   /// In en, this message translates to:
-  /// **'Checking URLs for \"{name}\" ({current}/{total})'**
+  /// **'Checking URLs of \"{name}\" ({current}/{total})'**
   String checkingUrlsOfEntry(Object name, Object current, Object total);
 
   /// No description provided for @bulkUrlCheck.
@@ -1982,7 +2000,7 @@ abstract class AppLocalizations {
   /// No description provided for @updatingUrlsOfEntry.
   ///
   /// In en, this message translates to:
-  /// **'Updating URLs for \"{name}\" ({current}/{total})'**
+  /// **'Updating URLs of \"{name}\" ({current}/{total})'**
   String updatingUrlsOfEntry(Object name, Object current, Object total);
 
   /// No description provided for @bulkUrlUpdate.
@@ -2006,7 +2024,7 @@ abstract class AppLocalizations {
   /// No description provided for @bulkUrlUpdateStopped.
   ///
   /// In en, this message translates to:
-  /// **'Bulk URL update stopped at {name}: {reason}, {mods} changed before'**
+  /// **'Bulk URL update stopped at {name}: {reason}. {mods} changed before that.'**
   String bulkUrlUpdateStopped(Object name, Object reason, Object mods);
 
   /// No description provided for @checkingForModUpdates.
@@ -2060,8 +2078,8 @@ abstract class AppLocalizations {
   /// No description provided for @importSeveralTitle.
   ///
   /// In en, this message translates to:
-  /// **'Import of {count} backups'**
-  String importSeveralTitle(Object count);
+  /// **'Import of {count, plural, =1{1 backup} other{{count} backups}}'**
+  String importSeveralTitle(int count);
 
   /// No description provided for @actionStarted.
   ///
@@ -2126,55 +2144,55 @@ abstract class AppLocalizations {
   /// No description provided for @cancellingDeletionOfBackups.
   ///
   /// In en, this message translates to:
-  /// **'Cancelling deletion of backups'**
+  /// **'Cancelling the deletion of backups'**
   String get cancellingDeletionOfBackups;
 
   /// No description provided for @cancellingUrlCheckForAll.
   ///
   /// In en, this message translates to:
-  /// **'Cancelling URL check for all {types}'**
+  /// **'Cancelling the URL check of all {types}'**
   String cancellingUrlCheckForAll(Object types);
 
   /// No description provided for @cancellingDownloadOfAll.
   ///
   /// In en, this message translates to:
-  /// **'Cancelling download of all {types}'**
+  /// **'Cancelling the download of all {types}'**
   String cancellingDownloadOfAll(Object types);
 
   /// No description provided for @cancellingImportingBackups.
   ///
   /// In en, this message translates to:
-  /// **'Cancelling importing backups'**
+  /// **'Cancelling the import of backups'**
   String get cancellingImportingBackups;
 
   /// No description provided for @cancellingBackupOfAll.
   ///
   /// In en, this message translates to:
-  /// **'Cancelling backup of all {types}'**
+  /// **'Cancelling the backup of all {types}'**
   String cancellingBackupOfAll(Object types);
 
   /// No description provided for @cancellingUrlUpdateForAll.
   ///
   /// In en, this message translates to:
-  /// **'Cancelling URL update for all {types}'**
+  /// **'Cancelling the URL update of all {types}'**
   String cancellingUrlUpdateForAll(Object types);
 
   /// No description provided for @cancellingDownloadBackupOfAll.
   ///
   /// In en, this message translates to:
-  /// **'Cancelling download & backup of all {types}'**
+  /// **'Cancelling the download and backup of all {types}'**
   String cancellingDownloadBackupOfAll(Object types);
 
   /// No description provided for @cancellingUpdatingMods.
   ///
   /// In en, this message translates to:
-  /// **'Cancelling updating mods'**
+  /// **'Cancelling the update of mods'**
   String get cancellingUpdatingMods;
 
   /// No description provided for @cancellingAssetDeletionForAll.
   ///
   /// In en, this message translates to:
-  /// **'Cancelling asset deletion for all {types}'**
+  /// **'Cancelling the asset deletion of all {types}'**
   String cancellingAssetDeletionForAll(Object types);
 
   /// No description provided for @skip.
@@ -2198,7 +2216,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteNonSharedAssets.
   ///
   /// In en, this message translates to:
-  /// **'Delete non-shared assets'**
+  /// **'Delete assets that no other mod uses'**
   String get deleteNonSharedAssets;
 
   /// No description provided for @deleteAllAssets.
@@ -2222,13 +2240,13 @@ abstract class AppLocalizations {
   /// No description provided for @backupAll.
   ///
   /// In en, this message translates to:
-  /// **'Backup all'**
+  /// **'Back up all'**
   String get backupAll;
 
   /// No description provided for @downloadBackupAll.
   ///
   /// In en, this message translates to:
-  /// **'Download & backup all'**
+  /// **'Download & back up all'**
   String get downloadBackupAll;
 
   /// No description provided for @updateAllMods.
@@ -2240,37 +2258,37 @@ abstract class AppLocalizations {
   /// No description provided for @workshopUpdateHint.
   ///
   /// In en, this message translates to:
-  /// **'Check for updates and download newer versions from Steam Workshop'**
+  /// **'Looks for updates in the Steam Workshop and downloads newer versions.'**
   String get workshopUpdateHint;
 
   /// No description provided for @forceUpdate.
   ///
   /// In en, this message translates to:
-  /// **'Force update'**
+  /// **'Download even if up to date'**
   String get forceUpdate;
 
   /// No description provided for @forceUpdateHint.
   ///
   /// In en, this message translates to:
-  /// **'Re-download all mods even if already up to date'**
+  /// **'Downloads all mods again, even if they are up to date'**
   String get forceUpdateHint;
 
   /// No description provided for @workshopUpdateWarning.
   ///
   /// In en, this message translates to:
-  /// **'This feature has been tested with various mods, however it\'s recommended to let\nTabletop Simulator handle updates for subscribed mods to avoid unexpected issues.'**
+  /// **'This works with various mods, but it\'s safer to let Tabletop Simulator\nupdate the mods you\'re subscribed to.'**
   String get workshopUpdateWarning;
 
   /// No description provided for @checkForAllInvalidUrls.
   ///
   /// In en, this message translates to:
-  /// **'Check for all invalid URLs'**
+  /// **'Check all URLs'**
   String get checkForAllInvalidUrls;
 
   /// No description provided for @checkAllUrlsConfirm.
   ///
   /// In en, this message translates to:
-  /// **'This checks every asset URL across all listed mods with a network request per asset, which may take a while.\n\nContinue?'**
+  /// **'This sends a request for every asset URL of all listed mods, which can take a while.'**
   String get checkAllUrlsConfirm;
 
   /// No description provided for @updateAllUrls.
@@ -2282,7 +2300,7 @@ abstract class AppLocalizations {
   /// No description provided for @verifyingBackupProgress.
   ///
   /// In en, this message translates to:
-  /// **'Verifying backup ({current}/{total})'**
+  /// **'Checking backup ({current}/{total})'**
   String verifyingBackupProgress(Object current, Object total);
 
   /// No description provided for @cancelAll.
@@ -2294,37 +2312,37 @@ abstract class AppLocalizations {
   /// No description provided for @ifBackupAlreadyExists.
   ///
   /// In en, this message translates to:
-  /// **'If backup already exists:'**
+  /// **'If there is already a backup:'**
   String get ifBackupAlreadyExists;
 
   /// No description provided for @defaultFolderHintBulk.
   ///
   /// In en, this message translates to:
-  /// **'After the backups finish, this folder will be saved as your default backup folder and a full data reload will run.'**
+  /// **'After the backups, this folder becomes your default backup folder and the library refreshes.'**
   String get defaultFolderHintBulk;
 
   /// No description provided for @saveNewBackupsTo.
   ///
   /// In en, this message translates to:
-  /// **'Save new backups to: {folder}'**
+  /// **'New backups go to: {folder}'**
   String saveNewBackupsTo(Object folder);
 
   /// No description provided for @sharedAssets.
   ///
   /// In en, this message translates to:
-  /// **'Shared assets:'**
+  /// **'What to delete:'**
   String get sharedAssets;
 
   /// No description provided for @updateCancelled.
   ///
   /// In en, this message translates to:
-  /// **'Update Cancelled'**
+  /// **'Update cancelled'**
   String get updateCancelled;
 
   /// No description provided for @updateComplete.
   ///
   /// In en, this message translates to:
-  /// **'Update Complete'**
+  /// **'Update finished'**
   String get updateComplete;
 
   /// No description provided for @updatedTitle.
@@ -2336,7 +2354,7 @@ abstract class AppLocalizations {
   /// No description provided for @upToDateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Already Up to Date'**
+  /// **'Already up to date'**
   String get upToDateTitle;
 
   /// No description provided for @failedTitle.
@@ -2348,31 +2366,31 @@ abstract class AppLocalizations {
   /// No description provided for @upToDateSummary.
   ///
   /// In en, this message translates to:
-  /// **'Up to Date'**
+  /// **'Up to date'**
   String get upToDateSummary;
 
   /// No description provided for @urlCheckCancelled.
   ///
   /// In en, this message translates to:
-  /// **'URL Check Cancelled'**
+  /// **'URL check cancelled'**
   String get urlCheckCancelled;
 
   /// No description provided for @urlCheckIncomplete.
   ///
   /// In en, this message translates to:
-  /// **'URL Check Complete with Unreachable Domains'**
+  /// **'URL check finished, some domains can\'t be reached'**
   String get urlCheckIncomplete;
 
   /// No description provided for @urlCheckComplete.
   ///
   /// In en, this message translates to:
-  /// **'URL Check Complete'**
+  /// **'URL check finished'**
   String get urlCheckComplete;
 
   /// No description provided for @noIssuesInCompletedChecks.
   ///
   /// In en, this message translates to:
-  /// **'No issues found in completed checks.'**
+  /// **'No problems in the mods that were fully checked.'**
   String get noIssuesInCompletedChecks;
 
   /// No description provided for @allUrlsAreValid.
@@ -2384,7 +2402,7 @@ abstract class AppLocalizations {
   /// No description provided for @copyAllInvalidUrls.
   ///
   /// In en, this message translates to:
-  /// **'Copy all invalid URLs'**
+  /// **'Copy invalid URLs'**
   String get copyAllInvalidUrls;
 
   /// No description provided for @modsWithInvalidUrls.
@@ -2402,7 +2420,7 @@ abstract class AppLocalizations {
   /// No description provided for @unreachableDomains.
   ///
   /// In en, this message translates to:
-  /// **'Unreachable domains'**
+  /// **'Domains that can\'t be reached'**
   String get unreachableDomains;
 
   /// No description provided for @modsChecked.
@@ -2414,8 +2432,8 @@ abstract class AppLocalizations {
   /// No description provided for @invalidAndUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'{name} ({invalid} invalid, {unreachable} unreachable)'**
-  String invalidAndUnreachable(Object name, Object invalid, Object unreachable);
+  /// **'{name} ({invalid, plural, =1{1 invalid URL} other{{invalid} invalid URLs}}, {unreachable, plural, =1{1 domain} other{{unreachable} domains}} not reached)'**
+  String invalidAndUnreachable(Object name, int invalid, int unreachable);
 
   /// No description provided for @startingDownload.
   ///
@@ -2498,13 +2516,13 @@ abstract class AppLocalizations {
   /// No description provided for @checkedResourcesNone.
   ///
   /// In en, this message translates to:
-  /// **'Checked 0/{total} resources'**
+  /// **'Checked 0/{total} URLs'**
   String checkedResourcesNone(Object total);
 
   /// No description provided for @checkedResources.
   ///
   /// In en, this message translates to:
-  /// **'Checked {current}/{total} resources'**
+  /// **'Checked {current}/{total} URLs'**
   String checkedResources(Object current, Object total);
 
   /// No description provided for @urlCheckOfEntryCancelled.
@@ -2540,7 +2558,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'Unreachable'**
+  /// **'Not reached'**
   String get detailUnreachable;
 
   /// No description provided for @urlCheckOfEntryFinished.
@@ -2594,8 +2612,8 @@ abstract class AppLocalizations {
   /// No description provided for @updatedModsOf.
   ///
   /// In en, this message translates to:
-  /// **'Updated {count} of {total} mods'**
-  String updatedModsOf(Object count, Object total);
+  /// **'Updated {count} of {total, plural, =1{1 mod} other{{total} mods}}'**
+  String updatedModsOf(Object count, int total);
 
   /// No description provided for @andUpToDate.
   ///
@@ -2606,7 +2624,7 @@ abstract class AppLocalizations {
   /// No description provided for @oneModUpToDate.
   ///
   /// In en, this message translates to:
-  /// **'Mod is already up to date'**
+  /// **'The mod is already up to date'**
   String get oneModUpToDate;
 
   /// No description provided for @allModsUpToDate.
@@ -2636,7 +2654,7 @@ abstract class AppLocalizations {
   /// No description provided for @noModIdsProvided.
   ///
   /// In en, this message translates to:
-  /// **'No mod IDs provided'**
+  /// **'No mod IDs entered'**
   String get noModIdsProvided;
 
   /// No description provided for @workshopDownloadStarted.
@@ -2696,7 +2714,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadResults.
   ///
   /// In en, this message translates to:
-  /// **'Download Results'**
+  /// **'Download results'**
   String get downloadResults;
 
   /// No description provided for @copy.
@@ -2708,49 +2726,49 @@ abstract class AppLocalizations {
   /// No description provided for @downloadCheckResults.
   ///
   /// In en, this message translates to:
-  /// **'Download check results'**
+  /// **'Results of the download check'**
   String get downloadCheckResults;
 
   /// No description provided for @domainsUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'Domains unreachable'**
+  /// **'Domains that can\'t be reached'**
   String get domainsUnreachable;
 
   /// No description provided for @domainsUnreachableHelp.
   ///
   /// In en, this message translates to:
-  /// **'These domains could not be reached from the current network. Their resources were not marked invalid.'**
+  /// **'These domains can\'t be reached from your network now. Their URLs were not marked as invalid.'**
   String get domainsUnreachableHelp;
 
   /// No description provided for @invalidResources.
   ///
   /// In en, this message translates to:
-  /// **'Invalid resources'**
+  /// **'Invalid URLs'**
   String get invalidResources;
 
   /// No description provided for @invalidResourcesHelp.
   ///
   /// In en, this message translates to:
-  /// **'The domains are reachable, but these resource URLs are invalid.'**
+  /// **'The domains can be reached, but these URLs don\'t work.'**
   String get invalidResourcesHelp;
 
   /// No description provided for @domainReachabilityResults.
   ///
   /// In en, this message translates to:
-  /// **'Domain reachability results'**
+  /// **'Domain check'**
   String get domainReachabilityResults;
 
   /// No description provided for @noDomainsFound.
   ///
   /// In en, this message translates to:
-  /// **'No domains were found in Mods or Saves.'**
+  /// **'No domains found in your mods and saves.'**
   String get noDomainsFound;
 
   /// No description provided for @reachabilitySummary.
   ///
   /// In en, this message translates to:
-  /// **'{reachable} reachable, {unreachable} unreachable ({total} total)'**
+  /// **'{reachable} reached, {unreachable} not reached ({total} in total)'**
   String reachabilitySummary(
     Object reachable,
     Object unreachable,
@@ -2760,13 +2778,13 @@ abstract class AppLocalizations {
   /// No description provided for @reachable.
   ///
   /// In en, this message translates to:
-  /// **'Reachable'**
+  /// **'Reached'**
   String get reachable;
 
   /// No description provided for @unreachable.
   ///
   /// In en, this message translates to:
-  /// **'Unreachable'**
+  /// **'Not reached'**
   String get unreachable;
 
   /// No description provided for @downloadCancelled.
@@ -2778,13 +2796,13 @@ abstract class AppLocalizations {
   /// No description provided for @cleanupStillRuns.
   ///
   /// In en, this message translates to:
-  /// **' The selected cleanup will still run for archived files.'**
+  /// **' Asset files that are in the backup will still be deleted afterwards, as you chose.'**
   String get cleanupStillRuns;
 
   /// No description provided for @backupAfterCancelQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Back up the files available for \"{name}\"? Missing files will be left out.{cleanup}'**
+  /// **'Do you want to back up the files you have of \"{name}\"? Missing files are left out.{cleanup}'**
   String backupAfterCancelQuestion(Object name, Object cleanup);
 
   /// No description provided for @stop.
@@ -2796,7 +2814,7 @@ abstract class AppLocalizations {
   /// No description provided for @backUpAvailableFiles.
   ///
   /// In en, this message translates to:
-  /// **'Back up available files'**
+  /// **'Back up what I have'**
   String get backUpAvailableFiles;
 
   /// No description provided for @cancellingUrlCheck.
@@ -2814,37 +2832,37 @@ abstract class AppLocalizations {
   /// No description provided for @noInvalidUrlsReachable.
   ///
   /// In en, this message translates to:
-  /// **'No invalid URLs found on reachable domains'**
+  /// **'No invalid URLs on the domains that can be reached'**
   String get noInvalidUrlsReachable;
 
   /// No description provided for @noInvalidUrlsCancelled.
   ///
   /// In en, this message translates to:
-  /// **'No invalid URLs found before cancelling'**
+  /// **'No invalid URLs found before you cancelled'**
   String get noInvalidUrlsCancelled;
 
   /// No description provided for @domainsUnreachableOf.
   ///
   /// In en, this message translates to:
-  /// **'Domains unreachable: {count}'**
+  /// **'Domains that can\'t be reached: {count}'**
   String domainsUnreachableOf(Object count);
 
   /// No description provided for @reCheck.
   ///
   /// In en, this message translates to:
-  /// **'Re-check'**
+  /// **'Check again'**
   String get reCheck;
 
   /// No description provided for @updateUrlsHelp.
   ///
   /// In en, this message translates to:
-  /// **'The Update URLs feature works by replacing the beginning of URLs, or even entire URLs, of \"Old prefix\" with \"New prefix\"\n\nYou can enter multiple old prefixes by separating them with the | pipe symbol\nIn Settings you can create Update URLs presets which will then be available here\n\nUsing single old prefix:\n• Old prefix: http://pastebin.com/raw.php?i=\n• New prefix: https://pastebin.com/raw/\n\nIf your mod contains: http://pastebin.com/raw.php?i=1234, http://pastebin.com/raw.php?i=example\nThey will be updated to: https://pastebin.com/raw/1234, https://pastebin.com/raw/example\n\nUsing multiple old prefixes:\n• Old prefixes: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\n• New prefix: https://pastebin.com/raw/\n\nIf your mod contains: http://pastebin.com/raw.php?i=abcd, http://pastebin.com/raw/5678, http://pastebin.com/example2\nThey will be updated to: https://pastebin.com/raw/abcd, https://pastebin.com/raw/5678, https://pastebin.com/raw/example2'**
+  /// **'\"Update URLs\" replaces the beginning of URLs, or whole URLs. The old prefix is what to look for, the new prefix is what to put there.\n\nYou can enter several old prefixes with a | (pipe) between them.\nPresets from the settings are available here too.\n\nWith one old prefix:\n• Old prefix: http://pastebin.com/raw.php?i=\n• New prefix: https://pastebin.com/raw/\n\nBefore: http://pastebin.com/raw.php?i=1234, http://pastebin.com/raw.php?i=example\nAfter: https://pastebin.com/raw/1234, https://pastebin.com/raw/example\n\nWith several old prefixes:\n• Old prefixes: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\n• New prefix: https://pastebin.com/raw/\n\nBefore: http://pastebin.com/raw.php?i=abcd, http://pastebin.com/raw/5678, http://pastebin.com/example2\nAfter: https://pastebin.com/raw/abcd, https://pastebin.com/raw/5678, https://pastebin.com/raw/example2'**
   String get updateUrlsHelp;
 
   /// No description provided for @updateUrlsInstruction.
   ///
   /// In en, this message translates to:
-  /// **'You can enter multiple old prefixes by separating them with the | pipe symbol\n\nFor example: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\nThere must be exactly one new prefix, for example: https://pastebin.com/raw/'**
+  /// **'You can enter several old prefixes with a | (pipe) between them.\n\nFor example: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\nThere must be one new prefix, for example: https://pastebin.com/raw/'**
   String get updateUrlsInstruction;
 
   /// No description provided for @missing.
@@ -2916,7 +2934,7 @@ abstract class AppLocalizations {
   /// No description provided for @libraryPartiallyLoaded.
   ///
   /// In en, this message translates to:
-  /// **'Library partially loaded: {counts}{skipped}'**
+  /// **'Library partly loaded: {counts}{skipped}'**
   String libraryPartiallyLoaded(Object counts, Object skipped);
 
   /// No description provided for @detailProblems.
@@ -2934,7 +2952,7 @@ abstract class AppLocalizations {
   /// No description provided for @refreshToRetryIndexing.
   ///
   /// In en, this message translates to:
-  /// **'Refresh to retry indexing'**
+  /// **'Refresh to try again'**
   String get refreshToRetryIndexing;
 
   /// No description provided for @notSavedAsMod.
@@ -2952,13 +2970,13 @@ abstract class AppLocalizations {
   /// No description provided for @fileNameInvalid.
   ///
   /// In en, this message translates to:
-  /// **'the file name is not valid'**
+  /// **'the file name is invalid'**
   String get fileNameInvalid;
 
   /// No description provided for @jsonExistsInFolder.
   ///
   /// In en, this message translates to:
-  /// **'{file}.json already exists in the folder'**
+  /// **'{file}.json is already in the folder'**
   String jsonExistsInFolder(Object file);
 
   /// No description provided for @imageNotCopied.
@@ -2994,13 +3012,13 @@ abstract class AppLocalizations {
   /// No description provided for @urlsChangedFileIncomplete.
   ///
   /// In en, this message translates to:
-  /// **'URLs changed, but the file is not complete'**
+  /// **'URLs changed, but the file is incomplete'**
   String get urlsChangedFileIncomplete;
 
   /// No description provided for @urlsNotUpdatedFileIncomplete.
   ///
   /// In en, this message translates to:
-  /// **'URLs not updated, the file is not complete'**
+  /// **'URLs not updated, the file is incomplete'**
   String get urlsNotUpdatedFileIncomplete;
 
   /// No description provided for @urlReplaced.
@@ -3036,7 +3054,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupNotRenamed.
   ///
   /// In en, this message translates to:
-  /// **'Backup not renamed: {backup}. It is missing, in use, or the new name is taken, and may no longer match {name}.'**
+  /// **'Backup not renamed: {backup}. It\'s missing or in use, or the new name is taken. The app may no longer find it for {name}.'**
   String backupNotRenamed(Object backup, Object name);
 
   /// No description provided for @entryRenamed.
@@ -3084,67 +3102,67 @@ abstract class AppLocalizations {
   /// No description provided for @expectedACompleteJsonObject.
   ///
   /// In en, this message translates to:
-  /// **'Expected a complete JSON object'**
+  /// **'the file is incomplete or not a JSON object'**
   String get expectedACompleteJsonObject;
 
   /// No description provided for @bytesRead.
   ///
   /// In en, this message translates to:
-  /// **'Only {count} of {total} bytes read'**
+  /// **'only {count} of {total} bytes read'**
   String bytesRead(Object count, Object total);
 
   /// No description provided for @couldNotRecoverWorkshopFile.
   ///
   /// In en, this message translates to:
-  /// **'Could not recover Workshop file: {error}'**
+  /// **'Could not restore the Workshop file: {error}'**
   String couldNotRecoverWorkshopFile(Object error);
 
   /// No description provided for @incompleteScanOf.
   ///
   /// In en, this message translates to:
-  /// **'Incomplete scan of {folder}: {error}'**
+  /// **'Not everything in {folder} could be read: {error}'**
   String incompleteScanOf(Object folder, Object error);
 
   /// No description provided for @libraryFolderUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Library folder unavailable'**
+  /// **'the library folder is not there'**
   String get libraryFolderUnavailable;
 
   /// No description provided for @listingItemsToLoad.
   ///
   /// In en, this message translates to:
-  /// **'Creating lists of items to load'**
+  /// **'Looking for mods and saves'**
   String get listingItemsToLoad;
 
   /// No description provided for @emptyEntryDefinition.
   ///
   /// In en, this message translates to:
-  /// **'Empty entry definition'**
+  /// **'The file is empty'**
   String get emptyEntryDefinition;
 
   /// No description provided for @couldNotReadEntryMetadata.
   ///
   /// In en, this message translates to:
-  /// **'Could not read entry metadata'**
+  /// **'Could not read the file'**
   String get couldNotReadEntryMetadata;
 
   /// No description provided for @loadingAllCounts.
   ///
   /// In en, this message translates to:
-  /// **'Loading {mods} mods, {saves} saves and {savedObjects} saved objects'**
-  String loadingAllCounts(Object mods, Object saves, Object savedObjects);
+  /// **'Loading {mods, plural, =1{1 mod} other{{mods} mods}}, {saves, plural, =1{1 save} other{{saves} saves}} and {savedObjects, plural, =1{1 saved object} other{{savedObjects} saved objects}}'**
+  String loadingAllCounts(int mods, int saves, int savedObjects);
 
   /// No description provided for @loadingModsAndSaves.
   ///
   /// In en, this message translates to:
-  /// **'Loading {mods} mods and {saves} saves'**
-  String loadingModsAndSaves(Object mods, Object saves);
+  /// **'Loading {mods, plural, =1{1 mod} other{{mods} mods}} and {saves, plural, =1{1 save} other{{saves} saves}}'**
+  String loadingModsAndSaves(int mods, int saves);
 
   /// No description provided for @loadingExistingAssetFiles.
   ///
   /// In en, this message translates to:
-  /// **'Loading existing asset files'**
+  /// **'Loading asset files'**
   String get loadingExistingAssetFiles;
 
   /// No description provided for @modSingular.
@@ -3204,19 +3222,19 @@ abstract class AppLocalizations {
   /// No description provided for @backupButton.
   ///
   /// In en, this message translates to:
-  /// **'Backup'**
+  /// **'Back up'**
   String get backupButton;
 
   /// No description provided for @viewImages.
   ///
   /// In en, this message translates to:
-  /// **'View Images'**
+  /// **'View images'**
   String get viewImages;
 
   /// No description provided for @checkForInvalidUrls.
   ///
   /// In en, this message translates to:
-  /// **'Check for invalid URLs'**
+  /// **'Check URLs'**
   String get checkForInvalidUrls;
 
   /// No description provided for @copyMissingUrls.
@@ -3228,7 +3246,7 @@ abstract class AppLocalizations {
   /// No description provided for @noMissingAssetsFound.
   ///
   /// In en, this message translates to:
-  /// **'No missing assets found'**
+  /// **'No missing assets'**
   String get noMissingAssetsFound;
 
   /// No description provided for @deleteAssetFiles.
@@ -3240,7 +3258,7 @@ abstract class AppLocalizations {
   /// No description provided for @sharedAssetsKept.
   ///
   /// In en, this message translates to:
-  /// **'\n\nAssets shared with other {entries} will NOT be deleted.'**
+  /// **'\n\nShared assets are only deleted if you check the box below. They are also used by {entries}.'**
   String sharedAssetsKept(Object entries);
 
   /// No description provided for @updateUrls.
@@ -3252,31 +3270,31 @@ abstract class AppLocalizations {
   /// No description provided for @onlySharedAssets.
   ///
   /// In en, this message translates to:
-  /// **'All assets are shared with other mods. Check the box below to delete them anyway.'**
+  /// **'Other mods use all of these assets. Check the box below to delete them anyway.'**
   String get onlySharedAssets;
 
   /// No description provided for @thisActionCannotBeUndone.
   ///
   /// In en, this message translates to:
-  /// **'This action cannot be undone.'**
+  /// **'This can\'t be undone.'**
   String get thisActionCannotBeUndone;
 
   /// No description provided for @sharedAssetsDetails.
   ///
   /// In en, this message translates to:
-  /// **'Shared Assets Details'**
+  /// **'Shared assets'**
   String get sharedAssetsDetails;
 
   /// No description provided for @copiedToClipboard.
   ///
   /// In en, this message translates to:
-  /// **'Copied to clipboard'**
+  /// **'Copied'**
   String get copiedToClipboard;
 
   /// No description provided for @copyAll.
   ///
   /// In en, this message translates to:
-  /// **'Copy All'**
+  /// **'Copy all'**
   String get copyAll;
 
   /// No description provided for @all.
@@ -3336,19 +3354,19 @@ abstract class AppLocalizations {
   /// No description provided for @audioUsesGlobal.
   ///
   /// In en, this message translates to:
-  /// **'Using global setting ({state})'**
+  /// **'Uses the global setting ({state})'**
   String audioUsesGlobal(Object state);
 
   /// No description provided for @overrideShowAudioAssets.
   ///
   /// In en, this message translates to:
-  /// **'Override: Show audio assets'**
+  /// **'Audio is always shown here'**
   String get overrideShowAudioAssets;
 
   /// No description provided for @overrideHideAudioAssets.
   ///
   /// In en, this message translates to:
-  /// **'Override: Hide audio assets'**
+  /// **'Audio is always hidden here'**
   String get overrideHideAudioAssets;
 
   /// No description provided for @useGlobalSetting.
@@ -3384,7 +3402,7 @@ abstract class AppLocalizations {
   /// No description provided for @pleaseEnterAValidName.
   ///
   /// In en, this message translates to:
-  /// **'Please enter a valid name'**
+  /// **'Enter a valid name'**
   String get pleaseEnterAValidName;
 
   /// No description provided for @renameEntry.
@@ -3396,7 +3414,7 @@ abstract class AppLocalizations {
   /// No description provided for @renameHint.
   ///
   /// In en, this message translates to:
-  /// **'Updates the \"SaveName\" inside the JSON file. The JSON file name is not changed.'**
+  /// **'Changes the \"SaveName\" in the JSON file. The name of the file stays.'**
   String get renameHint;
 
   /// No description provided for @name.
@@ -3408,7 +3426,7 @@ abstract class AppLocalizations {
   /// No description provided for @renameBackupToo.
   ///
   /// In en, this message translates to:
-  /// **'Rename the backup file to keep it matching this {type}'**
+  /// **'Rename the backup too, so that it still belongs to this {type}'**
   String renameBackupToo(Object type);
 
   /// No description provided for @renameButton.
@@ -3444,7 +3462,7 @@ abstract class AppLocalizations {
   /// No description provided for @editsJsonFile.
   ///
   /// In en, this message translates to:
-  /// **'This action will edit your {type} JSON file'**
+  /// **'This changes the JSON file of your {type}'**
   String editsJsonFile(Object type);
 
   /// No description provided for @apply.
@@ -3456,13 +3474,13 @@ abstract class AppLocalizations {
   /// No description provided for @saveAsMod.
   ///
   /// In en, this message translates to:
-  /// **'Save as Mod'**
+  /// **'Save as mod'**
   String get saveAsMod;
 
   /// No description provided for @saveAsModHint.
   ///
   /// In en, this message translates to:
-  /// **'Copies this save\'s file and image into the selected folder so it appears as a mod.\nThe original save is kept.'**
+  /// **'Copies the file and image of this save to the chosen folder, so that it appears as a mod.\nThe save stays.'**
   String get saveAsModHint;
 
   /// No description provided for @fileName.
@@ -3480,7 +3498,7 @@ abstract class AppLocalizations {
   /// No description provided for @pleaseEnterAValidFileName.
   ///
   /// In en, this message translates to:
-  /// **'Please enter a valid file name'**
+  /// **'Enter a valid file name'**
   String get pleaseEnterAValidFileName;
 
   /// No description provided for @hideExample.
@@ -3498,7 +3516,7 @@ abstract class AppLocalizations {
   /// No description provided for @copyPipeSymbolToClipboard.
   ///
   /// In en, this message translates to:
-  /// **'Copy | pipe symbol to clipboard'**
+  /// **'Copy the | (pipe)'**
   String get copyPipeSymbolToClipboard;
 
   /// No description provided for @oldPrefix.
@@ -3522,7 +3540,7 @@ abstract class AppLocalizations {
   /// No description provided for @editsJsonFiles.
   ///
   /// In en, this message translates to:
-  /// **'This action will edit your {type} JSON files'**
+  /// **'This changes the JSON file of every chosen {type} that has these URLs'**
   String editsJsonFiles(Object type);
 
   /// No description provided for @statusFilter.
@@ -3552,7 +3570,7 @@ abstract class AppLocalizations {
   /// No description provided for @noFoldersAvailable.
   ///
   /// In en, this message translates to:
-  /// **'No folders available'**
+  /// **'No folders'**
   String get noFoldersAvailable;
 
   /// No description provided for @backups.
@@ -3570,8 +3588,8 @@ abstract class AppLocalizations {
   /// No description provided for @assetsDownloadedSomeInvalid.
   ///
   /// In en, this message translates to:
-  /// **'All available assets downloaded\n{count} invalid resource URL(s)'**
-  String assetsDownloadedSomeInvalid(Object count);
+  /// **'All available assets downloaded\n{count, plural, =1{1 invalid URL} other{{count} invalid URLs}}'**
+  String assetsDownloadedSomeInvalid(int count);
 
   /// No description provided for @allAssetsDownloaded.
   ///
@@ -3582,19 +3600,19 @@ abstract class AppLocalizations {
   /// No description provided for @audioAlwaysHiddenCard.
   ///
   /// In en, this message translates to:
-  /// **'Override: hide audio assets'**
+  /// **'Audio is always hidden here'**
   String get audioAlwaysHiddenCard;
 
   /// No description provided for @backupCounts.
   ///
   /// In en, this message translates to:
-  /// **'\n\nBackup asset files count: {inBackup}\nExisting asset files count: {existing}'**
+  /// **'\n\nAsset files in the backup: {inBackup}\nAsset files you have: {existing}'**
   String backupCounts(Object inBackup, Object existing);
 
   /// No description provided for @backupDates.
   ///
   /// In en, this message translates to:
-  /// **'Update: {updated}\nBackup: {backedUp}{counts}'**
+  /// **'Updated: {updated}\nBacked up: {backedUp}{counts}'**
   String backupDates(Object updated, Object backedUp, Object counts);
 
   /// No description provided for @openSteamWorkshopPage.
@@ -3612,31 +3630,31 @@ abstract class AppLocalizations {
   /// No description provided for @copyName.
   ///
   /// In en, this message translates to:
-  /// **'Copy Name'**
+  /// **'Copy name'**
   String get copyName;
 
   /// No description provided for @goToBackup.
   ///
   /// In en, this message translates to:
-  /// **'Go to Backup'**
+  /// **'Go to backup'**
   String get goToBackup;
 
   /// No description provided for @openBackupInFileExplorer.
   ///
   /// In en, this message translates to:
-  /// **'Open Backup in File Explorer'**
+  /// **'Open backup in file explorer'**
   String get openBackupInFileExplorer;
 
   /// No description provided for @copyBackupFilename.
   ///
   /// In en, this message translates to:
-  /// **'Copy Backup Filename'**
+  /// **'Copy backup file name'**
   String get copyBackupFilename;
 
   /// No description provided for @deleteBackup.
   ///
   /// In en, this message translates to:
-  /// **'Delete Backup'**
+  /// **'Delete backup'**
   String get deleteBackup;
 
   /// No description provided for @backupGone.
@@ -3648,7 +3666,7 @@ abstract class AppLocalizations {
   /// No description provided for @finishActionFirst.
   ///
   /// In en, this message translates to:
-  /// **'Finish your current action before viewing images'**
+  /// **'You can view images when the current action is done'**
   String get finishActionFirst;
 
   /// No description provided for @updateMod.
@@ -3660,25 +3678,25 @@ abstract class AppLocalizations {
   /// No description provided for @workshopUpdateHintOne.
   ///
   /// In en, this message translates to:
-  /// **'Check for updates and download newer version from Steam Workshop'**
+  /// **'Looks for an update in the Steam Workshop and downloads it.'**
   String get workshopUpdateHintOne;
 
   /// No description provided for @forceUpdateHintOne.
   ///
   /// In en, this message translates to:
-  /// **'Re-download mod even if already up to date'**
+  /// **'Downloads the mod again, even if it\'s up to date'**
   String get forceUpdateHintOne;
 
   /// No description provided for @deleteEntryConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to delete\n{name}?'**
+  /// **'Do you want to delete\n{name}?'**
   String deleteEntryConfirm(Object name);
 
   /// No description provided for @libraryPartlyLoadedNotice.
   ///
   /// In en, this message translates to:
-  /// **'Library partially loaded · {count} skipped'**
+  /// **'Library partly loaded, {count} skipped'**
   String libraryPartlyLoadedNotice(Object count);
 
   /// No description provided for @viewLoadIssues.
@@ -3696,7 +3714,7 @@ abstract class AppLocalizations {
   /// No description provided for @modsHelp.
   ///
   /// In en, this message translates to:
-  /// **'• Left-click a {type} to see assets and actions\n• Right-click a {type} to see additional actions\n• Left-click while holding {key} to select multiple {types}\n• Hovering over the backup icon on {types} shows times and file count mismatches\n• Hovering over the Mods/Saves selector shows the number of Mods and Saves\n• Bulk actions are affected by search and filters'**
+  /// **'• Left-click a {type} to see its assets and actions\n• Right-click a {type} to see more actions\n• Hold {key} and left-click to select several {types}\n• Hover over the backup icon to see dates, and file counts if the backup isn\'t up to date\n• Hover over Mods and Saves at the top to see how many there are of each\n• Bulk actions only apply to what the search and filters show'**
   String modsHelp(Object type, Object key, Object types);
 
   /// No description provided for @savedObjectsTitle.
@@ -3714,7 +3732,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadBackup.
   ///
   /// In en, this message translates to:
-  /// **'Download & Backup'**
+  /// **'Download & back up'**
   String get downloadBackup;
 
   /// No description provided for @updateMods.
@@ -3732,7 +3750,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkSelectedUrlsConfirm.
   ///
   /// In en, this message translates to:
-  /// **'This checks every asset URL across all selected mods with a network request per asset, which may take a while.\n\nContinue?'**
+  /// **'This sends a request for every asset URL of all selected mods, which can take a while.'**
   String get checkSelectedUrlsConfirm;
 
   /// No description provided for @accessDenied.
@@ -3930,7 +3948,7 @@ abstract class AppLocalizations {
   /// No description provided for @invalidBackupsFolder.
   ///
   /// In en, this message translates to:
-  /// **'Invalid Backups folder'**
+  /// **'The backup folder is not there'**
   String get invalidBackupsFolder;
 
   /// No description provided for @edit.
@@ -3972,7 +3990,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateUrlsPresets.
   ///
   /// In en, this message translates to:
-  /// **'Update URLs Presets'**
+  /// **'URL presets'**
   String get updateUrlsPresets;
 
   /// No description provided for @couldNotSaveSettings.
@@ -3984,7 +4002,7 @@ abstract class AppLocalizations {
   /// No description provided for @fontSizeInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Please enter a number between 1 and 99'**
+  /// **'Enter a number between 1 and 99'**
   String get fontSizeInvalid;
 
   /// No description provided for @resetToDefaults.
@@ -3996,49 +4014,49 @@ abstract class AppLocalizations {
   /// No description provided for @modsFolder.
   ///
   /// In en, this message translates to:
-  /// **'Mods Folder'**
+  /// **'Mods folder'**
   String get modsFolder;
 
   /// No description provided for @subfoldersIncluded.
   ///
   /// In en, this message translates to:
-  /// **'All subfolders of the chosen folder are included\nData will be refreshed if saving changes to a folder'**
+  /// **'All its subfolders are included.\nThe library refreshes when you save another folder.'**
   String get subfoldersIncluded;
 
   /// No description provided for @select.
   ///
   /// In en, this message translates to:
-  /// **'Select'**
+  /// **'Choose'**
   String get select;
 
   /// No description provided for @savesFolder.
   ///
   /// In en, this message translates to:
-  /// **'Saves Folder'**
+  /// **'Saves folder'**
   String get savesFolder;
 
   /// No description provided for @allowCustomSavesFolderPath.
   ///
   /// In en, this message translates to:
-  /// **'Allow custom Saves folder path'**
+  /// **'Allow any Saves folder'**
   String get allowCustomSavesFolderPath;
 
   /// No description provided for @customSavesFolderHint.
   ///
   /// In en, this message translates to:
-  /// **'When enabled, the Saves folder is not required to be named \"Saves\"'**
+  /// **'The Saves folder can then have a name other than \"Saves\"'**
   String get customSavesFolderHint;
 
   /// No description provided for @backupsFolder.
   ///
   /// In en, this message translates to:
-  /// **'Backups Folder'**
+  /// **'Backup folder'**
   String get backupsFolder;
 
   /// No description provided for @backupsFolderHint.
   ///
   /// In en, this message translates to:
-  /// **'Backup Folder is required for Backup State feature to work after a restart or data refresh\nSubfolders are searched for backups, but linked folders are not\nData will be refreshed if saving changes to a folder'**
+  /// **'Without one, there is no list of backups, and the backup state is gone after a restart or refresh.\nSubfolders are searched too, but linked folders are not.\nThe library refreshes when you save another folder.'**
   String get backupsFolderHint;
 
   /// No description provided for @reset.
@@ -4056,7 +4074,7 @@ abstract class AppLocalizations {
   /// No description provided for @excludedSubfoldersHint.
   ///
   /// In en, this message translates to:
-  /// **'Subfolders inside Mods, Saves, and Saved Objects listed here will not be processed\nThe library refreshes when you save changes\nNames are case-sensitive'**
+  /// **'The app leaves out subfolders of Mods, Saves and Saved Objects with these names.\nThe library refreshes when you save changes.\nUpper and lower case matter.'**
   String get excludedSubfoldersHint;
 
   /// No description provided for @addSubfolderName.
@@ -4068,7 +4086,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkForUpdatesOnStart.
   ///
   /// In en, this message translates to:
-  /// **'Check for updates on start'**
+  /// **'Check for updates when the app starts'**
   String get checkForUpdatesOnStart;
 
   /// No description provided for @showSavedObjects.
@@ -4080,49 +4098,49 @@ abstract class AppLocalizations {
   /// No description provided for @showSavedObjectsHint.
   ///
   /// In en, this message translates to:
-  /// **'Show Saved Objects next to Mods and Saves. The library refreshes when you save changes.'**
+  /// **'Shows Saved Objects next to Mods and Saves. The library refreshes when you save changes.'**
   String get showSavedObjectsHint;
 
   /// No description provided for @forceJsonName.
   ///
   /// In en, this message translates to:
-  /// **'Force JSON name in Backup filename'**
+  /// **'Always put the JSON file name in the backup name'**
   String get forceJsonName;
 
   /// No description provided for @forceJsonNameHint.
   ///
   /// In en, this message translates to:
-  /// **'By default, the JSON filename is included in the Mod backup filename only if the JSON filename is a number.\nThis setting has no effect on backups of Saves and Saved Objects because they already always include the JSON filename.\n\nMod backup filenames example:\nJSON file name: 1234.json + Mod name: ExampleGame => Backup name: ExampleGame (1234).ttsmod\nJSON file name: test.json + Mod name: ExampleGame => Backup name: ExampleGame.ttsmod\n\nBy enabling this setting, the JSON filename will be included even if it\'s not a number.\nJSON file name: test.json + Mod name: ExampleGame => Backup name: ExampleGame (test).ttsmod\n\nAdditionally, when this setting is enabled and the tool tries to find a matching backup file, it will first try to find it\nby name containing the JSON filename (ExampleGame (test).ttsmod). If that fails, it will try to find it without\nthe JSON filename (ExampleGame.ttsmod).'**
+  /// **'Normally, the backup name of a mod only has the JSON file name if that\'s a number.\nBackups of saves always have it, and backups of saved objects never do.\n\nWithout this setting:\n1234.json of the mod ExampleGame: ExampleGame (1234).ttsmod\ntest.json of the mod ExampleGame: ExampleGame.ttsmod\n\nWith this setting:\ntest.json of the mod ExampleGame: ExampleGame (test).ttsmod\n\nThe app then looks for a backup with the JSON file name first (ExampleGame (test).ttsmod),\nand for one without it after that (ExampleGame.ttsmod).'**
   String get forceJsonNameHint;
 
   /// No description provided for @showBackupState.
   ///
   /// In en, this message translates to:
-  /// **'Show Backup State'**
+  /// **'Show backup state'**
   String get showBackupState;
 
   /// No description provided for @showBackupStateHint.
   ///
   /// In en, this message translates to:
-  /// **'Backups Folder is required to show Backup State after a restart or data refresh'**
+  /// **'Needs a backup folder to show it after a restart or refresh'**
   String get showBackupStateHint;
 
   /// No description provided for @excludeAudioAssets.
   ///
   /// In en, this message translates to:
-  /// **'Exclude audio assets'**
+  /// **'Exclude audio'**
   String get excludeAudioAssets;
 
   /// No description provided for @excludeAudioHint.
   ///
   /// In en, this message translates to:
-  /// **'When enabled, audio assets will not be available for download and backup unless modified on per-mod basis\nData will be refreshed after changing this setting'**
+  /// **'Audio isn\'t downloaded or backed up, unless you turn it on for a mod.\nThe library refreshes when you save this change.'**
   String get excludeAudioHint;
 
   /// No description provided for @presetsSavedHint.
   ///
   /// In en, this message translates to:
-  /// **'Presets are saved when you press the \"Save\" button'**
+  /// **'Presets are saved when you press \"Save\"'**
   String get presetsSavedHint;
 
   /// No description provided for @addPreset.
@@ -4146,19 +4164,19 @@ abstract class AppLocalizations {
   /// No description provided for @modsAsList.
   ///
   /// In en, this message translates to:
-  /// **'Display mods as a list instead of grid'**
+  /// **'Show mods as a list'**
   String get modsAsList;
 
   /// No description provided for @backupsAsList.
   ///
   /// In en, this message translates to:
-  /// **'Display backups as a list instead of grid'**
+  /// **'Show backups as a list'**
   String get backupsAsList;
 
   /// No description provided for @modNamesOnCards.
   ///
   /// In en, this message translates to:
-  /// **'Display mod names on grid cards'**
+  /// **'Show mod names in the grid'**
   String get modNamesOnCards;
 
   /// No description provided for @pdfThumbnails.
@@ -4170,43 +4188,43 @@ abstract class AppLocalizations {
   /// No description provided for @pdfThumbnailsHint.
   ///
   /// In en, this message translates to:
-  /// **'Sets the default view for the PDF section when a mod is opened\nYou can still toggle between URLs and thumbnails'**
+  /// **'How PDFs are shown when you open a mod.\nYou can still switch between URLs and thumbnails there.'**
   String get pdfThumbnailsHint;
 
   /// No description provided for @defaultModSort.
   ///
   /// In en, this message translates to:
-  /// **'Default mod sort'**
+  /// **'Default order of mods'**
   String get defaultModSort;
 
   /// No description provided for @defaultBackupSort.
   ///
   /// In en, this message translates to:
-  /// **'Default backup sort'**
+  /// **'Default order of backups'**
   String get defaultBackupSort;
 
   /// No description provided for @assetUrlFontSize.
   ///
   /// In en, this message translates to:
-  /// **'Asset URL font size'**
+  /// **'Font size of asset URLs'**
   String get assetUrlFontSize;
 
   /// No description provided for @fontSizeHelp.
   ///
   /// In en, this message translates to:
-  /// **'Range: 1-99 (up to 1 decimal place)\nDefault value: 12.0'**
+  /// **'From 1 to 99, with up to one decimal place.\nDefault: 12.0'**
   String get fontSizeHelp;
 
   /// No description provided for @numberOfConcurrentDownloads.
   ///
   /// In en, this message translates to:
-  /// **'Number of concurrent downloads'**
+  /// **'Downloads at the same time'**
   String get numberOfConcurrentDownloads;
 
   /// No description provided for @concurrentDownloadsHint.
   ///
   /// In en, this message translates to:
-  /// **'Lower the value if you experience working URLs failing to download when downloading from multiple URLs at once\nDefault value: 5'**
+  /// **'Try a lower number if working URLs fail to download.\nDefault: 5'**
   String get concurrentDownloadsHint;
 
   /// No description provided for @checkingDomains.
@@ -4218,13 +4236,13 @@ abstract class AppLocalizations {
   /// No description provided for @checkAllDomains.
   ///
   /// In en, this message translates to:
-  /// **'Check all Mods and Saves domains'**
+  /// **'Check all domains'**
   String get checkAllDomains;
 
   /// No description provided for @checkAllDomainsHint.
   ///
   /// In en, this message translates to:
-  /// **'Checks every unique domain referenced by Mods and Saves, including excluded domains. Any HTTP response means the domain is reachable.'**
+  /// **'Checks every domain that your mods and saves use, including excluded ones. A domain counts as reached when it answers at all.'**
   String get checkAllDomainsHint;
 
   /// No description provided for @excludedDomains.
@@ -4236,7 +4254,7 @@ abstract class AppLocalizations {
   /// No description provided for @excludedDomainsHint.
   ///
   /// In en, this message translates to:
-  /// **'Domains listed here are excluded from asset downloads\nExample: imgur.com\nNames are case-sensitive'**
+  /// **'No asset files are downloaded from these domains.\nExample: imgur.com\nUpper and lower case matter.'**
   String get excludedDomainsHint;
 
   /// No description provided for @addDomainName.
@@ -4248,31 +4266,31 @@ abstract class AppLocalizations {
   /// No description provided for @addPresetTitle.
   ///
   /// In en, this message translates to:
-  /// **'Add Preset'**
+  /// **'Add preset'**
   String get addPresetTitle;
 
   /// No description provided for @editPreset.
   ///
   /// In en, this message translates to:
-  /// **'Edit Preset'**
+  /// **'Edit preset'**
   String get editPreset;
 
   /// No description provided for @presetLabel.
   ///
   /// In en, this message translates to:
-  /// **'Preset Label'**
+  /// **'Name of the preset'**
   String get presetLabel;
 
   /// No description provided for @oldUrlPrefix.
   ///
   /// In en, this message translates to:
-  /// **'Old URL Prefix'**
+  /// **'Old URL prefix'**
   String get oldUrlPrefix;
 
   /// No description provided for @newUrlPrefix.
   ///
   /// In en, this message translates to:
-  /// **'New URL Prefix'**
+  /// **'New URL prefix'**
   String get newUrlPrefix;
 
   /// No description provided for @sizeBytes.
@@ -4302,13 +4320,13 @@ abstract class AppLocalizations {
   /// No description provided for @textCopied.
   ///
   /// In en, this message translates to:
-  /// **'{text} copied to clipboard'**
+  /// **'Copied {text}'**
   String textCopied(Object text);
 
   /// No description provided for @selectLocalFolder.
   ///
   /// In en, this message translates to:
-  /// **'Select a folder on the local file system.'**
+  /// **'Choose a folder on this computer or a connected drive.'**
   String get selectLocalFolder;
 
   /// No description provided for @libraryLoadFailed.
@@ -4326,7 +4344,7 @@ abstract class AppLocalizations {
   /// No description provided for @notDownloadedFromIcloud.
   ///
   /// In en, this message translates to:
-  /// **'Not downloaded from iCloud'**
+  /// **'A file is only in iCloud. Download it first.'**
   String get notDownloadedFromIcloud;
 
   /// No description provided for @theCopyIsDifferent.
@@ -4356,7 +4374,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadedModSuccessfully.
   ///
   /// In en, this message translates to:
-  /// **'Mod downloaded successfully: {name}'**
+  /// **'Mod downloaded: {name}'**
   String downloadedModSuccessfully(Object name);
 
   /// No description provided for @unknownError.
@@ -4368,13 +4386,13 @@ abstract class AppLocalizations {
   /// No description provided for @downloadedModsOf.
   ///
   /// In en, this message translates to:
-  /// **'Downloaded {count} of {total} mods successfully'**
-  String downloadedModsOf(Object count, Object total);
+  /// **'Downloaded {count} of {total, plural, =1{1 mod} other{{total} mods}}'**
+  String downloadedModsOf(Object count, int total);
 
   /// No description provided for @downloadedList.
   ///
   /// In en, this message translates to:
-  /// **'\nSuccessfully downloaded:'**
+  /// **'\nDownloaded:'**
   String get downloadedList;
 
   /// No description provided for @failedList.
@@ -4386,91 +4404,91 @@ abstract class AppLocalizations {
   /// No description provided for @enterModIds.
   ///
   /// In en, this message translates to:
-  /// **'Enter mod ID(s) separated by comma'**
+  /// **'Enter mod IDs, separated by commas'**
   String get enterModIds;
 
   /// No description provided for @incompleteWorkshopJson.
   ///
   /// In en, this message translates to:
-  /// **'Incomplete Workshop JSON'**
+  /// **'the Workshop file is incomplete'**
   String get incompleteWorkshopJson;
 
   /// No description provided for @expectedARegularFile.
   ///
   /// In en, this message translates to:
-  /// **'Expected a regular file'**
+  /// **'this is not a file'**
   String get expectedARegularFile;
 
   /// No description provided for @workshopInstallUnresolved.
   ///
   /// In en, this message translates to:
-  /// **'Resolve previous Workshop installation before updating'**
+  /// **'an earlier Workshop update was interrupted, resolve that first'**
   String get workshopInstallUnresolved;
 
   /// No description provided for @workshopJsonNotReplaced.
   ///
   /// In en, this message translates to:
-  /// **'Windows could not replace Workshop JSON'**
+  /// **'Windows could not replace the Workshop file'**
   String get workshopJsonNotReplaced;
 
   /// No description provided for @invalidWorkshopId.
   ///
   /// In en, this message translates to:
-  /// **'Invalid Workshop ID'**
+  /// **'invalid Workshop ID'**
   String get invalidWorkshopId;
 
   /// No description provided for @workshopHttpError.
   ///
   /// In en, this message translates to:
-  /// **'Workshop returned HTTP {code}'**
+  /// **'the Workshop answered with HTTP {code}'**
   String workshopHttpError(Object code);
 
   /// No description provided for @notATabletopMod.
   ///
   /// In en, this message translates to:
-  /// **'Not an available Tabletop Simulator mod'**
+  /// **'this is not an available Tabletop Simulator mod'**
   String get notATabletopMod;
 
   /// No description provided for @workshopUpdateTimeUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Workshop update time unavailable'**
+  /// **'the Workshop has no update time for it'**
   String get workshopUpdateTimeUnavailable;
 
   /// No description provided for @workshopFileUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Workshop file unavailable'**
+  /// **'the Workshop has no file for it'**
   String get workshopFileUnavailable;
 
   /// No description provided for @notOnWorkshop.
   ///
   /// In en, this message translates to:
-  /// **'Mod is not available on the Workshop'**
+  /// **'the mod is not on the Workshop'**
   String get notOnWorkshop;
 
   /// No description provided for @savedRefreshReason.
   ///
   /// In en, this message translates to:
-  /// **'JSON saved. Refresh the library: {reason}'**
+  /// **'the file was saved, refresh the library: {reason}'**
   String savedRefreshReason(Object reason);
 
   /// No description provided for @savedRefreshToFinish.
   ///
   /// In en, this message translates to:
-  /// **'JSON saved. Refresh the library to finish indexing.'**
+  /// **'the file was saved, refresh the library to see it'**
   String get savedRefreshToFinish;
 
   /// No description provided for @bsonDownloadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Failed to download BSON from {url}'**
+  /// **'could not download {url}'**
   String bsonDownloadFailed(Object url);
 
   /// No description provided for @emptyWorkshopData.
   ///
   /// In en, this message translates to:
-  /// **'Empty Workshop data'**
+  /// **'the Workshop file is empty'**
   String get emptyWorkshopData;
 
   /// No description provided for @modCount.
@@ -4536,7 +4554,7 @@ abstract class AppLocalizations {
   /// No description provided for @unreachableDomainCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 unreachable domain} other{{count} unreachable domains}}'**
+  /// **'{count, plural, =1{1 domain not reached} other{{count} domains not reached}}'**
   String unreachableDomainCount(int count);
 
   /// No description provided for @backupCount.
@@ -4554,7 +4572,7 @@ abstract class AppLocalizations {
   /// No description provided for @copiedMissingUrls.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Copied 1 missing URL to clipboard} other{Copied {count} missing URLs to clipboard}}'**
+  /// **'{count, plural, =1{Copied 1 missing URL} other{Copied {count} missing URLs}}'**
   String copiedMissingUrls(int count);
 
   /// No description provided for @alsoDeleteShared.
@@ -4581,17 +4599,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Rename 1 file} other{Rename {count} files}}'**
   String renameFiles(int count);
 
-  /// No description provided for @deleteUnsharedAsset.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete {count} asset file that is only used by this mod?'**
-  String deleteUnsharedAsset(Object count);
-
   /// No description provided for @deleteUnsharedAssets.
   ///
   /// In en, this message translates to:
-  /// **'Delete {count} asset files that are only used by this mod?'**
-  String deleteUnsharedAssets(Object count);
+  /// **'Do you want to delete {count, plural, =1{1 asset file} other{{count} asset files}} that no other mod uses?'**
+  String deleteUnsharedAssets(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -183,6 +183,7 @@ class MultiSelectView extends HookConsumerWidget {
                     showConfirmDialogWithCheckbox(
                       context,
                       title: appText.updateAllMods,
+                      confirmLabel: appText.updateButton,
                       message:
                           appText.workshopUpdateHint,
                       checkboxLabel: appText.forceUpdate,
@@ -237,6 +238,7 @@ class MultiSelectView extends HookConsumerWidget {
                               .read(bulkActionsProvider.notifier)
                               .checkUrlsAllMods(selectedMods.toList()));
                     },
+                    confirmLabel: appText.checkButton,
                   );
                 },
               ),

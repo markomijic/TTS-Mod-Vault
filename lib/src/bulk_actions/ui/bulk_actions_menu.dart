@@ -215,6 +215,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
               showConfirmDialogWithCheckbox(
                 context,
                 title: appText.updateAllMods,
+                confirmLabel: appText.updateButton,
                 message:
                     appText.workshopUpdateHint,
                 checkboxLabel: appText.forceUpdate,
@@ -282,6 +283,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
                         .read(bulkActionsProvider.notifier)
                         .checkUrlsAllMods(ref.read(filteredModsProvider)));
               },
+              confirmLabel: appText.checkButton,
             );
           },
         ),

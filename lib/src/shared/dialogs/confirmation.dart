@@ -35,9 +35,10 @@ Future<bool> askToConfirm(
 void showConfirmDialog(
   BuildContext context,
   String contentMessage,
-  VoidCallback onConfirm, [
+  VoidCallback onConfirm, {
   VoidCallback? onCancel,
-]) async {
+  String? confirmLabel,
+}) async {
   final result = await showDialog<String>(
     context: context,
     builder: (BuildContext context) {
@@ -52,7 +53,7 @@ void showConfirmDialog(
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop('confirm'),
-              child: Text(appText.confirm),
+              child: Text(confirmLabel ?? appText.confirm),
             ),
           ],
         ),
@@ -77,6 +78,7 @@ void showConfirmDialog(
 Future<void> showConfirmDialogWithCheckbox(
   BuildContext context, {
   required String title,
+  String? confirmLabel,
   String message = "",
   required void Function(bool checkboxValue) onConfirm,
   required String checkboxLabel,
@@ -146,7 +148,7 @@ Future<void> showConfirmDialogWithCheckbox(
                   onPressed: () => Navigator.of(
                     context,
                   ).pop({'action': 'confirm', 'checkboxValue': checkboxValue}),
-                  child: Text(appText.confirm),
+                  child: Text(confirmLabel ?? appText.confirm),
                 ),
               ],
             ),

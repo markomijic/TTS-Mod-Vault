@@ -46,9 +46,8 @@ class ToolsMenu extends ConsumerWidget {
                   () async {
                     await cleanupNotifier.executeDelete();
                   },
-                  () {
-                    cleanupNotifier.cancel();
-                  },
+                  onCancel: cleanupNotifier.cancel,
+                  confirmLabel: appText.delete,
                 );
               },
             );
@@ -69,6 +68,7 @@ class ToolsMenu extends ConsumerWidget {
               context,
               appText.clearCacheConfirm,
               () async => await ref.read(modsProvider.notifier).loadModsData(clearCache: true),
+              confirmLabel: appText.clearButton,
             );
           },
           leadingIcon: const Icon(

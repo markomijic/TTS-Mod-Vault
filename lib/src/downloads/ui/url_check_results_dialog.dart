@@ -10,9 +10,9 @@ import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
     show copyToClipboard;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
-/// Entry point for the "Check for invalid URLs" action. If [mod] already has
+/// Entry point for the "Check URLs" action. If [mod] already has
 /// cached results from a previous check, shows them immediately; otherwise runs
-/// a fresh check first. Use the dialog's "Re-check" button (which calls
+/// a fresh check first. Use the dialog's "Check again" button (which calls
 /// [runUrlCheckThenShowResults] directly) to force a fresh check.
 void showUrlCheckResults(NavigatorState navigator, WidgetRef ref, Mod mod) {
   final cached = mod.invalidUrls;

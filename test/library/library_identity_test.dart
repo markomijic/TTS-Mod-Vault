@@ -236,7 +236,7 @@ void main() {
         .startCleanup((_) => prompted = true);
     expect(prompted, isFalse);
     expect(
-        container.read(cleanupProvider).errorMessage, contains('incomplete'));
+        container.read(cleanupProvider).errorMessage, contains('before a cleanup'));
     expect(container.read(selectedModProvider)?.saveName, 'Valid');
     await fixture('Saves', 'Repaired', 'Other');
     await library.loadModsData();
@@ -469,7 +469,7 @@ void main() {
     expect(snapshot.saves.single.jsonFilePath, byPath(valid).jsonFilePath);
     await container.read(cleanupProvider.notifier).startCleanup((_) {});
     expect(
-        container.read(cleanupProvider).errorMessage, contains('incomplete'));
+        container.read(cleanupProvider).errorMessage, contains('before a cleanup'));
   });
 
   test('an action with an older entry does not bring back its URLs', () async {
@@ -511,7 +511,7 @@ void main() {
     expect(container.read(modsProvider).asData, isNull);
     await container.read(cleanupProvider.notifier).startCleanup((_) {});
     expect(
-        container.read(cleanupProvider).errorMessage, contains('incomplete'));
+        container.read(cleanupProvider).errorMessage, contains('before a cleanup'));
     await library.loadModsData();
     expect(library.getAllMods(), hasLength(2));
   });
@@ -560,7 +560,7 @@ void main() {
     expect(urls[entry.entryKey], isNull);
     await container.read(cleanupProvider.notifier).startCleanup((_) {});
     expect(
-        container.read(cleanupProvider).errorMessage, contains('incomplete'));
+        container.read(cleanupProvider).errorMessage, contains('before a cleanup'));
   });
 
   test('a URL check made after renaming survives a restart', () async {
@@ -757,7 +757,7 @@ void main() {
       expect(container.read(modsProvider).requireValue.scanIncomplete, isTrue);
       await container.read(cleanupProvider.notifier).startCleanup((_) {});
       expect(container.read(cleanupProvider).errorMessage,
-          contains('incomplete'));
+          contains('before a cleanup'));
     });
   }
 }

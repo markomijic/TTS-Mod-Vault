@@ -261,15 +261,15 @@ void main() {
       }
     }
 
-    await checkVisible('Select TTS data folder');
+    await checkVisible('Choose TTS data folder');
     final checkbox = find.byType(Checkbox);
     await tester.ensureVisible(checkbox);
     await tester.pumpAndSettle();
     await tester.tap(checkbox);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await checkVisible('Select Mods folder');
-    await checkVisible('Select Saves folder');
+    await checkVisible('Choose Mods folder');
+    await checkVisible('Choose Saves folder');
     await checkVisible('Exit');
     await checkVisible('Load');
   });
@@ -305,13 +305,13 @@ void main() {
         await tester.pumpAndSettle();
         final load = find.widgetWithText(ElevatedButton, 'Load');
         expect(tester.widget<ElevatedButton>(load).enabled, isFalse);
-        final intro = find.textContaining('Mods and/or Saves');
-        final modsLabel = find.text('Mods folder path: $mods');
+        final intro = find.textContaining('Choose them yourself');
+        final modsLabel = find.text('Mods folder: $mods');
         final wideHeight = tester.getSize(modsLabel).height;
-        await tester.tap(find.text('Select Saves folder'));
+        await tester.tap(find.text('Choose Saves folder'));
         await tester.pumpAndSettle();
         expect(tester.widget<ElevatedButton>(load).enabled, isTrue);
-        final paths = [modsLabel, find.text('Saves folder path: $saves')];
+        final paths = [modsLabel, find.text('Saves folder: $saves')];
 
         await tester.binding.setSurfaceSize(const Size(280, 180));
         await tester.pumpAndSettle();

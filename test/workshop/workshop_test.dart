@@ -162,7 +162,7 @@ void main() {
         .downloadModsByIds(modIds: ['3'], targetDirectory: workshop.path);
     expect(await mod('3').readAsString(), original);
     expect(await stage.readAsString(), 'occupied');
-    expect(message, isNot(contains('successfully')));
+    expect(message, isNot(contains('Mod downloaded')));
   });
 
   test(
@@ -177,7 +177,7 @@ void main() {
         index: (_) async => null,
       );
       expect(result.status, InstallStatus.needsReindex);
-      expect(result.error, contains('Refresh'));
+      expect(result.error, contains('refresh the library'));
       expect(jsonDecode(await mod('3').readAsString())['SaveName'], 'New 3');
     },
   );
@@ -218,7 +218,7 @@ void main() {
         modIds: ['3'],
         targetDirectory: workshop.path,
       );
-      expect(result, contains('successfully'));
+      expect(result, contains('Mod downloaded'));
       final post = adapter.requests.first;
       expect(
         post.uri.toString(),
@@ -270,7 +270,7 @@ void main() {
       final result = await container
           .read(downloadProvider.notifier)
           .downloadModsByIds(modIds: ['3'], targetDirectory: workshop.path);
-      expect(result, contains('successfully'));
+      expect(result, contains('Mod downloaded'));
       expect(requests, ['/3', '/preview']);
       expect(await file.readAsBytes(), previous);
       expect(
@@ -301,7 +301,7 @@ void main() {
         final result = await container
             .read(downloadProvider.notifier)
             .downloadModsByIds(modIds: ['3'], targetDirectory: workshop.path);
-        expect(result, isNot(contains('successfully')));
+        expect(result, isNot(contains('Mod downloaded')));
         expect(requests, ['/3']);
         expect(await mod('3').readAsString(), original);
         expect(container.read(downloadProvider).isDownloading, isFalse);

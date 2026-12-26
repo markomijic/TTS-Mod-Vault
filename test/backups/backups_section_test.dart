@@ -258,7 +258,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.byType(ModsGridCard), buttons: kSecondaryButton);
       await settle(tester);
-      await tap(tester, 'Go to Backup');
+      await tap(tester, 'Go to backup');
 
       final shown = find.ancestor(
           of: find.text('Game 48 (48)'),
@@ -468,7 +468,7 @@ void main() {
       backupFile('Twin (70)').path,
     };
     await settle(tester);
-    expect(find.text('Imported, fits several entries'), findsOneWidget);
+    expect(find.text('Imported, but fits several entries'), findsOneWidget);
     expect(find.text('Go to mod'), findsNothing);
   });
 
@@ -530,7 +530,7 @@ void main() {
     await tester.tap(find.text('Ask each time').last);
     await settle(tester);
     await tap(tester, 'Import');
-    for (final answer in ['Use backup JSON file', 'Keep current JSON file']) {
+    for (final answer in ["Use the backup's file", 'Keep my file']) {
       for (var i = 0; i < 50 && find.text(answer).evaluate().isEmpty; i++) {
         await settle(tester);
       }

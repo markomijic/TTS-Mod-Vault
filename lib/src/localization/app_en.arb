@@ -9,8 +9,8 @@
       "version": {}
     }
   },
-  "helpFeedback": "Help & Feedback",
-  "failedToOpen": "Failed to open: {url}",
+  "helpFeedback": "Help & feedback",
+  "failedToOpen": "Could not open {url}",
   "@failedToOpen": {
     "placeholders": {
       "url": {}
@@ -18,66 +18,70 @@
   },
   "checkForUpdates": "Check for updates",
   "noNewUpdatesFound": "No new updates found",
-  "endorseOnNexusmods": "Endorse on NexusMods",
+  "endorseOnNexusmods": "Endorse on Nexus Mods",
   "supportOnKoFi": "Support on Ko-fi",
   "help": "Help",
   "refresh": "Refresh",
   "refreshAllData": "Refresh all data?",
-  "clearCacheHint": "This option also discards saved information about your backups and the results of URL checks\n\nBackups are read again, which takes longer if you have many\n\nYour asset files won't be affected",
+  "clearCacheHint": "Also forgets what the Vault knows about your backups, and the results of URL checks.\n\nAll backups are read again, which takes longer if you have many.\n\nYour asset files stay as they are.",
   "clearVaultCache": "Clear Vault cache",
   "cleanup": "Cleanup",
   "modsSavesAndSavedObjects": "mods, saves and saved objects",
   "modsAndSaves": "mods and saves",
-  "cleanupConfirm": "{count} asset files found that are not used by any of your {types}.\n\nAre you sure you want to delete them?",
+  "cleanupConfirm": "{count, plural, =1{1 asset file isn't} other{{count} asset files aren't}} used by any of your {types}.\n\nDo you want to delete {count, plural, =1{it} other{them}}?",
   "@cleanupConfirm": {
     "placeholders": {
-      "count": {},
+      "count": {
+        "type": "int"
+      },
       "types": {}
     }
   },
   "importBackups": "Import backups",
   "importJson": "Import JSON",
-  "downloadWorkshopMods": "Download Workshop Mods",
+  "downloadWorkshopMods": "Download Workshop mods",
   "settings": "Settings",
   "couldNotOpenYourSettings": "Could not open your settings.",
   "settingsNotCopied": "Could not copy your settings from the Documents folder.",
-  "startWithNewSettingsHint": "You can also start with new settings. The earlier ones stay in the Documents folder, but the Vault will not copy them later.",
+  "startWithNewSettingsHint": "You can also start with new settings. The earlier ones stay in the Documents folder, but the Vault won't copy them later.",
   "retry": "Retry",
   "startWithNewSettings": "Start with new settings",
   "exit": "Exit",
-  "foldersNotFound": "Mods and/or Saves folders have not been found, please locate them manually.\nTabletop Simulator data folder usually contains folders: DLC, Mods, Saves, Screenshots.\nOnly Mods and Saves folders are required.",
-  "separateFolders": "I have separate Mods and Saves folders",
-  "modsFolderPath": "Mods folder path: {path}",
+  "foldersNotFound": "The Mods or Saves folder wasn't found. Choose them yourself.\nThe data folder of Tabletop Simulator usually has the folders DLC, Mods, Saves and Screenshots.\nOnly Mods and Saves are needed.",
+  "separateFolders": "My Mods and Saves folders are in different places",
+  "modsFolderPath": "Mods folder: {path}",
   "@modsFolderPath": {
     "placeholders": {
       "path": {}
     }
   },
-  "savesFolderPath": "Saves folder path: {path}",
+  "savesFolderPath": "Saves folder: {path}",
   "@savesFolderPath": {
     "placeholders": {
       "path": {}
     }
   },
-  "selectTtsDataFolder": "Select TTS data folder",
-  "failedToOpenFilePicker": "Failed to open file picker",
-  "invalidModsFolder": "Invalid Mods folder",
-  "invalidTabletopSimulatorDataFolder": "Invalid Tabletop Simulator data folder",
-  "selectModsFolder": "Select Mods folder",
-  "selectSavesFolder": "Select Saves folder",
-  "invalidSavesFolder": "Invalid Saves folder",
+  "selectTtsDataFolder": "Choose TTS data folder",
+  "failedToOpenFilePicker": "Could not open the file picker",
+  "invalidModsFolder": "No Mods folder was found there",
+  "invalidTabletopSimulatorDataFolder": "No Mods and Saves folders were found there",
+  "selectModsFolder": "Choose Mods folder",
+  "selectSavesFolder": "Choose Saves folder",
+  "invalidSavesFolder": "No Saves folder was found there",
   "load": "Load",
-  "cleanupConfirmShort": "{count} files found that are not used by any of your {types}.\nAre you sure you want to delete them?",
+  "cleanupConfirmShort": "{count, plural, =1{1 file isn't} other{{count} files aren't}} used by any of your {types}.\nDo you want to delete {count, plural, =1{it} other{them}}?",
   "@cleanupConfirmShort": {
     "placeholders": {
-      "count": {},
+      "count": {
+        "type": "int"
+      },
       "types": {}
     }
   },
   "cleanUpUnusedFiles": "Clean up unused files",
-  "clearCacheConfirm": "This will clear the Vault's cache and reload mod information from your files.\n\nYour downloaded asset files will not be affected.\n\nContinue?",
+  "clearCacheConfirm": "This clears the Vault's cache and reads your library again.\n\nYour asset files stay as they are.",
   "tools": "Tools",
-  "updateAvailable": "Your version: {currentVersion}\nLatest version: {latestVersion}\n\nA new application version is available.\nWould you like to open the download page?",
+  "updateAvailable": "A new version is available.\n\nYour version: {currentVersion}\nLatest version: {latestVersion}\n\nDo you want to open the download page?",
   "@updateAvailable": {
     "placeholders": {
       "currentVersion": {},
@@ -94,7 +98,7 @@
     }
   },
   "detailStack": "Stack",
-  "folderListingStopped": "Listing {folder} stopped",
+  "folderListingStopped": "reading {folder} stopped",
   "@folderListingStopped": {
     "placeholders": {
       "folder": {}
@@ -110,9 +114,9 @@
   "image": "Image",
   "model": "Model",
   "cleanupStarted": "Cleanup started: looking for unused files",
-  "cleanupNeedsFullScan": "Library scan incomplete. Resolve load issues and refresh before cleanup.",
-  "noModsAvailableCancellingCleanup": "no mods available, cancelling cleanup",
-  "cleanupNeedsReferences": "Asset references incomplete. Refresh before cleanup.",
+  "cleanupNeedsFullScan": "Not all of the library could be read. Fix the load issues and refresh before a cleanup.",
+  "noModsAvailableCancellingCleanup": "the library is empty",
+  "cleanupNeedsReferences": "Not all assets of the library are known. Refresh before a cleanup.",
   "cleanupSkippedAFolder": "Cleanup skipped a folder: {reason}",
   "@cleanupSkippedAFolder": {
     "placeholders": {
@@ -157,23 +161,27 @@
   "cleanupCancelled": "Cleanup cancelled: no files were deleted",
   "filesChangedSinceCheck": "files changed since the check, or several match it now",
   "notAFileAnymore": "it is no longer a file",
-  "scanningForDeletion": "Scanning for assets that can be safely deleted...",
+  "scanningForDeletion": "Looking for assets that can be safely deleted...",
   "noAssetFilesToDelete": "No asset files to delete: {name}",
   "@noAssetFilesToDelete": {
     "placeholders": {
       "name": {}
     }
   },
-  "allAssetsShared": "All {count} asset(s) are shared with other mods",
+  "allAssetsShared": "{count, plural, =1{The only asset is} other{All {count} assets are}} shared with other mods",
   "@allAssetsShared": {
     "placeholders": {
-      "count": {}
+      "count": {
+        "type": "int"
+      }
     }
   },
-  "assetsCanBeDeleted": "Found {count} asset(s) that can be safely deleted",
+  "assetsCanBeDeleted": "Found {count, plural, =1{1 asset} other{{count} assets}} that can be safely deleted",
   "@assetsCanBeDeleted": {
     "placeholders": {
-      "count": {}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "assetFilesNotDeleted": "Asset files not deleted: {name}, {reason}",
@@ -183,13 +191,13 @@
       "reason": {}
     }
   },
-  "errorScanningAssets": "Error scanning assets: {error}",
+  "errorScanningAssets": "Could not check the assets: {error}",
   "@errorScanningAssets": {
     "placeholders": {
       "error": {}
     }
   },
-  "assetsNotDeletedUnknownUse": "Asset files not deleted: {name}, it is not known which other mods use them",
+  "assetsNotDeletedUnknownUse": "Asset files not deleted: {name}, it isn't known which other mods use them",
   "@assetsNotDeletedUnknownUse": {
     "placeholders": {
       "name": {}
@@ -203,7 +211,7 @@
       "files": {}
     }
   },
-  "deletionSkippedUnknownUse": "Deletion skipped. Duplicate library entries or missing references prevent checking which mods share these assets.",
+  "deletionSkippedUnknownUse": "Nothing was deleted. The library has duplicate entries or some that can't be read, so it isn't known which mods share these assets.",
   "deletingAssets": "Deleting assets...",
   "deletingAssetFiles": "Deleting asset files: {name}",
   "@deletingAssetFiles": {
@@ -211,13 +219,15 @@
       "name": {}
     }
   },
-  "assetsDeleted": "Successfully deleted {count} asset(s)",
+  "assetsDeleted": "{count, plural, =1{1 asset} other{{count} assets}} deleted",
   "@assetsDeleted": {
     "placeholders": {
-      "count": {}
+      "count": {
+        "type": "int"
+      }
     }
   },
-  "errorDeletingAssets": "Error deleting assets: {error}",
+  "errorDeletingAssets": "Could not delete the assets: {error}",
   "@errorDeletingAssets": {
     "placeholders": {
       "error": {}
@@ -231,7 +241,7 @@
       "reason": {}
     }
   },
-  "assetListMayBeOld": "The list of asset files may be old, refresh the library: {reason}",
+  "assetListMayBeOld": "The list of asset files may be out of date. Refresh the library: {reason}",
   "@assetListMayBeOld": {
     "placeholders": {
       "reason": {}
@@ -239,7 +249,7 @@
   },
   "fileWord": "file",
   "filesWord": "files",
-  "itsPlaceIsNotKnown": "its place is not known",
+  "itsPlaceIsNotKnown": "it isn't known where it is",
   "fileDeletedFor": "{name}: {file} deleted",
   "@fileDeletedFor": {
     "placeholders": {
@@ -248,19 +258,19 @@
     }
   },
   "itNoLongerExists": "it no longer exists",
-  "openFile": "Open File",
-  "openInFileExplorer": "Open in File Explorer",
-  "openUrlInBrowser": "Open URL in Browser",
-  "checkIfInvalid": "Check if invalid",
+  "openFile": "Open file",
+  "openInFileExplorer": "Open in file explorer",
+  "openUrlInBrowser": "Open URL in browser",
+  "checkIfInvalid": "Check if valid",
   "checkIfShared": "Check if shared",
   "copyUrl": "Copy URL",
-  "copyFilename": "Copy Filename",
+  "copyFilename": "Copy file name",
   "download": "Download",
   "deleteAssetFile": "Delete asset file",
   "replaceUrl": "Replace URL",
   "urlIsValid": "URL is valid",
-  "urlIsNotValid": "URL is not valid",
-  "assetNotShared": "Asset is not shared with other mods",
+  "urlIsNotValid": "URL is invalid",
+  "assetNotShared": "No other mod uses this asset",
   "deleteSharedAssetFile": "Delete shared asset file",
   "deleteAnywayConfirm": "{summary}\n\nDelete anyway?",
   "@deleteAnywayConfirm": {
@@ -268,14 +278,14 @@
       "summary": {}
     }
   },
-  "deleteFileConfirm": "{warning}Are you sure you want to delete this file?\n\n{file}",
+  "deleteFileConfirm": "{warning}Do you want to delete this file?\n\n{file}",
   "@deleteFileConfirm": {
     "placeholders": {
       "warning": {},
       "file": {}
     }
   },
-  "viewDetails": "View Details",
+  "viewDetails": "View details",
   "delete": "Delete",
   "legendTitle": "Asset file status:\n",
   "legendRed": "• Red",
@@ -285,31 +295,31 @@
   "legendBlue": "• Blue",
   "legendLastSelected": " - Last selected URL\n\n",
   "legendActions": "Actions:\n",
-  "selectedModHelp": "• Left/right-click a URL to see options\n• Double-click a PDF thumbnail to open the file \n• Download button: Attempt to download all missing asset files\n• Backup button: Create and verify a backup of the entry and its available assets\n• Menu button: additional options",
+  "selectedModHelp": "• Left-click or right-click a URL to see options\n• Double-click a PDF thumbnail to open the file\n• Download: gets all missing asset files\n• Back up: creates and checks a backup with all asset files you have\n• Menu: more actions",
   "fileDeleted": "File deleted",
-  "failedToDeleteFile": "Failed to delete file",
-  "failedToLoadImage": "Failed to load image",
-  "imagesViewerHelp": "• Double-click to open image file\n• Left/Right-click to see options",
+  "failedToDeleteFile": "Could not delete the file",
+  "failedToLoadImage": "Could not load the image",
+  "imagesViewerHelp": "• Double-click an image to open the file\n• Left-click or right-click it to see options",
   "notDownloadedYet": "Not downloaded",
-  "failedToLoadPdf": "Failed to load PDF",
-  "sharingUnknown": "Not every mod could be read, so this file may also be used by another one. Refresh to check again.",
-  "assetSharedWith": "This asset is shared with {entries}.",
+  "failedToLoadPdf": "Could not load the PDF",
+  "sharingUnknown": "Not every mod could be read, so another one may also use this file. Refresh to check again.",
+  "assetSharedWith": "This asset is also used by {entries}.",
   "@assetSharedWith": {
     "placeholders": {
       "entries": {}
     }
   },
-  "sharedAsset": "Shared Asset",
-  "notAZipFile": "Not a ZIP file",
-  "zipListDamaged": "The list of files is damaged",
+  "sharedAsset": "Shared asset",
+  "notAZipFile": "it is not a ZIP file",
+  "zipListDamaged": "the list of files is damaged",
   "backupStarted": "Backup started: {name}",
   "@backupStarted": {
     "placeholders": {
       "name": {}
     }
   },
-  "backupUnavailableAfterWriting": "Backup unavailable after writing",
-  "backupFinishedIncomplete": "Backup finished without some assets: {name}, {missing} missing, {ambiguous} ambiguous",
+  "backupUnavailableAfterWriting": "the backup is not there after writing it",
+  "backupFinishedIncomplete": "Backup finished without some assets: {name}, {missing} missing, {ambiguous} with several matches",
   "@backupFinishedIncomplete": {
     "placeholders": {
       "name": {},
@@ -333,7 +343,7 @@
   },
   "upToDate": "Up to date",
   "outOfDate": "Out of date",
-  "assetCountMismatch": "Asset count mismatch",
+  "assetCountMismatch": "Different number of assets",
   "noBackup": "No backup",
   "nameAscending": "A-Z",
   "nameDescending": "Z-A",
@@ -341,8 +351,8 @@
   "smallest": "Smallest",
   "newest": "Newest",
   "oldest": "Oldest",
-  "hasMatchingMod": "Has matching mod",
-  "noMatchingMod": "No matching mod",
+  "hasMatchingMod": "Has a clear match",
+  "noMatchingMod": "No clear match",
   "sizeMegabytes": "{size} MB",
   "@sizeMegabytes": {
     "placeholders": {
@@ -363,48 +373,48 @@
       "reason": {}
     }
   },
-  "missingBackupSource": "Missing backup source",
-  "sourceOutsideBackupRoot": "Source outside backup root",
-  "fileChanged": "File changed: {path}",
+  "missingBackupSource": "a file for the backup is missing",
+  "sourceOutsideBackupRoot": "a file for the backup is outside its folder",
+  "fileChanged": "file changed: {path}",
   "@fileChanged": {
     "placeholders": {
       "path": {}
     }
   },
-  "unexpectedBackupEntryCount": "Unexpected backup entry count",
-  "unexpectedBackupEntryFor": "Unexpected backup entry for {file}",
+  "unexpectedBackupEntryCount": "the backup has a wrong number of files",
+  "unexpectedBackupEntryFor": "the backup has another file in place of {file}",
   "@unexpectedBackupEntryFor": {
     "placeholders": {
       "file": {}
     }
   },
-  "incorrectSizeFor": "Incorrect size for {file}",
+  "incorrectSizeFor": "{file} has a wrong size in the backup",
   "@incorrectSizeFor": {
     "placeholders": {
       "file": {}
     }
   },
-  "shortReadFor": "Short read for {file}",
+  "shortReadFor": "{file} is incomplete in the backup",
   "@shortReadFor": {
     "placeholders": {
       "file": {}
     }
   },
-  "checksumMismatchFor": "Checksum mismatch for {file}",
+  "checksumMismatchFor": "{file} is damaged in the backup",
   "@checksumMismatchFor": {
     "placeholders": {
       "file": {}
     }
   },
-  "aFileAlreadyExists": "A file already exists",
-  "theExistingBackupChanged": "The existing backup changed",
-  "invalidArchiveEntry": "Invalid archive entry",
-  "unknownBackupFolder": "Unknown backup folder",
-  "missingRestoreFolder": "Missing restore folder",
-  "restoreFolderMismatch": "Restore folder does not match the entry type",
-  "expectedOneLibraryJson": "Expected one library JSON",
-  "invalidOrDuplicateRestoreDestination": "Invalid or duplicate restore destination",
-  "linkedRestoreFolder": "Linked restore folder",
+  "aFileAlreadyExists": "there is already a file",
+  "theExistingBackupChanged": "the existing backup changed",
+  "invalidArchiveEntry": "the backup has a file that can't be restored",
+  "unknownBackupFolder": "the backup has an unknown folder",
+  "missingRestoreFolder": "the folder to restore to is not set",
+  "restoreFolderMismatch": "the folder doesn't fit what is in the backup",
+  "expectedOneLibraryJson": "the backup must have the JSON file of one mod, save or saved object",
+  "invalidOrDuplicateRestoreDestination": "the backup has a file twice, or one outside its folder",
+  "linkedRestoreFolder": "the folder to restore to is a link",
   "jsonImportStarted": "JSON import started: {file}",
   "@jsonImportStarted": {
     "placeholders": {
@@ -453,10 +463,12 @@
       "reason": {}
     }
   },
-  "importBackupsTitle": "Import {count} backups?",
+  "importBackupsTitle": "Import {count, plural, =1{1 backup} other{{count} backups}}?",
   "@importBackupsTitle": {
     "placeholders": {
-      "count": {}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "importTitle": "Import {backups}?",
@@ -471,14 +483,14 @@
       "backups": {}
     }
   },
-  "importAllConfirm": "{backups} will be imported into Tabletop Simulator.\n\nAre you sure?",
+  "importAllConfirm": "{backups} will be imported into Tabletop Simulator.\n\nDo you want to continue?",
   "@importAllConfirm": {
     "placeholders": {
       "backups": {}
     }
   },
   "importButton": "Import",
-  "deleteBackupConfirm": "Are you sure you want to delete this backup?\n\n{file}",
+  "deleteBackupConfirm": "Do you want to delete this backup?\n\n{file}",
   "@deleteBackupConfirm": {
     "placeholders": {
       "file": {}
@@ -504,7 +516,7 @@
     }
   },
   "continueLabel": "Continue",
-  "deleteAllConfirm": "{warning}\n\nAre you sure you want to delete {backups}?",
+  "deleteAllConfirm": "{warning}\n\nDo you really want to delete {backups}?",
   "@deleteAllConfirm": {
     "placeholders": {
       "warning": {},
@@ -513,7 +525,7 @@
   },
   "deleteForGood": "Delete for good",
   "deletedForGood": "Backups are deleted for good, not moved to the trash. They can't be recovered.",
-  "bulkActionsLimitedHint": "Bulk actions will apply only to the current selection because of search and/or filters",
+  "bulkActionsLimitedHint": "Bulk actions only apply to what the search and filters show",
   "importAllBackups": "Import all",
   "deleteAllBackups": "Delete all",
   "bulkActionsOf": "Bulk actions ({shown}/{total})",
@@ -524,7 +536,7 @@
     }
   },
   "bulkActions": "Bulk actions",
-  "importBackup": "Import Backup",
+  "importBackup": "Import backup",
   "filtersActive": "Filters ({count})",
   "@filtersActive": {
     "placeholders": {
@@ -540,14 +552,14 @@
       "count": {}
     }
   },
-  "matchingMod": "Matching mod",
-  "matchingModActive": "Matching mod ({count})",
+  "matchingMod": "Library",
+  "matchingModActive": "Library ({count})",
   "@matchingModActive": {
     "placeholders": {
       "count": {}
     }
   },
-  "selectFolderForBackup": "Select a folder to backup {name}",
+  "selectFolderForBackup": "Choose a folder for the backup of {name}",
   "@selectFolderForBackup": {
     "placeholders": {
       "name": {}
@@ -559,21 +571,21 @@
       "name": {}
     }
   },
-  "backupVerificationFor": "Verifying backup for {name}",
+  "backupVerificationFor": "Checking the backup of {name}",
   "@backupVerificationFor": {
     "placeholders": {
       "name": {}
     }
   },
-  "command": "command",
-  "controlButton": "control button",
-  "backupsHelp": "• Left-click a backup to see what's inside and actions\n• Right-click a backup to see the actions here\n• Left-click while holding {key} to select multiple backups\n• A green icon means that the mod, save or saved object is in your library\n• Bulk actions are affected by search and filters",
+  "command": "Command",
+  "controlButton": "Control",
+  "backupsHelp": "• Left-click a backup to see its files and actions\n• Right-click a backup to see its actions right there\n• Hold {key} and left-click to select several backups\n• A green icon means that the mod, save or saved object is in your library\n• Bulk actions only apply to what the search and filters show",
   "@backupsHelp": {
     "placeholders": {
       "key": {}
     }
   },
-  "selectNewFolder": "Select new folder",
+  "selectNewFolder": "Choose another folder",
   "replace": "Replace",
   "keepMyNewerFile": "Keep my newer file",
   "useTheBackupsFile": "Use the backup's file",
@@ -587,23 +599,23 @@
   "newerFileQuestion": "If your JSON file is newer than the one in the backup:",
   "allAlreadyImported": "All of them are already imported.",
   "assetsImportedEitherWay": "The asset files are imported either way.",
-  "selectFolder": "Select folder",
-  "jsonFilepath": "JSON filepath: {file}",
+  "selectFolder": "Choose folder",
+  "jsonFilepath": "JSON file: {file}",
   "@jsonFilepath": {
     "placeholders": {
       "file": {}
     }
   },
-  "selectJson": "Select JSON",
-  "imageFilepath": "Image filepath: {file}",
+  "selectJson": "Choose JSON file",
+  "imageFilepath": "Image: {file}",
   "@imageFilepath": {
     "placeholders": {
       "file": {}
     }
   },
   "clearSelection": "Clear selection",
-  "selectImageOptional": "Select Image (Optional)",
-  "savedAsPng": "Will be saved as: {file}.png",
+  "selectImageOptional": "Choose image (optional)",
+  "savedAsPng": "Saved as: {file}.png",
   "@savedAsPng": {
     "placeholders": {
       "file": {}
@@ -616,39 +628,43 @@
       "folder": {}
     }
   },
-  "conflictTitle": "Backup is older than your current file",
-  "conflictQuestion": "The backup for \"{file}\" contains an older version of the file than the one you currently have.\n\nChoose which file to keep:",
+  "conflictTitle": "The backup is older than your file",
+  "conflictQuestion": "The backup of \"{file}\" has an older version of the file than you have now.\n\nWhich one do you want to keep?",
   "@conflictQuestion": {
     "placeholders": {
       "file": {}
     }
   },
-  "notAvailable": "N/A",
-  "conflictCurrentFile": "Your current file: {date}\n{assets} asset files",
+  "notAvailable": "Unknown",
+  "conflictCurrentFile": "Your file: {date}\n{assets, plural, =1{1 asset file} other{{assets} asset files}}",
   "@conflictCurrentFile": {
     "placeholders": {
       "date": {},
-      "assets": {}
+      "assets": {
+        "type": "int"
+      }
     }
   },
-  "conflictBackupFile": "Backup file: {date}\n{assets} asset files",
+  "conflictBackupFile": "File in the backup: {date}\n{assets, plural, =1{1 asset file} other{{assets} asset files}}",
   "@conflictBackupFile": {
     "placeholders": {
       "date": {},
-      "assets": {}
+      "assets": {
+        "type": "int"
+      }
     }
   },
-  "conflictAssetsNote": "Either way, the asset files from the backup will be imported — only the JSON file is affected by your choice.",
-  "useBackupJsonFile": "Use backup JSON file",
-  "keepCurrentJsonFile": "Keep current JSON file",
-  "renameOldBackupsIntro": "Rename mod backups created by TTS Mod Vault versions 1.0.0 - 1.1.0 to match backup naming format in 1.2.0 to work with Backup State feature",
-  "renameOldBackupsHelp": "TTS Mod Vault versions 1.0.0 - 1.1.0 used a mod backup name format that did not fully match the one used by TTS Mod Backup.\n\nIn version 1.2.0 the Backup State feature has been added and made to work with mod backups created by TTS Mod Backup.\nThis tool can rename mod backups made with TTS Mod Vault 1.0.0 - 1.1.0 to use the new mod backup name format and therefore work with the new Backup State feature.\n\nNote that this applies only to backups of mods and no other types (saves & saved objects)!\nIf you find any issue where the new format does not match what TTS Mod Backup would have created, please let me know (Help -> Help & Feedback).\nApologies for any inconvenience this may have caused, and thank you for your understanding.",
-  "currentName": "Current Name",
-  "fixedName": "Fixed Name",
-  "backupFolderMissing": "Set your backups folder in Settings first!",
-  "allFilesAreCorrectlyNamed": "All files are correctly named!",
-  "selectAll": "Select All",
-  "deselectAll": "Deselect All",
+  "conflictAssetsNote": "This is only about the JSON file. The asset files are imported either way.",
+  "useBackupJsonFile": "Use the backup's file",
+  "keepCurrentJsonFile": "Keep my file",
+  "renameOldBackupsIntro": "Backups of mods made with TTS Mod Vault 1.0.0 to 1.1.0 need a new name, so that the app finds them",
+  "renameOldBackupsHelp": "TTS Mod Vault 1.0.0 to 1.1.0 named backups of mods a bit differently than TTS Mod Backup does.\n\nSince 1.2.0 the names are the same, and the app needs them to find the backup of a mod. This tool renames older backups.\n\nIt's only for backups of mods. Deselect backups of saves and saved objects, or the app won't find them anymore.\nIf a new name isn't what TTS Mod Backup would use, please let me know under Help → Help & feedback.",
+  "currentName": "Current name",
+  "fixedName": "New name",
+  "backupFolderMissing": "Choose a backup folder in Settings first.",
+  "allFilesAreCorrectlyNamed": "All files have the right name.",
+  "selectAll": "Select all",
+  "deselectAll": "Deselect all",
   "selectedOf": "{count} of {total} selected",
   "@selectedOf": {
     "placeholders": {
@@ -656,31 +672,34 @@
       "total": {}
     }
   },
-  "renameOldBackupsAfter": "Data will be refreshed after renaming files.\nIf a file under new name already exists it will be skipped.",
+  "renameOldBackupsAfter": "The library refreshes afterwards.\nA file is skipped if its new name is already taken.",
   "selectFilesToRename": "Select files to rename",
-  "backupStateHint": "Set a backup folder in Settings to show backup state after a restart or data refresh\nOr disable Backup State feature in Settings to hide this warning",
+  "backupStateHint": "Without a backup folder in Settings, the backup state is gone after a restart or refresh.\nTurn off the backup state in Settings to hide this warning.",
   "confirm": "Confirm",
-  "backupEntryTitle": "Backup {name}",
+  "updateButton": "Update",
+  "checkButton": "Check",
+  "clearButton": "Clear",
+  "backupEntryTitle": "Back up {name}",
   "@backupEntryTitle": {
     "placeholders": {
       "name": {}
     }
   },
-  "backupLocation": "Backup location:",
+  "backupLocation": "Location:",
   "replaceExisting": "Replace existing",
   "downloadMissingAssetsFirst": "Download missing assets first",
   "afterBackup": "After backup:",
-  "setAsDefaultBackupFolder": "Set as default backup folder",
-  "defaultFolderHint": "After the backup finishes, this folder will be saved as your default backup folder and a full data reload will run.",
-  "backupTo": "Backup to: {folder}",
+  "setAsDefaultBackupFolder": "Use as the default backup folder",
+  "defaultFolderHint": "After the backup, this folder becomes your default backup folder and the library refreshes.",
+  "backupTo": "Back up to: {folder}",
   "@backupTo": {
     "placeholders": {
       "folder": {}
     }
   },
-  "noFolderSelected": "(select folder)",
-  "backupAlreadyExists": "Backup already exists",
-  "replaceUnknownBackup": "Replace this file? It can hold assets that are no longer on this computer.\n\n{path}",
+  "noFolderSelected": "(no folder chosen)",
+  "backupAlreadyExists": "There is already a backup",
+  "replaceUnknownBackup": "Do you want to replace this file? It can have assets that are no longer on this computer.\n\n{path}",
   "@replaceUnknownBackup": {
     "placeholders": {
       "path": {}
@@ -690,12 +709,14 @@
   "noBackupsFound": "No backups found",
   "imported": "Imported",
   "notImported": "Not imported",
-  "backupSummary": "{status}\n{size}\n{assets} asset files\n{date}",
+  "backupSummary": "{status}\n{size}\n{assets, plural, =1{1 asset file} other{{assets} asset files}}\n{date}",
   "@backupSummary": {
     "placeholders": {
       "status": {},
       "size": {},
-      "assets": {},
+      "assets": {
+        "type": "int"
+      },
       "date": {}
     }
   },
@@ -713,10 +734,10 @@
     }
   },
   "readingTheBackup": "Reading the backup...",
-  "backupEmpty": "There are no files in this backup",
+  "backupEmpty": "This backup has no files",
   "noFilesMatchTheSearch": "No files match the search",
   "backupOfOlderVersion": "Older backup of an imported mod",
-  "importedFitsSeveralEntries": "Imported, fits several entries",
+  "importedFitsSeveralEntries": "Imported, but fits several entries",
   "folderName": "Folder: {folder}",
   "@folderName": {
     "placeholders": {
@@ -753,7 +774,7 @@
       "reason": {}
     }
   },
-  "fileCountsMayBeOld": "The file counts of other mods may be old, refresh the library: {reason}",
+  "fileCountsMayBeOld": "The file counts of other mods may be out of date. Refresh the library: {reason}",
   "@fileCountsMayBeOld": {
     "placeholders": {
       "reason": {}
@@ -793,7 +814,7 @@
       "items": {}
     }
   },
-  "preparingBackupsForAll": "Preparing backups for all {types}",
+  "preparingBackupsForAll": "Preparing the backups of all {types}",
   "@preparingBackupsForAll": {
     "placeholders": {
       "types": {}
@@ -814,7 +835,7 @@
       "total": {}
     }
   },
-  "deletingAssetsOfEntry": "Deleting assets for \"{name}\" ({current}/{total})",
+  "deletingAssetsOfEntry": "Deleting assets of \"{name}\" ({current}/{total})",
   "@deletingAssetsOfEntry": {
     "placeholders": {
       "name": {},
@@ -841,7 +862,7 @@
       "items": {}
     }
   },
-  "keptFoundBackup": "{name}: kept a backup that was found in its place. No backup was made and no local files were deleted.",
+  "keptFoundBackup": "{name}: there was already a backup in its place. It was kept, no new one was made and no local files were deleted.",
   "@keptFoundBackup": {
     "placeholders": {
       "name": {}
@@ -854,7 +875,7 @@
     }
   },
   "bulkDownloadAndBackup": "Bulk download and backup",
-  "downloadAndBackupEntry": "Downloading & backing up \"{name}\" ({current}/{total})",
+  "downloadAndBackupEntry": "Downloading and backing up \"{name}\" ({current}/{total})",
   "@downloadAndBackupEntry": {
     "placeholders": {
       "name": {},
@@ -883,7 +904,7 @@
     }
   },
   "checkingUrls": "Checking URLs...",
-  "checkingUrlsOfEntry": "Checking URLs for \"{name}\" ({current}/{total})",
+  "checkingUrlsOfEntry": "Checking URLs of \"{name}\" ({current}/{total})",
   "@checkingUrlsOfEntry": {
     "placeholders": {
       "name": {},
@@ -911,7 +932,7 @@
       "mods": {}
     }
   },
-  "updatingUrlsOfEntry": "Updating URLs for \"{name}\" ({current}/{total})",
+  "updatingUrlsOfEntry": "Updating URLs of \"{name}\" ({current}/{total})",
   "@updatingUrlsOfEntry": {
     "placeholders": {
       "name": {},
@@ -933,7 +954,7 @@
       "items": {}
     }
   },
-  "bulkUrlUpdateStopped": "Bulk URL update stopped at {name}: {reason}, {mods} changed before",
+  "bulkUrlUpdateStopped": "Bulk URL update stopped at {name}: {reason}. {mods} changed before that.",
   "@bulkUrlUpdateStopped": {
     "placeholders": {
       "name": {},
@@ -976,10 +997,12 @@
       "file": {}
     }
   },
-  "importSeveralTitle": "Import of {count} backups",
+  "importSeveralTitle": "Import of {count, plural, =1{1 backup} other{{count} backups}}",
   "@importSeveralTitle": {
     "placeholders": {
-      "count": {}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "actionStarted": "{action} started",
@@ -1036,40 +1059,40 @@
       "total": {}
     }
   },
-  "cancellingDeletionOfBackups": "Cancelling deletion of backups",
-  "cancellingUrlCheckForAll": "Cancelling URL check for all {types}",
+  "cancellingDeletionOfBackups": "Cancelling the deletion of backups",
+  "cancellingUrlCheckForAll": "Cancelling the URL check of all {types}",
   "@cancellingUrlCheckForAll": {
     "placeholders": {
       "types": {}
     }
   },
-  "cancellingDownloadOfAll": "Cancelling download of all {types}",
+  "cancellingDownloadOfAll": "Cancelling the download of all {types}",
   "@cancellingDownloadOfAll": {
     "placeholders": {
       "types": {}
     }
   },
-  "cancellingImportingBackups": "Cancelling importing backups",
-  "cancellingBackupOfAll": "Cancelling backup of all {types}",
+  "cancellingImportingBackups": "Cancelling the import of backups",
+  "cancellingBackupOfAll": "Cancelling the backup of all {types}",
   "@cancellingBackupOfAll": {
     "placeholders": {
       "types": {}
     }
   },
-  "cancellingUrlUpdateForAll": "Cancelling URL update for all {types}",
+  "cancellingUrlUpdateForAll": "Cancelling the URL update of all {types}",
   "@cancellingUrlUpdateForAll": {
     "placeholders": {
       "types": {}
     }
   },
-  "cancellingDownloadBackupOfAll": "Cancelling download & backup of all {types}",
+  "cancellingDownloadBackupOfAll": "Cancelling the download and backup of all {types}",
   "@cancellingDownloadBackupOfAll": {
     "placeholders": {
       "types": {}
     }
   },
-  "cancellingUpdatingMods": "Cancelling updating mods",
-  "cancellingAssetDeletionForAll": "Cancelling asset deletion for all {types}",
+  "cancellingUpdatingMods": "Cancelling the update of mods",
+  "cancellingAssetDeletionForAll": "Cancelling the asset deletion of all {types}",
   "@cancellingAssetDeletionForAll": {
     "placeholders": {
       "types": {}
@@ -1078,7 +1101,7 @@
   "skip": "Skip",
   "replaceIfOutOfDate": "Replace if out of date",
   "none": "None",
-  "deleteNonSharedAssets": "Delete non-shared assets",
+  "deleteNonSharedAssets": "Delete assets that no other mod uses",
   "deleteAllAssets": "Delete all assets",
   "bulkActionsPart": "Bulk actions ({part})",
   "@bulkActionsPart": {
@@ -1087,17 +1110,17 @@
     }
   },
   "downloadAll": "Download all",
-  "backupAll": "Backup all",
-  "downloadBackupAll": "Download & backup all",
+  "backupAll": "Back up all",
+  "downloadBackupAll": "Download & back up all",
   "updateAllMods": "Update all mods",
-  "workshopUpdateHint": "Check for updates and download newer versions from Steam Workshop",
-  "forceUpdate": "Force update",
-  "forceUpdateHint": "Re-download all mods even if already up to date",
-  "workshopUpdateWarning": "This feature has been tested with various mods, however it's recommended to let\nTabletop Simulator handle updates for subscribed mods to avoid unexpected issues.",
-  "checkForAllInvalidUrls": "Check for all invalid URLs",
-  "checkAllUrlsConfirm": "This checks every asset URL across all listed mods with a network request per asset, which may take a while.\n\nContinue?",
+  "workshopUpdateHint": "Looks for updates in the Steam Workshop and downloads newer versions.",
+  "forceUpdate": "Download even if up to date",
+  "forceUpdateHint": "Downloads all mods again, even if they are up to date",
+  "workshopUpdateWarning": "This works with various mods, but it's safer to let Tabletop Simulator\nupdate the mods you're subscribed to.",
+  "checkForAllInvalidUrls": "Check all URLs",
+  "checkAllUrlsConfirm": "This sends a request for every asset URL of all listed mods, which can take a while.",
   "updateAllUrls": "Update all URLs",
-  "verifyingBackupProgress": "Verifying backup ({current}/{total})",
+  "verifyingBackupProgress": "Checking backup ({current}/{total})",
   "@verifyingBackupProgress": {
     "placeholders": {
       "current": {},
@@ -1105,37 +1128,41 @@
     }
   },
   "cancelAll": "Cancel all",
-  "ifBackupAlreadyExists": "If backup already exists:",
-  "defaultFolderHintBulk": "After the backups finish, this folder will be saved as your default backup folder and a full data reload will run.",
-  "saveNewBackupsTo": "Save new backups to: {folder}",
+  "ifBackupAlreadyExists": "If there is already a backup:",
+  "defaultFolderHintBulk": "After the backups, this folder becomes your default backup folder and the library refreshes.",
+  "saveNewBackupsTo": "New backups go to: {folder}",
   "@saveNewBackupsTo": {
     "placeholders": {
       "folder": {}
     }
   },
-  "sharedAssets": "Shared assets:",
-  "updateCancelled": "Update Cancelled",
-  "updateComplete": "Update Complete",
+  "sharedAssets": "What to delete:",
+  "updateCancelled": "Update cancelled",
+  "updateComplete": "Update finished",
   "updatedTitle": "Updated",
-  "upToDateTitle": "Already Up to Date",
+  "upToDateTitle": "Already up to date",
   "failedTitle": "Failed",
-  "upToDateSummary": "Up to Date",
-  "urlCheckCancelled": "URL Check Cancelled",
-  "urlCheckIncomplete": "URL Check Complete with Unreachable Domains",
-  "urlCheckComplete": "URL Check Complete",
-  "noIssuesInCompletedChecks": "No issues found in completed checks.",
+  "upToDateSummary": "Up to date",
+  "urlCheckCancelled": "URL check cancelled",
+  "urlCheckIncomplete": "URL check finished, some domains can't be reached",
+  "urlCheckComplete": "URL check finished",
+  "noIssuesInCompletedChecks": "No problems in the mods that were fully checked.",
   "allUrlsAreValid": "All URLs are valid",
-  "copyAllInvalidUrls": "Copy all invalid URLs",
+  "copyAllInvalidUrls": "Copy invalid URLs",
   "modsWithInvalidUrls": "Mods with invalid URLs",
   "invalidUrls": "Invalid URLs",
-  "unreachableDomains": "Unreachable domains",
+  "unreachableDomains": "Domains that can't be reached",
   "modsChecked": "Mods checked",
-  "invalidAndUnreachable": "{name} ({invalid} invalid, {unreachable} unreachable)",
+  "invalidAndUnreachable": "{name} ({invalid, plural, =1{1 invalid URL} other{{invalid} invalid URLs}}, {unreachable, plural, =1{1 domain} other{{unreachable} domains}} not reached)",
   "@invalidAndUnreachable": {
     "placeholders": {
       "name": {},
-      "invalid": {},
-      "unreachable": {}
+      "invalid": {
+        "type": "int"
+      },
+      "unreachable": {
+        "type": "int"
+      }
     }
   },
   "startingDownload": "Starting download",
@@ -1209,13 +1236,13 @@
       "total": {}
     }
   },
-  "checkedResourcesNone": "Checked 0/{total} resources",
+  "checkedResourcesNone": "Checked 0/{total} URLs",
   "@checkedResourcesNone": {
     "placeholders": {
       "total": {}
     }
   },
-  "checkedResources": "Checked {current}/{total} resources",
+  "checkedResources": "Checked {current}/{total} URLs",
   "@checkedResources": {
     "placeholders": {
       "current": {},
@@ -1248,7 +1275,7 @@
     }
   },
   "detailInvalid": "Invalid",
-  "detailUnreachable": "Unreachable",
+  "detailUnreachable": "Not reached",
   "urlCheckOfEntryFinished": "URL check finished: {name}, no invalid URLs",
   "@urlCheckOfEntryFinished": {
     "placeholders": {
@@ -1289,11 +1316,13 @@
       "total": {}
     }
   },
-  "updatedModsOf": "Updated {count} of {total} mods",
+  "updatedModsOf": "Updated {count} of {total, plural, =1{1 mod} other{{total} mods}}",
   "@updatedModsOf": {
     "placeholders": {
       "count": {},
-      "total": {}
+      "total": {
+        "type": "int"
+      }
     }
   },
   "andUpToDate": " ({count} already up to date)",
@@ -1302,7 +1331,7 @@
       "count": {}
     }
   },
-  "oneModUpToDate": "Mod is already up to date",
+  "oneModUpToDate": "The mod is already up to date",
   "allModsUpToDate": "All mods are already up to date",
   "updatedMod": "Updated {name}",
   "@updatedMod": {
@@ -1322,7 +1351,7 @@
       "name": {}
     }
   },
-  "noModIdsProvided": "No mod IDs provided",
+  "noModIdsProvided": "No mod IDs entered",
   "workshopDownloadStarted": "Workshop download started: {mods}",
   "@workshopDownloadStarted": {
     "placeholders": {
@@ -1365,16 +1394,16 @@
     }
   },
   "cancellingDownloads": "Cancelling downloads",
-  "downloadResults": "Download Results",
+  "downloadResults": "Download results",
   "copy": "Copy",
-  "downloadCheckResults": "Download check results",
-  "domainsUnreachable": "Domains unreachable",
-  "domainsUnreachableHelp": "These domains could not be reached from the current network. Their resources were not marked invalid.",
-  "invalidResources": "Invalid resources",
-  "invalidResourcesHelp": "The domains are reachable, but these resource URLs are invalid.",
-  "domainReachabilityResults": "Domain reachability results",
-  "noDomainsFound": "No domains were found in Mods or Saves.",
-  "reachabilitySummary": "{reachable} reachable, {unreachable} unreachable ({total} total)",
+  "downloadCheckResults": "Results of the download check",
+  "domainsUnreachable": "Domains that can't be reached",
+  "domainsUnreachableHelp": "These domains can't be reached from your network now. Their URLs were not marked as invalid.",
+  "invalidResources": "Invalid URLs",
+  "invalidResourcesHelp": "The domains can be reached, but these URLs don't work.",
+  "domainReachabilityResults": "Domain check",
+  "noDomainsFound": "No domains found in your mods and saves.",
+  "reachabilitySummary": "{reachable} reached, {unreachable} not reached ({total} in total)",
   "@reachabilitySummary": {
     "placeholders": {
       "reachable": {},
@@ -1382,11 +1411,11 @@
       "total": {}
     }
   },
-  "reachable": "Reachable",
-  "unreachable": "Unreachable",
+  "reachable": "Reached",
+  "unreachable": "Not reached",
   "downloadCancelled": "Download cancelled",
-  "cleanupStillRuns": " The selected cleanup will still run for archived files.",
-  "backupAfterCancelQuestion": "Back up the files available for \"{name}\"? Missing files will be left out.{cleanup}",
+  "cleanupStillRuns": " Asset files that are in the backup will still be deleted afterwards, as you chose.",
+  "backupAfterCancelQuestion": "Do you want to back up the files you have of \"{name}\"? Missing files are left out.{cleanup}",
   "@backupAfterCancelQuestion": {
     "placeholders": {
       "name": {},
@@ -1394,7 +1423,7 @@
     }
   },
   "stop": "Stop",
-  "backUpAvailableFiles": "Back up available files",
+  "backUpAvailableFiles": "Back up what I have",
   "cancellingUrlCheck": "Cancelling URL check",
   "invalidUrlsOf": "Invalid URLs: {count}",
   "@invalidUrlsOf": {
@@ -1402,17 +1431,17 @@
       "count": {}
     }
   },
-  "noInvalidUrlsReachable": "No invalid URLs found on reachable domains",
-  "noInvalidUrlsCancelled": "No invalid URLs found before cancelling",
-  "domainsUnreachableOf": "Domains unreachable: {count}",
+  "noInvalidUrlsReachable": "No invalid URLs on the domains that can be reached",
+  "noInvalidUrlsCancelled": "No invalid URLs found before you cancelled",
+  "domainsUnreachableOf": "Domains that can't be reached: {count}",
   "@domainsUnreachableOf": {
     "placeholders": {
       "count": {}
     }
   },
-  "reCheck": "Re-check",
-  "updateUrlsHelp": "The Update URLs feature works by replacing the beginning of URLs, or even entire URLs, of \"Old prefix\" with \"New prefix\"\n\nYou can enter multiple old prefixes by separating them with the | pipe symbol\nIn Settings you can create Update URLs presets which will then be available here\n\nUsing single old prefix:\n• Old prefix: http://pastebin.com/raw.php?i=\n• New prefix: https://pastebin.com/raw/\n\nIf your mod contains: http://pastebin.com/raw.php?i=1234, http://pastebin.com/raw.php?i=example\nThey will be updated to: https://pastebin.com/raw/1234, https://pastebin.com/raw/example\n\nUsing multiple old prefixes:\n• Old prefixes: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\n• New prefix: https://pastebin.com/raw/\n\nIf your mod contains: http://pastebin.com/raw.php?i=abcd, http://pastebin.com/raw/5678, http://pastebin.com/example2\nThey will be updated to: https://pastebin.com/raw/abcd, https://pastebin.com/raw/5678, https://pastebin.com/raw/example2",
-  "updateUrlsInstruction": "You can enter multiple old prefixes by separating them with the | pipe symbol\n\nFor example: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\nThere must be exactly one new prefix, for example: https://pastebin.com/raw/",
+  "reCheck": "Check again",
+  "updateUrlsHelp": "\"Update URLs\" replaces the beginning of URLs, or whole URLs. The old prefix is what to look for, the new prefix is what to put there.\n\nYou can enter several old prefixes with a | (pipe) between them.\nPresets from the settings are available here too.\n\nWith one old prefix:\n• Old prefix: http://pastebin.com/raw.php?i=\n• New prefix: https://pastebin.com/raw/\n\nBefore: http://pastebin.com/raw.php?i=1234, http://pastebin.com/raw.php?i=example\nAfter: https://pastebin.com/raw/1234, https://pastebin.com/raw/example\n\nWith several old prefixes:\n• Old prefixes: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\n• New prefix: https://pastebin.com/raw/\n\nBefore: http://pastebin.com/raw.php?i=abcd, http://pastebin.com/raw/5678, http://pastebin.com/example2\nAfter: https://pastebin.com/raw/abcd, https://pastebin.com/raw/5678, https://pastebin.com/raw/example2",
+  "updateUrlsInstruction": "You can enter several old prefixes with a | (pipe) between them.\n\nFor example: http://pastebin.com/raw.php?i=|http://pastebin.com/raw/|http://pastebin.com/\nThere must be one new prefix, for example: https://pastebin.com/raw/",
   "missing": "Missing",
   "complete": "Complete",
   "recentlyUpdated": "Recently updated",
@@ -1449,7 +1478,7 @@
       "count": {}
     }
   },
-  "libraryPartiallyLoaded": "Library partially loaded: {counts}{skipped}",
+  "libraryPartiallyLoaded": "Library partly loaded: {counts}{skipped}",
   "@libraryPartiallyLoaded": {
     "placeholders": {
       "counts": {},
@@ -1458,7 +1487,7 @@
   },
   "detailProblems": "Problems",
   "detailSkipped": "Skipped",
-  "refreshToRetryIndexing": "Refresh to retry indexing",
+  "refreshToRetryIndexing": "Refresh to try again",
   "notSavedAsMod": "Not saved as mod: {name}, {reason}",
   "@notSavedAsMod": {
     "placeholders": {
@@ -1467,8 +1496,8 @@
     }
   },
   "detailFolder": "Folder",
-  "fileNameInvalid": "the file name is not valid",
-  "jsonExistsInFolder": "{file}.json already exists in the folder",
+  "fileNameInvalid": "the file name is invalid",
+  "jsonExistsInFolder": "{file}.json is already in the folder",
   "@jsonExistsInFolder": {
     "placeholders": {
       "file": {}
@@ -1508,8 +1537,8 @@
       "reason": {}
     }
   },
-  "urlsChangedFileIncomplete": "URLs changed, but the file is not complete",
-  "urlsNotUpdatedFileIncomplete": "URLs not updated, the file is not complete",
+  "urlsChangedFileIncomplete": "URLs changed, but the file is incomplete",
+  "urlsNotUpdatedFileIncomplete": "URLs not updated, the file is incomplete",
   "urlReplaced": "URL replaced: {name}",
   "@urlReplaced": {
     "placeholders": {
@@ -1531,7 +1560,7 @@
       "name": {}
     }
   },
-  "backupNotRenamed": "Backup not renamed: {backup}. It is missing, in use, or the new name is taken, and may no longer match {name}.",
+  "backupNotRenamed": "Backup not renamed: {backup}. It's missing or in use, or the new name is taken. The app may no longer find it for {name}.",
   "@backupNotRenamed": {
     "placeholders": {
       "backup": {},
@@ -1584,47 +1613,57 @@
       "name": {}
     }
   },
-  "expectedACompleteJsonObject": "Expected a complete JSON object",
-  "bytesRead": "Only {count} of {total} bytes read",
+  "expectedACompleteJsonObject": "the file is incomplete or not a JSON object",
+  "bytesRead": "only {count} of {total} bytes read",
   "@bytesRead": {
     "placeholders": {
       "count": {},
       "total": {}
     }
   },
-  "couldNotRecoverWorkshopFile": "Could not recover Workshop file: {error}",
+  "couldNotRecoverWorkshopFile": "Could not restore the Workshop file: {error}",
   "@couldNotRecoverWorkshopFile": {
     "placeholders": {
       "error": {}
     }
   },
-  "incompleteScanOf": "Incomplete scan of {folder}: {error}",
+  "incompleteScanOf": "Not everything in {folder} could be read: {error}",
   "@incompleteScanOf": {
     "placeholders": {
       "folder": {},
       "error": {}
     }
   },
-  "libraryFolderUnavailable": "Library folder unavailable",
-  "listingItemsToLoad": "Creating lists of items to load",
-  "emptyEntryDefinition": "Empty entry definition",
-  "couldNotReadEntryMetadata": "Could not read entry metadata",
-  "loadingAllCounts": "Loading {mods} mods, {saves} saves and {savedObjects} saved objects",
+  "libraryFolderUnavailable": "the library folder is not there",
+  "listingItemsToLoad": "Looking for mods and saves",
+  "emptyEntryDefinition": "The file is empty",
+  "couldNotReadEntryMetadata": "Could not read the file",
+  "loadingAllCounts": "Loading {mods, plural, =1{1 mod} other{{mods} mods}}, {saves, plural, =1{1 save} other{{saves} saves}} and {savedObjects, plural, =1{1 saved object} other{{savedObjects} saved objects}}",
   "@loadingAllCounts": {
     "placeholders": {
-      "mods": {},
-      "saves": {},
-      "savedObjects": {}
+      "mods": {
+        "type": "int"
+      },
+      "saves": {
+        "type": "int"
+      },
+      "savedObjects": {
+        "type": "int"
+      }
     }
   },
-  "loadingModsAndSaves": "Loading {mods} mods and {saves} saves",
+  "loadingModsAndSaves": "Loading {mods, plural, =1{1 mod} other{{mods} mods}} and {saves, plural, =1{1 save} other{{saves} saves}}",
   "@loadingModsAndSaves": {
     "placeholders": {
-      "mods": {},
-      "saves": {}
+      "mods": {
+        "type": "int"
+      },
+      "saves": {
+        "type": "int"
+      }
     }
   },
-  "loadingExistingAssetFiles": "Loading existing asset files",
+  "loadingExistingAssetFiles": "Loading asset files",
   "modSingular": "mod",
   "saveSingular": "save",
   "savedObjectSingular": "saved object",
@@ -1634,24 +1673,24 @@
   "modPlural": "mods",
   "savePlural": "saves",
   "savedObjectPlural": "saved objects",
-  "backupButton": "Backup",
-  "viewImages": "View Images",
-  "checkForInvalidUrls": "Check for invalid URLs",
+  "backupButton": "Back up",
+  "viewImages": "View images",
+  "checkForInvalidUrls": "Check URLs",
   "copyMissingUrls": "Copy missing URLs",
-  "noMissingAssetsFound": "No missing assets found",
+  "noMissingAssetsFound": "No missing assets",
   "deleteAssetFiles": "Delete asset files",
-  "sharedAssetsKept": "\n\nAssets shared with other {entries} will NOT be deleted.",
+  "sharedAssetsKept": "\n\nShared assets are only deleted if you check the box below. They are also used by {entries}.",
   "@sharedAssetsKept": {
     "placeholders": {
       "entries": {}
     }
   },
   "updateUrls": "Update URLs",
-  "onlySharedAssets": "All assets are shared with other mods. Check the box below to delete them anyway.",
-  "thisActionCannotBeUndone": "This action cannot be undone.",
-  "sharedAssetsDetails": "Shared Assets Details",
-  "copiedToClipboard": "Copied to clipboard",
-  "copyAll": "Copy All",
+  "onlySharedAssets": "Other mods use all of these assets. Check the box below to delete them anyway.",
+  "thisActionCannotBeUndone": "This can't be undone.",
+  "sharedAssetsDetails": "Shared assets",
+  "copiedToClipboard": "Copied",
+  "copyAll": "Copy all",
   "all": "All",
   "downloaded": "Downloaded",
   "selectEntry": "Select a {type}",
@@ -1666,14 +1705,14 @@
   "showThumbnails": "Show thumbnails",
   "audioHidden": "hidden",
   "audioShown": "shown",
-  "audioUsesGlobal": "Using global setting ({state})",
+  "audioUsesGlobal": "Uses the global setting ({state})",
   "@audioUsesGlobal": {
     "placeholders": {
       "state": {}
     }
   },
-  "overrideShowAudioAssets": "Override: Show audio assets",
-  "overrideHideAudioAssets": "Override: Hide audio assets",
+  "overrideShowAudioAssets": "Audio is always shown here",
+  "overrideHideAudioAssets": "Audio is always hidden here",
   "useGlobalSetting": "Use global setting",
   "showAudio": "Show audio",
   "hideAudio": "Hide audio",
@@ -1690,16 +1729,16 @@
       "type": {}
     }
   },
-  "pleaseEnterAValidName": "Please enter a valid name",
+  "pleaseEnterAValidName": "Enter a valid name",
   "renameEntry": "Rename {type}",
   "@renameEntry": {
     "placeholders": {
       "type": {}
     }
   },
-  "renameHint": "Updates the \"SaveName\" inside the JSON file. The JSON file name is not changed.",
+  "renameHint": "Changes the \"SaveName\" in the JSON file. The name of the file stays.",
   "name": "Name",
-  "renameBackupToo": "Rename the backup file to keep it matching this {type}",
+  "renameBackupToo": "Rename the backup too, so that it still belongs to this {type}",
   "@renameBackupToo": {
     "placeholders": {
       "type": {}
@@ -1710,15 +1749,15 @@
   "newUrl": "New URL:",
   "enterNewUrl": "Enter new URL",
   "renameExistingFile": "Rename existing file",
-  "editsJsonFile": "This action will edit your {type} JSON file",
+  "editsJsonFile": "This changes the JSON file of your {type}",
   "@editsJsonFile": {
     "placeholders": {
       "type": {}
     }
   },
   "apply": "Apply",
-  "saveAsMod": "Save as Mod",
-  "saveAsModHint": "Copies this save's file and image into the selected folder so it appears as a mod.\nThe original save is kept.",
+  "saveAsMod": "Save as mod",
+  "saveAsModHint": "Copies the file and image of this save to the chosen folder, so that it appears as a mod.\nThe save stays.",
   "fileName": "File name",
   "saveToFolder": "Save to: {folder}",
   "@saveToFolder": {
@@ -1726,14 +1765,14 @@
       "folder": {}
     }
   },
-  "pleaseEnterAValidFileName": "Please enter a valid file name",
+  "pleaseEnterAValidFileName": "Enter a valid file name",
   "hideExample": "Hide example",
   "showExample": "Show example",
-  "copyPipeSymbolToClipboard": "Copy | pipe symbol to clipboard",
+  "copyPipeSymbolToClipboard": "Copy the | (pipe)",
   "oldPrefix": "Old prefix",
   "newPrefix": "New prefix",
   "renameExistingAssetFiles": "Rename existing asset files",
-  "editsJsonFiles": "This action will edit your {type} JSON files",
+  "editsJsonFiles": "This changes the JSON file of every chosen {type} that has these URLs",
   "@editsJsonFiles": {
     "placeholders": {
       "type": {}
@@ -1748,7 +1787,7 @@
       "count": {}
     }
   },
-  "noFoldersAvailable": "No folders available",
+  "noFoldersAvailable": "No folders",
   "backups": "Backups",
   "backupsActive": "Backups ({count})",
   "@backupsActive": {
@@ -1756,22 +1795,24 @@
       "count": {}
     }
   },
-  "assetsDownloadedSomeInvalid": "All available assets downloaded\n{count} invalid resource URL(s)",
+  "assetsDownloadedSomeInvalid": "All available assets downloaded\n{count, plural, =1{1 invalid URL} other{{count} invalid URLs}}",
   "@assetsDownloadedSomeInvalid": {
     "placeholders": {
-      "count": {}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "allAssetsDownloaded": "All assets downloaded",
-  "audioAlwaysHiddenCard": "Override: hide audio assets",
-  "backupCounts": "\n\nBackup asset files count: {inBackup}\nExisting asset files count: {existing}",
+  "audioAlwaysHiddenCard": "Audio is always hidden here",
+  "backupCounts": "\n\nAsset files in the backup: {inBackup}\nAsset files you have: {existing}",
   "@backupCounts": {
     "placeholders": {
       "inBackup": {},
       "existing": {}
     }
   },
-  "backupDates": "Update: {updated}\nBackup: {backedUp}{counts}",
+  "backupDates": "Updated: {updated}\nBacked up: {backedUp}{counts}",
   "@backupDates": {
     "placeholders": {
       "updated": {},
@@ -1781,23 +1822,23 @@
   },
   "openSteamWorkshopPage": "Open Steam Workshop page",
   "updateFromSteamWorkshop": "Update from Steam Workshop",
-  "copyName": "Copy Name",
-  "goToBackup": "Go to Backup",
-  "openBackupInFileExplorer": "Open Backup in File Explorer",
-  "copyBackupFilename": "Copy Backup Filename",
-  "deleteBackup": "Delete Backup",
+  "copyName": "Copy name",
+  "goToBackup": "Go to backup",
+  "openBackupInFileExplorer": "Open backup in file explorer",
+  "copyBackupFilename": "Copy backup file name",
+  "deleteBackup": "Delete backup",
   "backupGone": "The backup is no longer there",
-  "finishActionFirst": "Finish your current action before viewing images",
+  "finishActionFirst": "You can view images when the current action is done",
   "updateMod": "Update mod",
-  "workshopUpdateHintOne": "Check for updates and download newer version from Steam Workshop",
-  "forceUpdateHintOne": "Re-download mod even if already up to date",
-  "deleteEntryConfirm": "Are you sure you want to delete\n{name}?",
+  "workshopUpdateHintOne": "Looks for an update in the Steam Workshop and downloads it.",
+  "forceUpdateHintOne": "Downloads the mod again, even if it's up to date",
+  "deleteEntryConfirm": "Do you want to delete\n{name}?",
   "@deleteEntryConfirm": {
     "placeholders": {
       "name": {}
     }
   },
-  "libraryPartlyLoadedNotice": "Library partially loaded · {count} skipped",
+  "libraryPartlyLoadedNotice": "Library partly loaded, {count} skipped",
   "@libraryPartlyLoadedNotice": {
     "placeholders": {
       "count": {}
@@ -1805,7 +1846,7 @@
   },
   "viewLoadIssues": "View details",
   "libraryLoadIssues": "Library load issues",
-  "modsHelp": "• Left-click a {type} to see assets and actions\n• Right-click a {type} to see additional actions\n• Left-click while holding {key} to select multiple {types}\n• Hovering over the backup icon on {types} shows times and file count mismatches\n• Hovering over the Mods/Saves selector shows the number of Mods and Saves\n• Bulk actions are affected by search and filters",
+  "modsHelp": "• Left-click a {type} to see its assets and actions\n• Right-click a {type} to see more actions\n• Hold {key} and left-click to select several {types}\n• Hover over the backup icon to see dates, and file counts if the backup isn't up to date\n• Hover over Mods and Saves at the top to see how many there are of each\n• Bulk actions only apply to what the search and filters show",
   "@modsHelp": {
     "placeholders": {
       "type": {},
@@ -1821,10 +1862,10 @@
       "types": {}
     }
   },
-  "downloadBackup": "Download & Backup",
+  "downloadBackup": "Download & back up",
   "updateMods": "Update mods",
   "deleteAssets": "Delete assets",
-  "checkSelectedUrlsConfirm": "This checks every asset URL across all selected mods with a network request per asset, which may take a while.\n\nContinue?",
+  "checkSelectedUrlsConfirm": "This sends a request for every asset URL of all selected mods, which can take a while.",
   "accessDenied": "access denied",
   "notFound": "not found",
   "tooManyRequests": "too many requests",
@@ -1878,44 +1919,44 @@
     }
   },
   "jumpToLatest": "Jump to latest",
-  "invalidBackupsFolder": "Invalid Backups folder",
+  "invalidBackupsFolder": "The backup folder is not there",
   "edit": "Edit",
   "add": "Add",
   "save": "Save",
   "interfaceSettings": "Interface",
   "networkSettings": "Network",
   "featureSettings": "Features",
-  "updateUrlsPresets": "Update URLs Presets",
+  "updateUrlsPresets": "URL presets",
   "couldNotSaveSettings": "Could not save settings: {error}",
   "@couldNotSaveSettings": {
     "placeholders": {
       "error": {}
     }
   },
-  "fontSizeInvalid": "Please enter a number between 1 and 99",
+  "fontSizeInvalid": "Enter a number between 1 and 99",
   "resetToDefaults": "Reset to defaults",
-  "modsFolder": "Mods Folder",
-  "subfoldersIncluded": "All subfolders of the chosen folder are included\nData will be refreshed if saving changes to a folder",
-  "select": "Select",
-  "savesFolder": "Saves Folder",
-  "allowCustomSavesFolderPath": "Allow custom Saves folder path",
-  "customSavesFolderHint": "When enabled, the Saves folder is not required to be named \"Saves\"",
-  "backupsFolder": "Backups Folder",
-  "backupsFolderHint": "Backup Folder is required for Backup State feature to work after a restart or data refresh\nSubfolders are searched for backups, but linked folders are not\nData will be refreshed if saving changes to a folder",
+  "modsFolder": "Mods folder",
+  "subfoldersIncluded": "All its subfolders are included.\nThe library refreshes when you save another folder.",
+  "select": "Choose",
+  "savesFolder": "Saves folder",
+  "allowCustomSavesFolderPath": "Allow any Saves folder",
+  "customSavesFolderHint": "The Saves folder can then have a name other than \"Saves\"",
+  "backupsFolder": "Backup folder",
+  "backupsFolderHint": "Without one, there is no list of backups, and the backup state is gone after a restart or refresh.\nSubfolders are searched too, but linked folders are not.\nThe library refreshes when you save another folder.",
   "reset": "Reset",
   "excludedSubfolders": "Excluded subfolders",
-  "excludedSubfoldersHint": "Subfolders inside Mods, Saves, and Saved Objects listed here will not be processed\nThe library refreshes when you save changes\nNames are case-sensitive",
+  "excludedSubfoldersHint": "The app leaves out subfolders of Mods, Saves and Saved Objects with these names.\nThe library refreshes when you save changes.\nUpper and lower case matter.",
   "addSubfolderName": "Add subfolder name",
-  "checkForUpdatesOnStart": "Check for updates on start",
+  "checkForUpdatesOnStart": "Check for updates when the app starts",
   "showSavedObjects": "Show Saved Objects",
-  "showSavedObjectsHint": "Show Saved Objects next to Mods and Saves. The library refreshes when you save changes.",
-  "forceJsonName": "Force JSON name in Backup filename",
-  "forceJsonNameHint": "By default, the JSON filename is included in the Mod backup filename only if the JSON filename is a number.\nThis setting has no effect on backups of Saves and Saved Objects because they already always include the JSON filename.\n\nMod backup filenames example:\nJSON file name: 1234.json + Mod name: ExampleGame => Backup name: ExampleGame (1234).ttsmod\nJSON file name: test.json + Mod name: ExampleGame => Backup name: ExampleGame.ttsmod\n\nBy enabling this setting, the JSON filename will be included even if it's not a number.\nJSON file name: test.json + Mod name: ExampleGame => Backup name: ExampleGame (test).ttsmod\n\nAdditionally, when this setting is enabled and the tool tries to find a matching backup file, it will first try to find it\nby name containing the JSON filename (ExampleGame (test).ttsmod). If that fails, it will try to find it without\nthe JSON filename (ExampleGame.ttsmod).",
-  "showBackupState": "Show Backup State",
-  "showBackupStateHint": "Backups Folder is required to show Backup State after a restart or data refresh",
-  "excludeAudioAssets": "Exclude audio assets",
-  "excludeAudioHint": "When enabled, audio assets will not be available for download and backup unless modified on per-mod basis\nData will be refreshed after changing this setting",
-  "presetsSavedHint": "Presets are saved when you press the \"Save\" button",
+  "showSavedObjectsHint": "Shows Saved Objects next to Mods and Saves. The library refreshes when you save changes.",
+  "forceJsonName": "Always put the JSON file name in the backup name",
+  "forceJsonNameHint": "Normally, the backup name of a mod only has the JSON file name if that's a number.\nBackups of saves always have it, and backups of saved objects never do.\n\nWithout this setting:\n1234.json of the mod ExampleGame: ExampleGame (1234).ttsmod\ntest.json of the mod ExampleGame: ExampleGame.ttsmod\n\nWith this setting:\ntest.json of the mod ExampleGame: ExampleGame (test).ttsmod\n\nThe app then looks for a backup with the JSON file name first (ExampleGame (test).ttsmod),\nand for one without it after that (ExampleGame.ttsmod).",
+  "showBackupState": "Show backup state",
+  "showBackupStateHint": "Needs a backup folder to show it after a restart or refresh",
+  "excludeAudioAssets": "Exclude audio",
+  "excludeAudioHint": "Audio isn't downloaded or backed up, unless you turn it on for a mod.\nThe library refreshes when you save this change.",
+  "presetsSavedHint": "Presets are saved when you press \"Save\"",
   "addPreset": "Add preset",
   "oldPrefixOf": "Old prefix: {prefix}",
   "@oldPrefixOf": {
@@ -1929,28 +1970,28 @@
       "prefix": {}
     }
   },
-  "modsAsList": "Display mods as a list instead of grid",
-  "backupsAsList": "Display backups as a list instead of grid",
-  "modNamesOnCards": "Display mod names on grid cards",
+  "modsAsList": "Show mods as a list",
+  "backupsAsList": "Show backups as a list",
+  "modNamesOnCards": "Show mod names in the grid",
   "pdfThumbnails": "Show PDF thumbnails instead of URLs",
-  "pdfThumbnailsHint": "Sets the default view for the PDF section when a mod is opened\nYou can still toggle between URLs and thumbnails",
-  "defaultModSort": "Default mod sort",
-  "defaultBackupSort": "Default backup sort",
-  "assetUrlFontSize": "Asset URL font size",
-  "fontSizeHelp": "Range: 1-99 (up to 1 decimal place)\nDefault value: 12.0",
-  "numberOfConcurrentDownloads": "Number of concurrent downloads",
-  "concurrentDownloadsHint": "Lower the value if you experience working URLs failing to download when downloading from multiple URLs at once\nDefault value: 5",
+  "pdfThumbnailsHint": "How PDFs are shown when you open a mod.\nYou can still switch between URLs and thumbnails there.",
+  "defaultModSort": "Default order of mods",
+  "defaultBackupSort": "Default order of backups",
+  "assetUrlFontSize": "Font size of asset URLs",
+  "fontSizeHelp": "From 1 to 99, with up to one decimal place.\nDefault: 12.0",
+  "numberOfConcurrentDownloads": "Downloads at the same time",
+  "concurrentDownloadsHint": "Try a lower number if working URLs fail to download.\nDefault: 5",
   "checkingDomains": "Checking domains...",
-  "checkAllDomains": "Check all Mods and Saves domains",
-  "checkAllDomainsHint": "Checks every unique domain referenced by Mods and Saves, including excluded domains. Any HTTP response means the domain is reachable.",
+  "checkAllDomains": "Check all domains",
+  "checkAllDomainsHint": "Checks every domain that your mods and saves use, including excluded ones. A domain counts as reached when it answers at all.",
   "excludedDomains": "Excluded domains",
-  "excludedDomainsHint": "Domains listed here are excluded from asset downloads\nExample: imgur.com\nNames are case-sensitive",
+  "excludedDomainsHint": "No asset files are downloaded from these domains.\nExample: imgur.com\nUpper and lower case matter.",
   "addDomainName": "Add domain name",
-  "addPresetTitle": "Add Preset",
-  "editPreset": "Edit Preset",
-  "presetLabel": "Preset Label",
-  "oldUrlPrefix": "Old URL Prefix",
-  "newUrlPrefix": "New URL Prefix",
+  "addPresetTitle": "Add preset",
+  "editPreset": "Edit preset",
+  "presetLabel": "Name of the preset",
+  "oldUrlPrefix": "Old URL prefix",
+  "newUrlPrefix": "New URL prefix",
   "sizeBytes": "{bytes} B",
   "@sizeBytes": {
     "placeholders": {
@@ -1965,13 +2006,13 @@
       "size": {}
     }
   },
-  "textCopied": "{text} copied to clipboard",
+  "textCopied": "Copied {text}",
   "@textCopied": {
     "placeholders": {
       "text": {}
     }
   },
-  "selectLocalFolder": "Select a folder on the local file system.",
+  "selectLocalFolder": "Choose a folder on this computer or a connected drive.",
   "libraryLoadFailed": "Could not load the library.\n{error}",
   "@libraryLoadFailed": {
     "placeholders": {
@@ -1979,7 +2020,7 @@
     }
   },
   "filesChangedDuringTheCopy": "Files changed during the copy",
-  "notDownloadedFromIcloud": "Not downloaded from iCloud",
+  "notDownloadedFromIcloud": "A file is only in iCloud. Download it first.",
   "theCopyIsDifferent": "The copy is different",
   "anotherCopyOpen": "Another copy of TTS Mod Vault is open. Close it first.",
   "theFolderIsNotThere": "The folder is not there",
@@ -1989,52 +2030,54 @@
       "variable": {}
     }
   },
-  "downloadedModSuccessfully": "Mod downloaded successfully: {name}",
+  "downloadedModSuccessfully": "Mod downloaded: {name}",
   "@downloadedModSuccessfully": {
     "placeholders": {
       "name": {}
     }
   },
   "unknownError": "Unknown error",
-  "downloadedModsOf": "Downloaded {count} of {total} mods successfully",
+  "downloadedModsOf": "Downloaded {count} of {total, plural, =1{1 mod} other{{total} mods}}",
   "@downloadedModsOf": {
     "placeholders": {
       "count": {},
-      "total": {}
+      "total": {
+        "type": "int"
+      }
     }
   },
-  "downloadedList": "\nSuccessfully downloaded:",
+  "downloadedList": "\nDownloaded:",
   "failedList": "\nFailed:",
-  "enterModIds": "Enter mod ID(s) separated by comma",
-  "incompleteWorkshopJson": "Incomplete Workshop JSON",
-  "expectedARegularFile": "Expected a regular file",
-  "workshopInstallUnresolved": "Resolve previous Workshop installation before updating",
-  "workshopJsonNotReplaced": "Windows could not replace Workshop JSON",
-  "invalidWorkshopId": "Invalid Workshop ID",
-  "workshopHttpError": "Workshop returned HTTP {code}",
+  "enterModIds": "Enter mod IDs, separated by commas",
+  "incompleteWorkshopJson": "the Workshop file is incomplete",
+  "expectedARegularFile": "this is not a file",
+  "workshopInstallUnresolved": "an earlier Workshop update was interrupted, resolve that first",
+  "workshopJsonNotReplaced": "Windows could not replace the Workshop file",
+  "invalidWorkshopId": "invalid Workshop ID",
+  "workshopHttpError": "the Workshop answered with HTTP {code}",
   "@workshopHttpError": {
     "placeholders": {
       "code": {}
     }
   },
-  "notATabletopMod": "Not an available Tabletop Simulator mod",
-  "workshopUpdateTimeUnavailable": "Workshop update time unavailable",
-  "workshopFileUnavailable": "Workshop file unavailable",
-  "notOnWorkshop": "Mod is not available on the Workshop",
-  "savedRefreshReason": "JSON saved. Refresh the library: {reason}",
+  "notATabletopMod": "this is not an available Tabletop Simulator mod",
+  "workshopUpdateTimeUnavailable": "the Workshop has no update time for it",
+  "workshopFileUnavailable": "the Workshop has no file for it",
+  "notOnWorkshop": "the mod is not on the Workshop",
+  "savedRefreshReason": "the file was saved, refresh the library: {reason}",
   "@savedRefreshReason": {
     "placeholders": {
       "reason": {}
     }
   },
-  "savedRefreshToFinish": "JSON saved. Refresh the library to finish indexing.",
-  "bsonDownloadFailed": "Failed to download BSON from {url}",
+  "savedRefreshToFinish": "the file was saved, refresh the library to see it",
+  "bsonDownloadFailed": "could not download {url}",
   "@bsonDownloadFailed": {
     "placeholders": {
       "url": {}
     }
   },
-  "emptyWorkshopData": "Empty Workshop data",
+  "emptyWorkshopData": "the Workshop file is empty",
   "modCount": "{count, plural, =1{1 mod} other{{count} mods}}",
   "@modCount": {
     "placeholders": {
@@ -2115,7 +2158,7 @@
       }
     }
   },
-  "unreachableDomainCount": "{count, plural, =1{1 unreachable domain} other{{count} unreachable domains}}",
+  "unreachableDomainCount": "{count, plural, =1{1 domain not reached} other{{count} domains not reached}}",
   "@unreachableDomainCount": {
     "placeholders": {
       "count": {
@@ -2139,7 +2182,7 @@
       }
     }
   },
-  "copiedMissingUrls": "{count, plural, =1{Copied 1 missing URL to clipboard} other{Copied {count} missing URLs to clipboard}}",
+  "copiedMissingUrls": "{count, plural, =1{Copied 1 missing URL} other{Copied {count} missing URLs}}",
   "@copiedMissingUrls": {
     "placeholders": {
       "count": {
@@ -2179,16 +2222,12 @@
       }
     }
   },
-  "deleteUnsharedAsset": "Delete {count} asset file that is only used by this mod?",
-  "@deleteUnsharedAsset": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "deleteUnsharedAssets": "Delete {count} asset files that are only used by this mod?",
+  "deleteUnsharedAssets": "Do you want to delete {count, plural, =1{1 asset file} other{{count} asset files}} that no other mod uses?",
   "@deleteUnsharedAssets": {
     "placeholders": {
-      "count": {}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "@appTitle": {

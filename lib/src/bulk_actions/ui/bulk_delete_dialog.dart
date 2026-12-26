@@ -44,7 +44,7 @@ class BulkDeleteDialog extends HookConsumerWidget {
                   onConfirm.call(selectedDeletion.value);
                   Navigator.pop(context);
                 },
-                child: Text(appText.confirm),
+                child: Text(appText.delete),
               ),
             ],
           ),

@@ -239,6 +239,7 @@ void showModContextMenu(
                     .read(existingBackupsProvider.notifier)
                     .deleteBackup(mod.backup!);
               },
+              confirmLabel: appText.delete,
             );
           }
           break;
@@ -314,6 +315,7 @@ void showModContextMenu(
             showConfirmDialogWithCheckbox(
               context,
               title: appText.updateMod,
+              confirmLabel: appText.updateButton,
               message: appText.workshopUpdateHintOne,
               checkboxLabel: appText.forceUpdate,
               checkboxInfoMessage: appText.forceUpdateHintOne,
@@ -355,6 +357,7 @@ void showModContextMenu(
               () async {
                 await ref.read(modsProvider.notifier).deleteMod(mod);
               },
+              confirmLabel: appText.delete,
             );
           }
           break;
@@ -480,6 +483,7 @@ void _showBackupSubmenu(
                     .read(existingBackupsProvider.notifier)
                     .deleteBackup(mod.backup!);
               },
+              confirmLabel: appText.delete,
             );
           }
           break;

@@ -107,9 +107,6 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
         mods.getAllMods(),
         targetJsonDir: targetJsonDir,
         onJsonConflict: onJsonConflict,
-        onProgress: (current, total) {
-          state = ImportBackupState(currentCount: current, totalCount: total);
-        },
       );
       if (result == null) {
         state = const ImportBackupState(cancelled: true);

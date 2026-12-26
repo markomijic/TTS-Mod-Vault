@@ -141,7 +141,7 @@ void main() {
         payload,
       );
       expect(await File(p.join(image.parent.path, 'empty.png')).length(), 0);
-      expect(container.read(importBackupProvider).currentCount, 4);
+      expect(container.read(importBackupProvider).failedPaths, isEmpty);
     },
   );
 

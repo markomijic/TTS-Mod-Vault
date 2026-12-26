@@ -173,7 +173,6 @@ Future<RestoreResult?> restoreBackup(
   List<Mod> library, {
   String? targetJsonDir,
   Future<JsonConflictChoice> Function(JsonImportConflict)? onJsonConflict,
-  required void Function(int current, int total) onProgress,
 }) async {
   // Keep the asset lists, UI callbacks and provider state out of the worker.
   final locals = [
@@ -187,18 +186,15 @@ Future<RestoreResult?> restoreBackup(
   final events = ReceivePort();
   Object? promptError;
   StackTrace? promptStack;
+  // The worker only sends questions.
   events.listen((event) async {
-    switch (event) {
-      case (int current, int total):
-        onProgress(current, total);
-      case (JsonImportConflict conflict, SendPort reply):
-        try {
-          reply.send(await onJsonConflict!(conflict));
-        } catch (error, stack) {
-          promptError = error;
-          promptStack = stack;
-          reply.send(JsonConflictChoice.cancel);
-        }
+    final (JsonImportConflict conflict, SendPort reply) = event;
+    try {
+      reply.send(await onJsonConflict!(conflict));
+    } catch (error, stack) {
+      promptError = error;
+      promptStack = stack;
+      reply.send(JsonConflictChoice.cancel);
     }
   });
   try {
@@ -321,7 +317,6 @@ Future<RestoreResult?> _restore(
   final assets = <AssetTypeEnum, Map<String, String>>{};
   final failed = <String, String>{};
   for (final (index, entry) in plan.indexed) {
-    events.send((index + 1, plan.length));
     if (index == 0 && kept) {
       entry.file.clear();
       continue;

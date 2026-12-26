@@ -25,6 +25,10 @@ import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
+import 'package:tts_mod_vault/src/backups/ui/select_backup.dart'
+    show revealBackup;
 import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart'
     show showJsonConflictDialog;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
@@ -141,6 +145,14 @@ void showModContextMenu(
           height: 1,
           child: Divider(height: 1),
         ),
+        if (ref.read(directoriesProvider).backupsDir.isNotEmpty)
+          ClickablePopupMenuItem(
+            value: 'goToBackup',
+            child: Row(
+              spacing: 8,
+              children: [Icon(Icons.folder_zip), Text('Go to Backup')],
+            ),
+          ),
         ClickablePopupMenuItem(
           value: 'importBackup',
           child: Row(
@@ -177,12 +189,20 @@ void showModContextMenu(
   ).then((value) async {
     if (value != null) {
       switch (value) {
+        case 'goToBackup':
+          if (!revealBackup(ref, mod.backup!.filepath) && context.mounted) {
+            showSnackBar(context, 'The backup is no longer there');
+          }
+          break;
+
         case 'importBackup':
           await ref
               .read(bulkActionsProvider.notifier)
               .importBackups(
                 filePaths: [mod.backup!.filepath],
-                targetJsonDir: p.dirname(mod.jsonFilePath),
+                targetJsonDirs: {
+                  mod.backup!.filepath: p.dirname(mod.jsonFilePath),
+                },
                 onJsonConflict: (c) async => context.mounted
                     ? await showJsonConflictDialog(context, c)
                     : JsonConflictChoice.cancel,
@@ -418,7 +438,9 @@ void _showBackupSubmenu(
               .read(bulkActionsProvider.notifier)
               .importBackups(
                 filePaths: [mod.backup!.filepath],
-                targetJsonDir: p.dirname(mod.jsonFilePath),
+                targetJsonDirs: {
+                  mod.backup!.filepath: p.dirname(mod.jsonFilePath),
+                },
                 onJsonConflict: (c) async => context.mounted
                     ? await showJsonConflictDialog(context, c)
                     : JsonConflictChoice.cancel,

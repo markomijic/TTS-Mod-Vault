@@ -7,9 +7,9 @@ feature can stay flat.
 | Area under `lib/src/` | Responsibility |
 | --- | --- |
 | `app/` | Startup, navigation, application shell, theme, help and release checks |
-| `library/` | Mods, saves and saved objects, loading, selection, editing and filtering |
+| `library/` | Mods, saves and saved objects, loading, selection, editing and filtering, and the page that also shows the backups |
 | `assets/` | Asset names and types, local index, deletion, cleanup and previews |
-| `backups/` | Catalog, archive creation, inspection and restore |
+| `backups/` | Catalog, its list and details, archive creation, inspection and restore |
 | `downloads/` | Asset transfer, URL validation and download progress |
 | `workshop/` | Steam Workshop installation and replacement of local files |
 | `bulk_actions/` | Operations on multiple entries and their results |

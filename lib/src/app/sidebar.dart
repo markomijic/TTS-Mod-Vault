@@ -14,21 +14,17 @@ import 'package:tts_mod_vault/src/workshop/ui/download_mod_by_id_dialog.dart'
 import 'package:tts_mod_vault/src/settings/ui/settings_dialog.dart'
     show SettingsDialog;
 import 'package:tts_mod_vault/src/app/app_providers.dart'
-    show AppPage, actionInProgressProvider, selectedPageProvider;
+    show actionInProgressProvider;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show cleanupProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show importBackupProvider;
-import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
-    show bulkActionsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
-import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
-    show JsonConflictChoice;
-import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart'
-    show showJsonConflictDialog;
+import 'package:tts_mod_vault/src/backups/ui/backup_actions.dart'
+    show importBackupFiles;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show showConfirmDialog, showConfirmDialogWithCheckbox;
 import 'package:tts_mod_vault/src/app/help/help_dialog.dart'
@@ -44,7 +40,6 @@ class Sidebar extends HookConsumerWidget {
     final hoverTimer = useRef<Timer?>(null);
 
     final actionInProgress = ref.watch(actionInProgressProvider);
-    final backupsDir = ref.watch(directoriesProvider).backupsDir;
     final scaffoldBackgroundColor = Theme.of(context).scaffoldBackgroundColor;
 
     return MouseRegion(
@@ -84,28 +79,6 @@ class Sidebar extends HookConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 8,
               children: [
-                _SidebarItem(
-                  icon: Icons.extension_sharp,
-                  label: 'Mods',
-                  isExpanded: isHovered.value,
-                  isDisabled: actionInProgress,
-                  onPressed: () {
-                    ref.read(selectedPageProvider.notifier).state =
-                        AppPage.mods;
-                  },
-                ),
-                if (backupsDir.isNotEmpty)
-                  _SidebarItem(
-                    icon: Icons.folder_zip,
-                    label: 'Backups',
-                    isExpanded: isHovered.value,
-                    isDisabled: actionInProgress,
-                    onPressed: () {
-                      ref.read(selectedPageProvider.notifier).state =
-                          AppPage.backups;
-                    },
-                  ),
-                _GradientDivider(isExpanded: isHovered.value),
                 _SidebarItem(
                   icon: Icons.refresh,
                   label: 'Refresh',
@@ -166,12 +139,7 @@ class Sidebar extends HookConsumerWidget {
                         ref.read(actionInProgressProvider)) {
                       return;
                     }
-                    await ref.read(bulkActionsProvider.notifier).importBackups(
-                          filePaths: paths,
-                          onJsonConflict: (c) async => context.mounted
-                              ? await showJsonConflictDialog(context, c)
-                              : JsonConflictChoice.cancel,
-                        );
+                    await importBackupFiles(context, paths);
                   },
                 ),
                 _SidebarItem(

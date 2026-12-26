@@ -8,7 +8,7 @@ A cross-platform mod backup and download tool for Tabletop Simulator on Windows,
 
 ## Alternative to TTS Mod Backup
 
-TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://www.nexusmods.com/tabletopsimulator/mods/263), which is no longer updated. TTS Mod Vault imports .ttsmod files created by either tool, runs on all major platforms (not just Windows), and includes additional features like images viewing, backups tab and more.
+TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://www.nexusmods.com/tabletopsimulator/mods/263), which is no longer updated. TTS Mod Vault imports .ttsmod files created by either tool, runs on all major platforms (not just Windows), and includes additional features like images viewing, backup browsing and more.
 
 ## Download
 
@@ -21,7 +21,7 @@ TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://
 
 - **Download** – Download all assets to the local cache used by Tabletop Simulator
 - **Backup** – Verify each new .ttsmod archive before replacing an existing backup. Check warnings for missing or ambiguous assets that were skipped.
-- **Backups tab** – Browse and manage all your backup files
+- **Backups** – Browse all your backup files next to your mods and saves, see what's inside each, and import or delete several at once
 - **Import Backups** – Import .ttsmod files created by TTS Mod Vault or TTS Mod Backup
 - **JSON Import** – Import mod JSON files directly
 - **Backup state** – See which mods have a backup file and whether it is out of date or up to date

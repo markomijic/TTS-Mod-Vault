@@ -7,12 +7,13 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/app/app_providers.dart';
 import 'package:tts_mod_vault/src/app/theme.dart' show darkTheme;
 import 'package:tts_mod_vault/src/app/vault.dart' show Vault;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart';
+import 'package:tts_mod_vault/src/library/library_section.dart'
+    show showBackupsProvider;
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/library/ui/grid/mods_grid_card.dart'
     show ModsGridCard;
@@ -121,11 +122,11 @@ void main() {
     expect(find.text('Error 1'), findsOneWidget);
   });
 
-  testWidgets('the Backups page has the same panel', (tester) async {
+  testWidgets('it stays when the backups are shown', (tester) async {
     await open(tester);
     log().error('Something failed');
     await toggle(tester);
-    container.read(selectedPageProvider.notifier).state = AppPage.backups;
+    await tester.tap(find.text('Backups'));
     await settle(tester);
     expect(find.text('Something failed'), findsOneWidget);
     expect(find.text('Error 1'), findsOneWidget);
@@ -211,13 +212,16 @@ void main() {
       await tester.tap(find.text('Copy details'));
       expect(copied.single, contains('URL: https://example.org/64.png'));
 
-      container.read(selectedPageProvider.notifier).state = AppPage.backups;
+      // The line stays open. The message about the copy goes away.
+      await tester.tap(find.text('Backups'));
       await settle(tester);
-      await tester.tap(find.text('Game 64: Image not downloaded'));
+      await tester.pump(const Duration(seconds: 5));
       await settle(tester);
       await tester.ensureVisible(find.text('Go to mod'));
-      await tester.tap(find.text('Go to mod'), warnIfMissed: false);
       await settle(tester);
+      await tester.tap(find.text('Go to mod'));
+      await settle(tester);
+      expect(container.read(showBackupsProvider), isFalse);
       expect(container.read(selectedModProvider)?.saveName, 'Game 64');
       expect(container.read(modsSearchQueryProvider), isEmpty);
       expect(shown, findsOneWidget);

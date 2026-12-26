@@ -1,5 +1,4 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hooks_riverpod/legacy.dart' show StateProvider;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show cleanupProvider, deleteAssetsProvider;
 import 'package:tts_mod_vault/src/assets/cleanup/cleanup_state.dart'
@@ -18,10 +17,6 @@ import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider, refreshingSharedAssetsProvider;
-
-enum AppPage { mods, backups }
-
-final selectedPageProvider = StateProvider<AppPage>((ref) => AppPage.mods);
 
 final actionInProgressProvider = Provider<bool>((ref) {
   final modsAsyncValue = ref.watch(modsProvider);

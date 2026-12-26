@@ -19,6 +19,10 @@ import 'package:tts_mod_vault/src/backups/catalog/existing_backups_state.dart'
     show ExistingBackupsState;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
+    show BulkActionsStatusEnum;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
@@ -256,8 +260,9 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
     }
   }
 
-  /// The log has the result.
-  Future<void> deleteBackup(ExistingBackup backup) async {
+  /// Returns whether it's gone. The log has the reason if not. Several at once
+  /// have one line for all that worked.
+  Future<bool> deleteBackup(ExistingBackup backup) async {
     final log = ref.read(logProvider.notifier);
     try {
       state = state.copyWith(deletingBackup: true);
@@ -278,11 +283,15 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
           await mods.updateModBackup(mod);
         }
       }
-      log.success('Backup deleted: ${backup.filename}',
-          details: {'Backup': backup.filepath});
+      if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
+        log.success('Backup deleted: ${backup.filename}',
+            details: {'Backup': backup.filepath});
+      }
+      return true;
     } catch (error) {
       log.error('Backup not deleted: ${backup.filename}, ${failureReason(error)}',
           details: {'Backup': backup.filepath});
+      return false;
     } finally {
       state = state.copyWith(deletingBackup: false);
     }

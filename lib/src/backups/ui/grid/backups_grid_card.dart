@@ -1,19 +1,20 @@
 import 'dart:io' show File;
 import 'dart:ui' show ImageFilter;
-import 'package:flutter/gestures.dart' show kPrimaryButton, kSecondaryButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/shared/widgets/grid_cover.dart'
     show GridCover;
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show HookConsumerWidget, WidgetRef;
+    show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
-import 'package:tts_mod_vault/src/backups/ui/backup_context_menu.dart'
-    show showBackupContextMenu;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show selectedBackupPathsProvider;
+import 'package:tts_mod_vault/src/backups/ui/select_backup.dart'
+    show onBackupPointerDown;
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
 
 class BackupsGridCard extends HookConsumerWidget {
@@ -24,6 +25,11 @@ class BackupsGridCard extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isHovered = useState(false);
+    final isSelected = ref.watch(
+      selectedBackupPathsProvider.select(
+        (paths) => paths.contains(backup.filepath),
+      ),
+    );
 
     final matchingModImagePath = useMemoized(() {
       if (backup.matchingModFilepath == null) return null;
@@ -54,23 +60,17 @@ class BackupsGridCard extends HookConsumerWidget {
       onEnter: (_) => isHovered.value = true,
       onExit: (_) => isHovered.value = false,
       child: Listener(
-        onPointerDown: (event) {
-          if (event.buttons == kSecondaryButton ||
-              event.buttons == kPrimaryButton) {
-            showBackupContextMenu(
-              context,
-              ref,
-              event.position,
-              backup,
-              hasMatchingMod,
-            );
-          }
-        },
+        onPointerDown: (event) =>
+            onBackupPointerDown(context, ref, event, backup),
         child: Container(
           decoration: BoxDecoration(
             border: Border.all(
               width: 4,
-              color: isHovered.value ? Colors.white : Colors.transparent,
+              color: isSelected
+                  ? Colors.white
+                  : isHovered.value
+                  ? Colors.white70
+                  : Colors.transparent,
             ),
           ),
           child: ClipRect(

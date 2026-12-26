@@ -5,8 +5,14 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncValueExtensions, ConsumerWidget, HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_actions_menu.dart'
     show BulkActionsMenu;
-import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_actions_progress_bar.dart'
-    show BulkActionsProgressBar;
+import 'package:tts_mod_vault/src/backups/ui/backups_column.dart'
+    show BackupsColumn;
+import 'package:tts_mod_vault/src/backups/ui/selected_backup_view.dart'
+    show SelectedBackupView;
+import 'package:tts_mod_vault/src/library/library_section.dart'
+    show showBackupsProvider;
+import 'package:tts_mod_vault/src/library/ui/library_column.dart'
+    show LibraryColumn;
 import 'package:tts_mod_vault/src/library/ui/details/selected_mod_view.dart'
     show SelectedModView;
 import 'package:tts_mod_vault/src/library/ui/mods_selector.dart'
@@ -37,6 +43,7 @@ class ModsPage extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final loadingMessage = ref.watch(loadingMessageProvider);
     final mods = ref.watch(modsProvider);
+    final isBackups = ref.watch(showBackupsProvider);
 
     return mods.when(
       data: (data) {
@@ -73,8 +80,17 @@ class ModsPage extends HookConsumerWidget {
             ),
           Expanded(
               child: Row(children: [
-            Expanded(flex: 2, child: ModsColumn()),
-            Expanded(child: SelectedModView()),
+            Expanded(
+              flex: 2,
+              child: WithLogPanel(
+                child: isBackups ? const BackupsColumn() : const ModsColumn(),
+              ),
+            ),
+            Expanded(
+              child: isBackups
+                  ? const SelectedBackupView()
+                  : const SelectedModView(),
+            ),
           ])),
         ]);
       },
@@ -105,52 +121,29 @@ class ModsColumn extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final type = ref.watch(selectedModTypeProvider);
 
-    return WithLogPanel(child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(
-            top: 8,
-            right: 4,
-          ),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ModsSelector(),
-              Search(searchQueryProvider: modsSearchQueryProvider),
-              SortButton(),
-              FilterButton(),
-              BulkActionsMenu(),
-              CustomTooltip(
-                message:
-                    """• Left-click a ${type.label} to see assets and actions
+    return LibraryColumn(
+      toolbar: [
+        ModsSelector(),
+        Search(searchQueryProvider: modsSearchQueryProvider),
+        SortButton(),
+        FilterButton(),
+        BulkActionsMenu(),
+        CustomTooltip(
+          message:
+              """• Left-click a ${type.label} to see assets and actions
 • Right-click a ${type.label} to see additional actions
 • Left-click while holding ${Platform.isMacOS ? 'command' : 'control button'} to select multiple ${type.label}s
 • Hovering over the backup icon on ${type.label}s shows times and file count mismatches
 • Hovering over the Mods/Saves selector shows the number of Mods and Saves
 • Bulk actions are affected by search and filters""",
-                messageTextStyle: TextStyle(fontSize: 16, height: 2),
-                child: Icon(
-                  Icons.info_outline,
-                  size: 32,
-                ),
-              )
-            ],
+          messageTextStyle: TextStyle(fontSize: 16, height: 2),
+          child: Icon(
+            Icons.info_outline,
+            size: 32,
           ),
-        ),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: 8,
-              bottom: 8,
-              right: 4,
-            ),
-            child: ModsView(),
-          ),
-        ),
-        BulkActionsProgressBar(),
+        )
       ],
-    ));
+      child: ModsView(),
+    );
   }
 }

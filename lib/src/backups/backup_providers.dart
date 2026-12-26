@@ -1,6 +1,8 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/legacy.dart'
     show StateNotifierProvider, StateProvider;
+import 'package:tts_mod_vault/src/backups/archive/backup_contents.dart'
+    show BackupFile, readBackupContents;
 import 'package:tts_mod_vault/src/backups/backup.dart' show BackupNotifier;
 import 'package:tts_mod_vault/src/backups/backup_state.dart' show BackupState;
 import 'package:tts_mod_vault/src/backups/catalog/backup_cache.dart'
@@ -48,7 +50,8 @@ final backupSortAndFilterProvider =
       BackupSortAndFilterState
     >((ref) => BackupSortAndFilterNotifier(ref));
 
-final _matchedBackupsProvider = Provider.autoDispose<List<ExistingBackup>>((
+/// Every backup with the entry it belongs to, whatever the search and filters.
+final matchedBackupsProvider = Provider.autoDispose<List<ExistingBackup>>((
   ref,
 ) {
   final catalog = ref.watch(existingBackupsProvider);
@@ -63,10 +66,34 @@ final _matchedBackupsProvider = Provider.autoDispose<List<ExistingBackup>>((
   );
 });
 
+/// Paths, in the order they were selected.
+final selectedBackupPathsProvider = StateProvider<Set<String>>((ref) => {});
+
+final selectedBackupsProvider = Provider.autoDispose<List<ExistingBackup>>((
+  ref,
+) {
+  final paths = ref.watch(selectedBackupPathsProvider);
+  if (paths.isEmpty) return const [];
+  final byPath = {
+    for (final backup in ref.watch(matchedBackupsProvider))
+      backup.filepath: backup,
+  };
+  return [for (final path in paths) ?byPath[path]];
+});
+
+typedef BackupVersion = ({String path, int modified, int size});
+
+/// Read again when the file changes, but not after a failure.
+final backupContentsProvider = FutureProvider.autoDispose
+    .family<List<BackupFile>, BackupVersion>(
+      (ref, version) => readBackupContents(version.path),
+      retry: (_, _) => null,
+    );
+
 final filteredBackupsProvider = Provider.autoDispose<List<ExistingBackup>>((
   ref,
 ) {
-  final existingBackups = ref.watch(_matchedBackupsProvider);
+  final existingBackups = ref.watch(matchedBackupsProvider);
   final searchQuery = ref.watch(backupsSearchQueryProvider);
   final backupSortAndFilter = ref.watch(backupSortAndFilterProvider);
 

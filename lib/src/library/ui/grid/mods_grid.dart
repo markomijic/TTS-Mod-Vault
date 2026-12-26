@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
+import 'package:tts_mod_vault/src/library/reveal_mod.dart'
+    show modToRevealProvider;
 import 'package:tts_mod_vault/src/library/ui/use_reveal_scroll.dart'
     show useRevealScroll;
 import 'package:tts_mod_vault/src/library/ui/grid/mods_grid_card.dart'
@@ -34,7 +36,8 @@ class _Grid extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return GridView.builder(
-      controller: useRevealScroll(ref, mods, crossAxisCount),
+      controller: useRevealScroll(
+          ref, modToRevealProvider, mods, (mod) => mod.jsonFilePath, crossAxisCount),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         mainAxisSpacing: 20,
         crossAxisSpacing: 20,

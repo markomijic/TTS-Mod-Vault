@@ -3,6 +3,34 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart';
 
+/// Whether the user confirmed.
+Future<bool> askToConfirm(
+  BuildContext context,
+  String message, {
+  String confirmLabel = 'Confirm',
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+      child: AlertDialog(
+        content: Text(message, style: const TextStyle(fontSize: 16)),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    ),
+  );
+  return confirmed ?? false;
+}
+
 void showConfirmDialog(
   BuildContext context,
   String contentMessage,

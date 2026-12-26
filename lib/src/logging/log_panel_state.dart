@@ -35,7 +35,7 @@ class LogPanelState {
       );
 }
 
-/// The Mods and Backups pages share one panel. Whether it's open and its height
+/// The entries and the backups share one panel. Whether it's open and its height
 /// are kept between starts, the filters aren't.
 class LogPanelNotifier extends Notifier<LogPanelState> {
   static const minHeight = 120.0;

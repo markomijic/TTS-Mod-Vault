@@ -1,3 +1,5 @@
+import 'dart:io' show FileStat;
+
 import 'package:tts_mod_vault/src/downloads/download.dart'
     show DownloadStatus;
 import 'package:flutter/foundation.dart' show compute, debugPrint;
@@ -8,6 +10,8 @@ import 'package:tts_mod_vault/src/backups/backup_filename.dart'
     show getBackupFilenameByMod;
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupOutcome, BackupStatusEnum;
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
+    show ExistingBackup;
 import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
     show BulkBackupPlan, KeepBackup, WriteBackup, planBulkBackup;
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
@@ -33,7 +37,7 @@ import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show deleteAssetsProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
-    show backupProvider, importBackupProvider;
+    show backupProvider, importBackupProvider, existingBackupsProvider;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
@@ -744,11 +748,13 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   }
 
   // MARK: Import
+  /// [targetJsonDirs] has the folder for the JSON file by backup, where it isn't
+  /// the usual one.
   Future<void> importBackups({
     required List<String> filePaths,
     Future<JsonConflictChoice> Function(JsonImportConflict conflict)?
         onJsonConflict,
-    String? targetJsonDir,
+    Map<String, String> targetJsonDirs = const {},
   }) async {
     state = state.copyWith(
       status: BulkActionsStatusEnum.importingBackups,
@@ -765,9 +771,10 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       var imported = 0;
       var failed = 0;
       var skipped = 0;
+      final paths = await _oldestFirst(filePaths);
 
-      for (int i = 0; i < filePaths.length; i++) {
-        final path = filePaths[i];
+      for (int i = 0; i < paths.length; i++) {
+        final path = paths[i];
 
         if (state.cancelledBulkAction) {
           break;
@@ -790,7 +797,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
             await ref.read(importBackupProvider.notifier).importBackupFromPath(
                   path,
                   onJsonConflict: onJsonConflict,
-                  targetJsonDir: targetJsonDir,
+                  targetJsonDir: targetJsonDirs[path],
                 );
         allImportedFilenames.addAll(importedFilenames);
         final outcome = ref.read(importBackupProvider);
@@ -826,6 +833,53 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     }
   }
 
+  /// So that the newest of several backups of the same entry has the last word.
+  Future<List<String>> _oldestFirst(List<String> paths) async {
+    if (paths.length < 2) return paths;
+    final modified = {
+      for (final path in paths) path: (await FileStat.stat(path)).modified,
+    };
+    return [...paths]
+      ..sort((a, b) => modified[a]!.compareTo(modified[b]!));
+  }
+
+  // MARK: Delete backups
+  Future<void> deleteBackups(List<ExistingBackup> backups) async {
+    if (backups.isEmpty) return;
+    final title = 'Deletion of ${countOf(backups.length, 'backup')}';
+    ref.read(logProvider.notifier).info('$title started');
+    state = state.copyWith(
+      status: BulkActionsStatusEnum.deletingBackups,
+      totalModNumber: backups.length,
+      statusMessage: 'Deleting backups',
+    );
+
+    var deleted = 0;
+    var failed = 0;
+    try {
+      for (final (index, backup) in backups.indexed) {
+        // Lets the window draw and the user cancel.
+        await Future.delayed(Duration.zero);
+        if (state.cancelledBulkAction) break;
+        state = state.copyWith(
+          currentModNumber: index + 1,
+          statusMessage: 'Deleting "${backup.filename}" '
+              '(${index + 1}/${backups.length})',
+        );
+        final isDeleted = await ref
+            .read(existingBackupsProvider.notifier)
+            .deleteBackup(backup);
+        isDeleted ? deleted++ : failed++;
+      }
+      _logEnd(title, [
+        '$deleted deleted',
+        if (failed > 0) '$failed failed',
+      ], failed: failed > 0);
+    } finally {
+      _resetState();
+    }
+  }
+
   // MARK: Cancel
   Future<void> cancelBulkAction() async {
     switch (state.status) {
@@ -854,6 +908,13 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
       case BulkActionsStatusEnum.importingBackups:
         _cancelImportingBackups();
+        break;
+
+      case BulkActionsStatusEnum.deletingBackups:
+        state = state.copyWith(
+          cancelledBulkAction: true,
+          statusMessage: 'Cancelling deletion of backups',
+        );
         break;
 
       case BulkActionsStatusEnum.deleteAssetsAll:

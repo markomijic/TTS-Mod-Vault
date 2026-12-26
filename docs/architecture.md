@@ -118,6 +118,19 @@ the override. Check migrations against both old and current data.
 
 ## Follow an operation
 
+### Choose what the page shows
+
+The Vault has one page. Its [selector](../lib/src/library/ui/mods_selector.dart) shows the
+mods, saves, saved objects or backups. The [section](../lib/src/library/library_section.dart)
+is `selectedModTypeProvider`, or the backups when `showBackupsProvider` says so.
+Change it with `showMods` and `showBackups`, which clear the search and the selection.
+Without a backup folder there's no Backups, and removing the folder leads to the mods.
+
+The selected backups are paths, looked up in the catalog, so a deleted one drops out.
+[`backupContentsProvider`](../lib/src/backups/backup_providers.dart) reads the list of files
+of the selected one from the end of the archive, without unpacking. It reads again when the
+file's time or size changes. A damaged list is an error there, while the asset count is zero.
+
 ### Create and match a backup
 
 [Backup creation](../lib/src/backups/backup.dart) resolves a destination,
@@ -198,6 +211,12 @@ compact library records and a reply channel. Progress counts entries as
 they begin, including skipped and failed entries. Inspect the result for failures.
 Only successful writes belong in the index. Preserve the
 [ambiguity rule](adr/0002-backup-matches.md) when changing destination selection.
+
+[Several backups](../lib/src/backups/ui/backup_actions.dart) are imported from the oldest file
+to the newest, so the newest backup of an entry has the last word. The user chooses once what
+happens to newer local JSON files. "Skip backups that are already imported" skips each backup
+that an entry uses, also when several entries fit. It skips older backups with the same name
+only if the name ends with a Workshop ID, because other names can belong to several entries.
 
 ### Download, cancel and clean up
 

@@ -1,7 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart' show WidgetRef;
 import 'package:hooks_riverpod/legacy.dart' show StateProvider;
-import 'package:tts_mod_vault/src/app/app_providers.dart'
-    show AppPage, selectedPageProvider;
+import 'package:tts_mod_vault/src/library/library_section.dart'
+    show showBackupsProvider, showMods;
 import 'package:tts_mod_vault/src/library/library_providers.dart';
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
 
@@ -18,11 +18,9 @@ bool revealMod(WidgetRef ref, String path, ModTypeEnum type) {
       .firstOrNull;
   if (mod == null) return false;
 
-  ref.read(selectedPageProvider.notifier).state = AppPage.mods;
-  if (ref.read(selectedModTypeProvider) != type) {
-    ref.read(selectedModTypeProvider.notifier).state = type;
-    // As when the user changes it.
-    ref.read(modsSearchQueryProvider.notifier).state = '';
+  if (ref.read(showBackupsProvider) ||
+      ref.read(selectedModTypeProvider) != type) {
+    showMods(ref, type);
   }
   bool isHidden() => !ref
       .read(filteredModsProvider)

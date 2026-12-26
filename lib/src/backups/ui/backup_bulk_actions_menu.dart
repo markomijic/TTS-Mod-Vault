@@ -1,0 +1,79 @@
+import 'package:hooks_riverpod/hooks_riverpod.dart'
+    show ConsumerWidget, WidgetRef;
+import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show
+        backupSortAndFilterProvider,
+        backupsSearchQueryProvider,
+        filteredBackupsProvider,
+        matchedBackupsProvider;
+import 'package:tts_mod_vault/src/backups/ui/backup_actions.dart'
+    show deleteAllBackups, importAllBackups;
+import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
+    show CustomTooltip;
+
+/// Actions for all backups that the search and filters show.
+class BackupBulkActionsMenu extends ConsumerWidget {
+  const BackupBulkActionsMenu({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final actionInProgress = ref.watch(actionInProgressProvider);
+    final all = ref.watch(matchedBackupsProvider);
+    final shown = ref.watch(filteredBackupsProvider);
+    final filters = ref.watch(backupSortAndFilterProvider);
+    final isLimited = ref.watch(backupsSearchQueryProvider).isNotEmpty ||
+        filters.filteredBackupFolders.isNotEmpty ||
+        filters.filteredMatchStatuses.isNotEmpty;
+
+    Widget item(IconData icon, String label, VoidCallback onPressed) {
+      final color = shown.isEmpty ? Colors.black38 : Colors.black;
+      return MenuItemButton(
+        style: MenuItemButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black,
+        ),
+        leadingIcon: Icon(icon, color: color),
+        onPressed: shown.isEmpty || actionInProgress ? null : onPressed,
+        child: Text(label, style: TextStyle(color: color)),
+      );
+    }
+
+    return CustomTooltip(
+      message: isLimited
+          ? 'Bulk actions will apply only to the current selection because of search and/or filters'
+          : '',
+      waitDuration: const Duration(milliseconds: 750),
+      child: Badge(
+        label: const Text('!'),
+        backgroundColor: Colors.grey[600],
+        textColor: Colors.white,
+        smallSize: 12,
+        isLabelVisible: isLimited && !actionInProgress,
+        child: MenuAnchor(
+          style: MenuStyle(
+            backgroundColor: WidgetStateProperty.all(Colors.white),
+          ),
+          menuChildren: [
+            item(Icons.unarchive, 'Import all',
+                () => importAllBackups(context, shown)),
+            item(Icons.delete, 'Delete all',
+                () => deleteAllBackups(context, shown, isLimited: isLimited)),
+          ],
+          builder: (context, controller, _) => ElevatedButton.icon(
+            onPressed: actionInProgress
+                ? null
+                : () =>
+                    controller.isOpen ? controller.close() : controller.open(),
+            label: Text(isLimited
+                ? 'Bulk actions (${shown.length}/${all.length})'
+                : 'Bulk actions'),
+            icon: const Icon(Icons.arrow_drop_down, size: 26),
+          ),
+        ),
+      ),
+    );
+  }
+}

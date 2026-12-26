@@ -8,6 +8,7 @@ enum BulkActionsStatusEnum {
   downloadAndBackupAll,
   updateModsAll,
   importingBackups,
+  deletingBackups,
   deleteAssetsAll,
   checkUrlsAll;
 }

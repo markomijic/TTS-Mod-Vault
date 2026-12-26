@@ -32,7 +32,7 @@ _Avoid_ using “cache” alone when referring to downloaded Tabletop Simulator 
 
 ## Log
 
-**Log** — What happened since the app started: the start and the result of each action, and every failure. Its panel is below the library list and the backups.
+**Log** — What happened since the app started: the start and the result of each action, and every failure. Its panel is below the list of entries or backups.
 
 **Unseen problem** — A warning or error that arrived while the **Log** panel was closed.
 

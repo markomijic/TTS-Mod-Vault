@@ -657,23 +657,6 @@
   "conflictAssetsNote": "This is only about the JSON file. The asset files are imported either way.",
   "useBackupJsonFile": "Use the backup's file",
   "keepCurrentJsonFile": "Keep my file",
-  "renameOldBackupsIntro": "Backups of mods made with TTS Mod Vault 1.0.0 to 1.1.0 need a new name, so that the app finds them",
-  "renameOldBackupsHelp": "TTS Mod Vault 1.0.0 to 1.1.0 named backups of mods a bit differently than TTS Mod Backup does.\n\nSince 1.2.0 the names are the same, and the app needs them to find the backup of a mod. This tool renames older backups.\n\nIt's only for backups of mods. Deselect backups of saves and saved objects, or the app won't find them anymore.\nIf a new name isn't what TTS Mod Backup would use, please let me know under Help → Help & feedback.",
-  "currentName": "Current name",
-  "fixedName": "New name",
-  "backupFolderMissing": "Choose a backup folder in Settings first.",
-  "allFilesAreCorrectlyNamed": "All files have the right name.",
-  "selectAll": "Select all",
-  "deselectAll": "Deselect all",
-  "selectedOf": "{count} of {total} selected",
-  "@selectedOf": {
-    "placeholders": {
-      "count": {},
-      "total": {}
-    }
-  },
-  "renameOldBackupsAfter": "The library refreshes afterwards.\nA file is skipped if its new name is already taken.",
-  "selectFilesToRename": "Select files to rename",
   "backupStateHint": "Without a backup folder in Settings, the backup state is gone after a restart or refresh.\nTurn off the backup state in Settings to hide this warning.",
   "confirm": "Confirm",
   "updateButton": "Update",
@@ -2208,14 +2191,6 @@
   },
   "copiedLogEntries": "{count, plural, =1{Copied 1 log entry} other{Copied {count} log entries}}",
   "@copiedLogEntries": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "renameFiles": "{count, plural, =1{Rename 1 file} other{Rename {count} files}}",
-  "@renameFiles": {
     "placeholders": {
       "count": {
         "type": "int"

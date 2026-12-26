@@ -974,44 +974,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keepCurrentJsonFile => 'Keep my file';
 
   @override
-  String get renameOldBackupsIntro =>
-      'Backups of mods made with TTS Mod Vault 1.0.0 to 1.1.0 need a new name, so that the app finds them';
-
-  @override
-  String get renameOldBackupsHelp =>
-      'TTS Mod Vault 1.0.0 to 1.1.0 named backups of mods a bit differently than TTS Mod Backup does.\n\nSince 1.2.0 the names are the same, and the app needs them to find the backup of a mod. This tool renames older backups.\n\nIt\'s only for backups of mods. Deselect backups of saves and saved objects, or the app won\'t find them anymore.\nIf a new name isn\'t what TTS Mod Backup would use, please let me know under Help → Help & feedback.';
-
-  @override
-  String get currentName => 'Current name';
-
-  @override
-  String get fixedName => 'New name';
-
-  @override
-  String get backupFolderMissing => 'Choose a backup folder in Settings first.';
-
-  @override
-  String get allFilesAreCorrectlyNamed => 'All files have the right name.';
-
-  @override
-  String get selectAll => 'Select all';
-
-  @override
-  String get deselectAll => 'Deselect all';
-
-  @override
-  String selectedOf(Object count, Object total) {
-    return '$count of $total selected';
-  }
-
-  @override
-  String get renameOldBackupsAfter =>
-      'The library refreshes afterwards.\nA file is skipped if its new name is already taken.';
-
-  @override
-  String get selectFilesToRename => 'Select files to rename';
-
-  @override
   String get backupStateHint =>
       'Without a backup folder in Settings, the backup state is gone after a restart or refresh.\nTurn off the backup state in Settings to hide this warning.';
 
@@ -3088,17 +3050,6 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: 'Copied $count log entries',
       one: 'Copied 1 log entry',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String renameFiles(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Rename $count files',
-      one: 'Rename 1 file',
     );
     return '$_temp0';
   }

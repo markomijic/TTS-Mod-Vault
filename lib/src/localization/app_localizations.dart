@@ -1541,72 +1541,6 @@ abstract class AppLocalizations {
   /// **'Keep my file'**
   String get keepCurrentJsonFile;
 
-  /// No description provided for @renameOldBackupsIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Backups of mods made with TTS Mod Vault 1.0.0 to 1.1.0 need a new name, so that the app finds them'**
-  String get renameOldBackupsIntro;
-
-  /// No description provided for @renameOldBackupsHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'TTS Mod Vault 1.0.0 to 1.1.0 named backups of mods a bit differently than TTS Mod Backup does.\n\nSince 1.2.0 the names are the same, and the app needs them to find the backup of a mod. This tool renames older backups.\n\nIt\'s only for backups of mods. Deselect backups of saves and saved objects, or the app won\'t find them anymore.\nIf a new name isn\'t what TTS Mod Backup would use, please let me know under Help → Help & feedback.'**
-  String get renameOldBackupsHelp;
-
-  /// No description provided for @currentName.
-  ///
-  /// In en, this message translates to:
-  /// **'Current name'**
-  String get currentName;
-
-  /// No description provided for @fixedName.
-  ///
-  /// In en, this message translates to:
-  /// **'New name'**
-  String get fixedName;
-
-  /// No description provided for @backupFolderMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a backup folder in Settings first.'**
-  String get backupFolderMissing;
-
-  /// No description provided for @allFilesAreCorrectlyNamed.
-  ///
-  /// In en, this message translates to:
-  /// **'All files have the right name.'**
-  String get allFilesAreCorrectlyNamed;
-
-  /// No description provided for @selectAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Select all'**
-  String get selectAll;
-
-  /// No description provided for @deselectAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Deselect all'**
-  String get deselectAll;
-
-  /// No description provided for @selectedOf.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} of {total} selected'**
-  String selectedOf(Object count, Object total);
-
-  /// No description provided for @renameOldBackupsAfter.
-  ///
-  /// In en, this message translates to:
-  /// **'The library refreshes afterwards.\nA file is skipped if its new name is already taken.'**
-  String get renameOldBackupsAfter;
-
-  /// No description provided for @selectFilesToRename.
-  ///
-  /// In en, this message translates to:
-  /// **'Select files to rename'**
-  String get selectFilesToRename;
-
   /// No description provided for @backupStateHint.
   ///
   /// In en, this message translates to:
@@ -4592,12 +4526,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Copied 1 log entry} other{Copied {count} log entries}}'**
   String copiedLogEntries(int count);
-
-  /// No description provided for @renameFiles.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Rename 1 file} other{Rename {count} files}}'**
-  String renameFiles(int count);
 
   /// No description provided for @deleteUnsharedAssets.
   ///

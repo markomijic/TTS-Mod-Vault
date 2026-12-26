@@ -17,7 +17,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
     show storageProvider;
 import 'package:image/image.dart' as img;
-import 'package:pdfrx_engine/pdfrx_engine.dart' show pdfrxInitialize;
+import 'package:pdfrx_engine/pdfrx_engine.dart' show PdfDocument, pdfrxInitialize;
 import 'package:tts_mod_vault/src/assets/previews/pdf_thumbnail_renderer.dart';
 
 // One blank 144 x 72 point page. The xref offsets require LF line endings.
@@ -81,6 +81,7 @@ void main() {
       ];
       final archive = File(p.join(root.path, 'trial.ttsmod'));
       await pdfrxInitialize();
+      final renderer = PdfThumbnailRenderer(PdfDocument.openFile);
       final times = <String, int>{};
       Future<void> measure(String name, Future<void> Function() task) async {
         final w = Stopwatch()..start();
@@ -90,7 +91,7 @@ void main() {
 
       await measure('pdf10', () async {
         for (int i = 0; i < 10; i++) {
-          if (await renderPdfFirstPage(pdf.path) == null) {
+          if (await renderer.render(pdf.path) == null) {
             throw StateError('PDF');
           }
         }

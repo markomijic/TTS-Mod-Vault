@@ -337,30 +337,6 @@ abstract class AppLocalizations {
   /// **'Load'**
   String get load;
 
-  /// No description provided for @cleanupConfirmShort.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 file isn\'t} other{{count} files aren\'t}} used by any of your {types}.\nDo you want to delete {count, plural, =1{it} other{them}}?'**
-  String cleanupConfirmShort(int count, Object types);
-
-  /// No description provided for @cleanUpUnusedFiles.
-  ///
-  /// In en, this message translates to:
-  /// **'Clean up unused files'**
-  String get cleanUpUnusedFiles;
-
-  /// No description provided for @clearCacheConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'This clears the Vault\'s cache and reads your library again.\n\nYour asset files stay as they are.'**
-  String get clearCacheConfirm;
-
-  /// No description provided for @tools.
-  ///
-  /// In en, this message translates to:
-  /// **'Tools'**
-  String get tools;
-
   /// No description provided for @updateAvailable.
   ///
   /// In en, this message translates to:
@@ -1564,12 +1540,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check'**
   String get checkButton;
-
-  /// No description provided for @clearButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear'**
-  String get clearButton;
 
   /// No description provided for @backupEntryTitle.
   ///

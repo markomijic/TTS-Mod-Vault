@@ -69,18 +69,6 @@
   "selectSavesFolder": "Choose Saves folder",
   "invalidSavesFolder": "No Saves folder was found there",
   "load": "Load",
-  "cleanupConfirmShort": "{count, plural, =1{1 file isn't} other{{count} files aren't}} used by any of your {types}.\nDo you want to delete {count, plural, =1{it} other{them}}?",
-  "@cleanupConfirmShort": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "types": {}
-    }
-  },
-  "cleanUpUnusedFiles": "Clean up unused files",
-  "clearCacheConfirm": "This clears the Vault's cache and reads your library again.\n\nYour asset files stay as they are.",
-  "tools": "Tools",
   "updateAvailable": "A new version is available.\n\nYour version: {currentVersion}\nLatest version: {latestVersion}\n\nDo you want to open the download page?",
   "@updateAvailable": {
     "placeholders": {
@@ -661,7 +649,6 @@
   "confirm": "Confirm",
   "updateButton": "Update",
   "checkButton": "Check",
-  "clearButton": "Clear",
   "backupEntryTitle": "Back up {name}",
   "@backupEntryTitle": {
     "placeholders": {

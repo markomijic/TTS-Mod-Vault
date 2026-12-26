@@ -161,33 +161,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get load => 'Load';
 
   @override
-  String cleanupConfirmShort(int count, Object types) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count files aren\'t',
-      one: '1 file isn\'t',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'them',
-      one: 'it',
-    );
-    return '$_temp0 used by any of your $types.\nDo you want to delete $_temp1?';
-  }
-
-  @override
-  String get cleanUpUnusedFiles => 'Clean up unused files';
-
-  @override
-  String get clearCacheConfirm =>
-      'This clears the Vault\'s cache and reads your library again.\n\nYour asset files stay as they are.';
-
-  @override
-  String get tools => 'Tools';
-
-  @override
   String updateAvailable(Object currentVersion, Object latestVersion) {
     return 'A new version is available.\n\nYour version: $currentVersion\nLatest version: $latestVersion\n\nDo you want to open the download page?';
   }
@@ -985,9 +958,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkButton => 'Check';
-
-  @override
-  String get clearButton => 'Clear';
 
   @override
   String backupEntryTitle(Object name) {

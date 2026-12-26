@@ -1014,12 +1014,11 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
     bool forceUpdate = false,
   }) async {
     if (mods.isEmpty) {
-      return DownloadModUpdatesResult(
+      return const DownloadModUpdatesResult(
         results: [],
         successCount: 0,
         failCount: 0,
         skippedCount: 0,
-        summaryMessage: appText.noModsSelected,
       );
     }
     if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
@@ -1080,7 +1079,6 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           }
         }
         results.add(ModUpdateResult(
-            modId: id,
             modName: mod.saveName,
             status: status,
             errorMessage: result.error));
@@ -1088,32 +1086,28 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
             progress: (i + 1) / mods.length,
             statusMessage: appText.updatingModsProgress(i + 1, mods.length));
       }
-      String summary = appText.updatedModsOf(updated, mods.length - current);
-      if (current > 0) summary += appText.andUpToDate(current);
-      if (current == mods.length) {
-        summary = mods.length == 1
-            ? appText.oneModUpToDate
-            : appText.allModsUpToDate;
-      } else if (updated == 1 && mods.length == 1) {
-        summary = appText.updatedMod(mods.first.saveName);
-      }
       // Each failure has a line already, and a bulk action adds its own result.
-      if (errors.isNotEmpty) {
-        summary += appText.andFailedList(errors.join('\n'));
-      } else if (ref.read(bulkActionsProvider).status ==
-          BulkActionsStatusEnum.idle) {
-        ref.read(logProvider.notifier).success(
-            current == 1 && mods.length == 1
-                ? appText.modUpToDate(mods.first.saveName)
-                : summary,
-            mod: mods.length == 1 ? mods.first : null);
+      if (errors.isEmpty &&
+          ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
+        final only = mods.length == 1 ? mods.first : null;
+        final String summary;
+        if (only != null && current == 1) {
+          summary = appText.modUpToDate(only.saveName);
+        } else if (only != null && updated == 1) {
+          summary = appText.updatedMod(only.saveName);
+        } else if (current == mods.length) {
+          summary = appText.allModsUpToDate;
+        } else {
+          summary = appText.updatedModsOf(updated, mods.length - current) +
+              (current > 0 ? appText.andUpToDate(current) : '');
+        }
+        ref.read(logProvider.notifier).success(summary, mod: only);
       }
       return DownloadModUpdatesResult(
           results: results,
           successCount: updated,
           failCount: errors.length,
-          skippedCount: current,
-          summaryMessage: summary);
+          skippedCount: current);
     } finally {
       state = state.copyWith(
           isDownloading: false, progress: 0, statusMessage: null);

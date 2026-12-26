@@ -181,18 +181,6 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     );
   }
 
-  Future<Map<String, String>> getUrlsByMod(
-    Mod mod, [
-    bool forceExtraction = false,
-  ]) async {
-    if (forceExtraction) {
-      return await extractUrlsFromJson(mod.jsonFilePath);
-    }
-
-    return ref.read(libraryUrlsProvider)[mod.entryKey]?.toMap() ??
-        await extractUrlsFromJson(mod.jsonFilePath);
-  }
-
   // TODO remove & replace with getCompleteMod + updateMod?
   Future<Mod> updateSelectedMod(Mod selectedMod) async {
     try {

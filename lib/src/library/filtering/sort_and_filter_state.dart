@@ -33,7 +33,6 @@ class SortAndFilterState {
   final Set<String> filteredSavedObjectsFolders;
   final Set<FilterAssetsEnum> filteredAssets;
   final Set<ExistingBackupStatusEnum> filteredBackupStatuses;
-  final bool filterHasAudio;
 
   // Sort
   final SortOptionEnum sortOption;
@@ -47,7 +46,6 @@ class SortAndFilterState {
     required this.filteredSavedObjectsFolders,
     required this.filteredAssets,
     required this.filteredBackupStatuses,
-    this.filterHasAudio = false,
     required this.sortOption,
   });
 
@@ -61,7 +59,6 @@ class SortAndFilterState {
       filteredSavedObjectsFolders: {},
       filteredAssets: {},
       filteredBackupStatuses: {},
-      filterHasAudio: false,
       sortOption: sortOption,
     );
   }
@@ -75,7 +72,6 @@ class SortAndFilterState {
     Set<String>? filteredSavedObjectsFolders,
     Set<FilterAssetsEnum>? filteredAssets,
     Set<ExistingBackupStatusEnum>? filteredBackupStatuses,
-    bool? filterHasAudio,
     SortOptionEnum? sortOption,
   }) {
     return SortAndFilterState(
@@ -89,7 +85,6 @@ class SortAndFilterState {
       filteredAssets: filteredAssets ?? this.filteredAssets,
       filteredBackupStatuses:
           filteredBackupStatuses ?? this.filteredBackupStatuses,
-      filterHasAudio: filterHasAudio ?? this.filterHasAudio,
       sortOption: sortOption ?? this.sortOption,
     );
   }

@@ -285,10 +285,6 @@ void showModContextMenu(
           );
           break;
 
-        case ContextMenuActionEnum.openBackupInExplorer:
-          openInFileExplorer(mod.backup!.filepath);
-          break;
-
         case ContextMenuActionEnum.saveAsMod:
           if (context.mounted) {
             showDialog(
@@ -330,12 +326,6 @@ void showModContextMenu(
           }
           break;
 
-        case ContextMenuActionEnum.backupSubmenu:
-          if (context.mounted && mod.backup != null) {
-            _showBackupSubmenu(context, ref, position, mod);
-          }
-          break;
-
         case ContextMenuActionEnum.renameMod:
           if (context.mounted) {
             if (ref.read(actionInProgressProvider)) {
@@ -356,132 +346,6 @@ void showModContextMenu(
               appText.deleteEntryConfirm(mod.saveName),
               () async {
                 await ref.read(modsProvider.notifier).deleteMod(mod);
-              },
-              confirmLabel: appText.delete,
-            );
-          }
-          break;
-
-        default:
-          break;
-      }
-    }
-  });
-}
-
-void _showBackupSubmenu(
-  BuildContext context,
-  WidgetRef ref,
-  Offset parentPosition,
-  Mod mod,
-) {
-  // Calculate submenu position to the right of parent menu
-  const double estimatedParentMenuWidth = 280.0;
-  const double estimatedSubmenuWidth = 250.0;
-  const double horizontalOffset = 10.0;
-
-  // Get screen size for boundary detection
-  final screenSize = MediaQuery.of(context).size;
-
-  // Calculate desired position (to the right)
-  double submenuX =
-      parentPosition.dx + estimatedParentMenuWidth + horizontalOffset;
-
-  // Check if submenu would go off-screen
-  if (submenuX + estimatedSubmenuWidth > screenSize.width) {
-    // Position to the left of parent menu instead
-    submenuX = parentPosition.dx - estimatedSubmenuWidth - horizontalOffset;
-
-    // Ensure it doesn't go off the left edge either
-    if (submenuX < 0) {
-      submenuX = 10;
-    }
-  }
-
-  final submenuPosition = Offset(submenuX, parentPosition.dy);
-
-  showMenu(
-    context: context,
-    color: Theme.of(context).scaffoldBackgroundColor,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-      side: BorderSide(color: Colors.white, width: 2),
-    ),
-    position: RelativeRect.fromLTRB(
-      submenuPosition.dx,
-      submenuPosition.dy,
-      submenuPosition.dx,
-      submenuPosition.dy,
-    ),
-    items: [
-      ClickablePopupMenuItem(
-        value: 'import',
-        child: Row(
-          spacing: 8,
-          children: [Icon(Icons.unarchive), Text(appText.importBackup)],
-        ),
-      ),
-      ClickablePopupMenuItem(
-        value: 'openInExplorer',
-        child: Row(
-          spacing: 8,
-          children: [Icon(Icons.folder_open), Text(appText.openInFileExplorer)],
-        ),
-      ),
-      ClickablePopupMenuItem(
-        value: 'copyFilename',
-        child: Row(
-          spacing: 8,
-          children: [Icon(Icons.file_copy), Text(appText.copyFilename)],
-        ),
-      ),
-      ClickablePopupMenuItem(
-        value: 'delete',
-        child: Row(
-          spacing: 8,
-          children: [Icon(Icons.delete), Text(appText.delete)],
-        ),
-      ),
-    ],
-  ).then((value) async {
-    if (value != null && mod.backup != null) {
-      switch (value) {
-        case 'import':
-          await ref
-              .read(bulkActionsProvider.notifier)
-              .importBackups(
-                filePaths: [mod.backup!.filepath],
-                targetJsonDirs: {
-                  mod.backup!.filepath: p.dirname(mod.jsonFilePath),
-                },
-                onJsonConflict: (c) async => context.mounted
-                    ? await showJsonConflictDialog(context, c)
-                    : JsonConflictChoice.cancel,
-              );
-          break;
-
-        case 'openInExplorer':
-          openInFileExplorer(mod.backup!.filepath);
-          break;
-
-        case 'copyFilename':
-          if (context.mounted) {
-            copyToClipboard(
-              context,
-              p.basenameWithoutExtension(mod.backup!.filename),
-            );
-          }
-          break;
-
-        case 'delete':
-          if (context.mounted) {
-            showConfirmDialog(
-              context,
-              appText.deleteBackupConfirm(mod.backup!.filename),
-              () async {
-                await ref
-                    .read(existingBackupsProvider.notifier)
-                    .deleteBackup(mod.backup!);
               },
               confirmLabel: appText.delete,
             );

@@ -97,7 +97,6 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
           directoriesToProcess.add(DirectoryProcessData(
             directoryPath: mainDirPath,
             referencedFileNames: referencedFiles,
-            assetType: assetType,
           ));
         }
 
@@ -105,7 +104,6 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
           directoriesToProcess.add(DirectoryProcessData(
             directoryPath: rawDirPath,
             referencedFileNames: referencedFiles,
-            assetType: assetType,
           ));
         }
 
@@ -213,12 +211,10 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
 class DirectoryProcessData {
   final String directoryPath;
   final Set<String> referencedFileNames;
-  final AssetTypeEnum assetType;
 
   DirectoryProcessData({
     required this.directoryPath,
     required this.referencedFileNames,
-    required this.assetType,
   });
 }
 

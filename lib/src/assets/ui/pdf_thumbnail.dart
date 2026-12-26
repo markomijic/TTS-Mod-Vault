@@ -17,7 +17,6 @@ import 'package:tts_mod_vault/src/assets/previews/pdf_thumbnail_renderer.dart'
 import 'package:tts_mod_vault/src/shared/platform/files.dart' show openFile;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show getFileNameFromURL;
-import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Renders the first page of a downloaded PDF as a thumbnail.
 ///
@@ -76,9 +75,6 @@ class PdfThumbnail extends HookConsumerWidget {
     if (!hasFile) {
       content = _PlaceholderTile(
         fileName: fileName,
-        icon: Icons.picture_as_pdf,
-        label: appText.notDownloadedYet,
-        iconColor: Colors.red,
       );
     } else if (imageProvider != null) {
       content = Image(
@@ -87,18 +83,12 @@ class PdfThumbnail extends HookConsumerWidget {
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) => _PlaceholderTile(
           fileName: fileName,
-          icon: Icons.broken_image,
-          label: appText.failedToLoadPdf,
-          iconColor: Colors.orange,
         ),
       );
     } else if (snapshot.hasError ||
         snapshot.connectionState == ConnectionState.done) {
       content = _PlaceholderTile(
         fileName: fileName,
-        icon: Icons.broken_image,
-        label: appText.failedToLoadPdf,
-        iconColor: Colors.orange,
       );
     } else {
       // Plain fixed-size tile while idle/loading, so the Wrap layout doesn't
@@ -139,15 +129,9 @@ class PdfThumbnail extends HookConsumerWidget {
 
 class _PlaceholderTile extends StatelessWidget {
   final String fileName;
-  final IconData icon;
-  final String label;
-  final Color iconColor;
 
   const _PlaceholderTile({
     required this.fileName,
-    required this.icon,
-    required this.label,
-    required this.iconColor,
   });
 
   @override

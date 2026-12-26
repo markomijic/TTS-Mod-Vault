@@ -22,8 +22,6 @@ class SharedAssetInfo {
     this.sharedWithSavedObjects = 0,
     this.sharedAssetDetails = const {},
   });
-
-  int get total => sharedWithMods + sharedWithSaves + sharedWithSavedObjects;
 }
 
 class ScanResult {
@@ -42,20 +40,12 @@ class DeleteAssetsState {
   final DeleteAssetsStatusEnum status;
   final List<Asset> filesToDelete;
   final List<Asset> sharedFilesToDelete;
-  final int totalFiles;
-  final int currentFile;
-  final String? errorMessage;
-  final String? statusMessage;
   final SharedAssetInfo? sharedAssetInfo;
 
   const DeleteAssetsState({
     this.status = DeleteAssetsStatusEnum.idle,
     this.filesToDelete = const [],
     this.sharedFilesToDelete = const [],
-    this.totalFiles = 0,
-    this.currentFile = 0,
-    this.errorMessage,
-    this.statusMessage,
     this.sharedAssetInfo,
   });
 
@@ -63,20 +53,12 @@ class DeleteAssetsState {
     DeleteAssetsStatusEnum? status,
     List<Asset>? filesToDelete,
     List<Asset>? sharedFilesToDelete,
-    int? totalFiles,
-    int? currentFile,
-    String? errorMessage,
-    String? statusMessage,
     SharedAssetInfo? sharedAssetInfo,
   }) {
     return DeleteAssetsState(
       status: status ?? this.status,
       filesToDelete: filesToDelete ?? this.filesToDelete,
       sharedFilesToDelete: sharedFilesToDelete ?? this.sharedFilesToDelete,
-      totalFiles: totalFiles ?? this.totalFiles,
-      currentFile: currentFile ?? this.currentFile,
-      errorMessage: errorMessage ?? this.errorMessage,
-      statusMessage: statusMessage ?? this.statusMessage,
       sharedAssetInfo: sharedAssetInfo ?? this.sharedAssetInfo,
     );
   }

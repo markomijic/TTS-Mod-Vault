@@ -3,7 +3,6 @@ import 'dart:isolate' show Isolate;
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
-import 'package:path/path.dart' as path;
 import 'package:tts_mod_vault/src/assets/asset_folder_worker.dart'
     show AssetFolderResult, AssetFolderWorker;
 import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
@@ -128,11 +127,6 @@ class ExistingAssetsNotifier extends StateNotifier<ExistingAssetsListsState> {
 
   bool doesAssetFileExist(String assetFileName, AssetTypeEnum type) {
     return state.ofType(type).containsKey(assetStemKey(assetFileName));
-  }
-
-  String? getAssetFilePath(String assetFilename, AssetTypeEnum type) {
-    final filepath = state.ofType(type)[assetStemKey(assetFilename)];
-    return filepath != null ? path.normalize(filepath) : null;
   }
 }
 

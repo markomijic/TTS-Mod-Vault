@@ -51,7 +51,6 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
   Future<void> scanModAssets(Mod selectedMod) async {
     state = state.copyWith(
       status: DeleteAssetsStatusEnum.scanning,
-      statusMessage: appText.scanningForDeletion,
     );
     final log = ref.read(logProvider.notifier);
 
@@ -72,7 +71,6 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
         _logUnknownOwners(selectedMod);
         state = state.copyWith(
           status: DeleteAssetsStatusEnum.error,
-          errorMessage: _ownershipWarning,
         );
         return;
       }
@@ -84,27 +82,11 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
         return;
       }
 
-      if (result.filesToDelete.isEmpty) {
-        state = state.copyWith(
-          status: DeleteAssetsStatusEnum.awaitingConfirmation,
-          filesToDelete: result.filesToDelete,
-          sharedFilesToDelete: result.sharedFilesToDelete,
-          totalFiles: 0,
-          sharedAssetInfo: result.sharedAssetInfo,
-          statusMessage:
-              appText.allAssetsShared(result.sharedFilesToDelete.length),
-        );
-        return;
-      }
-
       state = state.copyWith(
         status: DeleteAssetsStatusEnum.awaitingConfirmation,
         filesToDelete: result.filesToDelete,
         sharedFilesToDelete: result.sharedFilesToDelete,
-        totalFiles: result.filesToDelete.length,
         sharedAssetInfo: result.sharedAssetInfo,
-        statusMessage:
-            appText.assetsCanBeDeleted(result.filesToDelete.length),
       );
     } catch (e) {
       log.error(
@@ -112,7 +94,6 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
           mod: selectedMod);
       state = state.copyWith(
         status: DeleteAssetsStatusEnum.error,
-        errorMessage: appText.errorScanningAssets(e),
       );
     }
   }
@@ -169,8 +150,6 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
 
     state = state.copyWith(
       status: DeleteAssetsStatusEnum.deleting,
-      currentFile: 0,
-      statusMessage: appText.deletingAssets,
     );
     ref
         .read(logProvider.notifier)
@@ -185,8 +164,6 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
 
       state = state.copyWith(
         status: DeleteAssetsStatusEnum.completed,
-        currentFile: deleted.length,
-        statusMessage: appText.assetsDeleted(deleted.length),
       );
 
       return deleted;
@@ -196,7 +173,6 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
           mod: mod);
       state = state.copyWith(
         status: DeleteAssetsStatusEnum.error,
-        errorMessage: appText.errorDeletingAssets(e),
       );
       return [];
     }

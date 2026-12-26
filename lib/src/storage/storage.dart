@@ -86,10 +86,6 @@ class Storage {
     return jsonDecode(jsonStr);
   }
 
-  Future<void> deleteSettings() async {
-    await _appDataBox.delete(settingsKey);
-  }
-
   // LOG PANEL
   Future<void> saveLogPanel(({bool isOpen, double height}) panel) async {
     if (!_initialized) return;
@@ -123,10 +119,6 @@ class Storage {
     return _appDataBox.get(modsDirKey);
   }
 
-  Future<void> deleteModsDir() async {
-    await _appDataBox.delete(modsDirKey);
-  }
-
   // SAVES DIR
   Future<void> saveSavesDir(String value) async {
     await _appDataBox.put(savesDirKey, value);
@@ -136,10 +128,6 @@ class Storage {
     return _appDataBox.get(savesDirKey);
   }
 
-  Future<void> deleteSavesDir() async {
-    await _appDataBox.delete(savesDirKey);
-  }
-
   // BACKUPS DIR
   Future<void> saveBackupsDir(String value) async {
     await _appDataBox.put(backupsDirKey, value);
@@ -147,10 +135,6 @@ class Storage {
 
   String? getBackupsDir() {
     return _appDataBox.get(backupsDirKey);
-  }
-
-  Future<void> deleteBackupsDir() async {
-    await _appDataBox.delete(backupsDirKey);
   }
 
   // MOD DATA

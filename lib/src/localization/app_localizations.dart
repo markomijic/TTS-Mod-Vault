@@ -523,41 +523,17 @@ abstract class AppLocalizations {
   /// **'it is no longer a file'**
   String get notAFileAnymore;
 
-  /// No description provided for @scanningForDeletion.
-  ///
-  /// In en, this message translates to:
-  /// **'Looking for assets that can be safely deleted...'**
-  String get scanningForDeletion;
-
   /// No description provided for @noAssetFilesToDelete.
   ///
   /// In en, this message translates to:
   /// **'No asset files to delete: {name}'**
   String noAssetFilesToDelete(Object name);
 
-  /// No description provided for @allAssetsShared.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{The only asset is} other{All {count} assets are}} shared with other mods'**
-  String allAssetsShared(int count);
-
-  /// No description provided for @assetsCanBeDeleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Found {count, plural, =1{1 asset} other{{count} assets}} that can be safely deleted'**
-  String assetsCanBeDeleted(int count);
-
   /// No description provided for @assetFilesNotDeleted.
   ///
   /// In en, this message translates to:
   /// **'Asset files not deleted: {name}, {reason}'**
   String assetFilesNotDeleted(Object name, Object reason);
-
-  /// No description provided for @errorScanningAssets.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not check the assets: {error}'**
-  String errorScanningAssets(Object error);
 
   /// No description provided for @assetsNotDeletedUnknownUse.
   ///
@@ -594,18 +570,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deleting asset files: {name}'**
   String deletingAssetFiles(Object name);
-
-  /// No description provided for @assetsDeleted.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 asset} other{{count} assets}} deleted'**
-  String assetsDeleted(int count);
-
-  /// No description provided for @errorDeletingAssets.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not delete the assets: {error}'**
-  String errorDeletingAssets(Object error);
 
   /// No description provided for @fileNotDeleted.
   ///
@@ -834,18 +798,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'• Double-click an image to open the file\n• Left-click or right-click it to see options'**
   String get imagesViewerHelp;
-
-  /// No description provided for @notDownloadedYet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not downloaded'**
-  String get notDownloadedYet;
-
-  /// No description provided for @failedToLoadPdf.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load the PDF'**
-  String get failedToLoadPdf;
 
   /// No description provided for @sharingUnknown.
   ///
@@ -2471,12 +2423,6 @@ abstract class AppLocalizations {
   /// **'URL check finished: {name}, no invalid URLs'**
   String urlCheckOfEntryFinished(Object name);
 
-  /// No description provided for @noModsSelected.
-  ///
-  /// In en, this message translates to:
-  /// **'No mods selected'**
-  String get noModsSelected;
-
   /// No description provided for @modUpdateStarted.
   ///
   /// In en, this message translates to:
@@ -2525,12 +2471,6 @@ abstract class AppLocalizations {
   /// **' ({count} already up to date)'**
   String andUpToDate(Object count);
 
-  /// No description provided for @oneModUpToDate.
-  ///
-  /// In en, this message translates to:
-  /// **'The mod is already up to date'**
-  String get oneModUpToDate;
-
   /// No description provided for @allModsUpToDate.
   ///
   /// In en, this message translates to:
@@ -2542,12 +2482,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updated {name}'**
   String updatedMod(Object name);
-
-  /// No description provided for @andFailedList.
-  ///
-  /// In en, this message translates to:
-  /// **'\n\nFailed:\n{reasons}'**
-  String andFailedList(Object reasons);
 
   /// No description provided for @modUpToDate.
   ///

@@ -149,27 +149,10 @@
   "cleanupCancelled": "Cleanup cancelled: no files were deleted",
   "filesChangedSinceCheck": "files changed since the check, or several match it now",
   "notAFileAnymore": "it is no longer a file",
-  "scanningForDeletion": "Looking for assets that can be safely deleted...",
   "noAssetFilesToDelete": "No asset files to delete: {name}",
   "@noAssetFilesToDelete": {
     "placeholders": {
       "name": {}
-    }
-  },
-  "allAssetsShared": "{count, plural, =1{The only asset is} other{All {count} assets are}} shared with other mods",
-  "@allAssetsShared": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "assetsCanBeDeleted": "Found {count, plural, =1{1 asset} other{{count} assets}} that can be safely deleted",
-  "@assetsCanBeDeleted": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
     }
   },
   "assetFilesNotDeleted": "Asset files not deleted: {name}, {reason}",
@@ -177,12 +160,6 @@
     "placeholders": {
       "name": {},
       "reason": {}
-    }
-  },
-  "errorScanningAssets": "Could not check the assets: {error}",
-  "@errorScanningAssets": {
-    "placeholders": {
-      "error": {}
     }
   },
   "assetsNotDeletedUnknownUse": "Asset files not deleted: {name}, it isn't known which other mods use them",
@@ -205,20 +182,6 @@
   "@deletingAssetFiles": {
     "placeholders": {
       "name": {}
-    }
-  },
-  "assetsDeleted": "{count, plural, =1{1 asset} other{{count} assets}} deleted",
-  "@assetsDeleted": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "errorDeletingAssets": "Could not delete the assets: {error}",
-  "@errorDeletingAssets": {
-    "placeholders": {
-      "error": {}
     }
   },
   "fileNotDeleted": "{name}: {file} not deleted, {reason}",
@@ -288,8 +251,6 @@
   "failedToDeleteFile": "Could not delete the file",
   "failedToLoadImage": "Could not load the image",
   "imagesViewerHelp": "• Double-click an image to open the file\n• Left-click or right-click it to see options",
-  "notDownloadedYet": "Not downloaded",
-  "failedToLoadPdf": "Could not load the PDF",
   "sharingUnknown": "Not every mod could be read, so another one may also use this file. Refresh to check again.",
   "assetSharedWith": "This asset is also used by {entries}.",
   "@assetSharedWith": {
@@ -1252,7 +1213,6 @@
       "name": {}
     }
   },
-  "noModsSelected": "No mods selected",
   "modUpdateStarted": "Mod update started: {mods}",
   "@modUpdateStarted": {
     "placeholders": {
@@ -1301,18 +1261,11 @@
       "count": {}
     }
   },
-  "oneModUpToDate": "The mod is already up to date",
   "allModsUpToDate": "All mods are already up to date",
   "updatedMod": "Updated {name}",
   "@updatedMod": {
     "placeholders": {
       "name": {}
-    }
-  },
-  "andFailedList": "\n\nFailed:\n{reasons}",
-  "@andFailedList": {
-    "placeholders": {
-      "reasons": {}
     }
   },
   "modUpToDate": "Already up to date: {name}",

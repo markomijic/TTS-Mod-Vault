@@ -23,7 +23,6 @@ class JsonImportConflict {
   final String? backupDateTimeStamp;
   final int existingAssetCount;
   final int backupAssetCount;
-  final String targetPath;
 
   const JsonImportConflict({
     required this.jsonFileName,
@@ -31,7 +30,6 @@ class JsonImportConflict {
     required this.backupDateTimeStamp,
     required this.existingAssetCount,
     required this.backupAssetCount,
-    required this.targetPath,
   });
 }
 
@@ -313,7 +311,6 @@ Future<RestoreResult?> _restore(
           backupDateTimeStamp: backupDate,
           existingAssetCount: existing?.existingAssetCount ?? 0,
           backupAssetCount: plan.where((e) => e.asset != null).length,
-          targetPath: json.path,
         ),
       );
       if (choice == JsonConflictChoice.cancel) return null;

@@ -275,44 +275,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notAFileAnymore => 'it is no longer a file';
 
   @override
-  String get scanningForDeletion =>
-      'Looking for assets that can be safely deleted...';
-
-  @override
   String noAssetFilesToDelete(Object name) {
     return 'No asset files to delete: $name';
   }
 
   @override
-  String allAssetsShared(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'All $count assets are',
-      one: 'The only asset is',
-    );
-    return '$_temp0 shared with other mods';
-  }
-
-  @override
-  String assetsCanBeDeleted(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count assets',
-      one: '1 asset',
-    );
-    return 'Found $_temp0 that can be safely deleted';
-  }
-
-  @override
   String assetFilesNotDeleted(Object name, Object reason) {
     return 'Asset files not deleted: $name, $reason';
-  }
-
-  @override
-  String errorScanningAssets(Object error) {
-    return 'Could not check the assets: $error';
   }
 
   @override
@@ -338,22 +307,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String deletingAssetFiles(Object name) {
     return 'Deleting asset files: $name';
-  }
-
-  @override
-  String assetsDeleted(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count assets',
-      one: '1 asset',
-    );
-    return '$_temp0 deleted';
-  }
-
-  @override
-  String errorDeletingAssets(Object error) {
-    return 'Could not delete the assets: $error';
   }
 
   @override
@@ -481,12 +434,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get imagesViewerHelp =>
       '• Double-click an image to open the file\n• Left-click or right-click it to see options';
-
-  @override
-  String get notDownloadedYet => 'Not downloaded';
-
-  @override
-  String get failedToLoadPdf => 'Could not load the PDF';
 
   @override
   String get sharingUnknown =>
@@ -1617,9 +1564,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noModsSelected => 'No mods selected';
-
-  @override
   String modUpdateStarted(Object mods) {
     return 'Mod update started: $mods';
   }
@@ -1664,19 +1608,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get oneModUpToDate => 'The mod is already up to date';
-
-  @override
   String get allModsUpToDate => 'All mods are already up to date';
 
   @override
   String updatedMod(Object name) {
     return 'Updated $name';
-  }
-
-  @override
-  String andFailedList(Object reasons) {
-    return '\n\nFailed:\n$reasons';
   }
 
   @override

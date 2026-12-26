@@ -799,6 +799,17 @@
       "name": {}
     }
   },
+  "sameBackupFilename": "{name}: not backed up, because {other} just got a backup with the same file name. That backup was kept and nothing was deleted for this entry. {advice}",
+  "@sameBackupFilename": {
+    "placeholders": {
+      "name": {},
+      "other": {},
+      "advice": {}
+    }
+  },
+  "renameEntryToBackUp": "To back it up too, rename this entry but not the backup, then try again.",
+  "renameJsonToBackUp": "To back it up too, rename its JSON file, refresh, then try again.",
+  "detailBackupOf": "Backup of",
   "bulkDownloadAndBackupStarted": "Bulk download and backup started: {mods}",
   "@bulkDownloadAndBackupStarted": {
     "placeholders": {

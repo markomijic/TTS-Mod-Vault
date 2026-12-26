@@ -182,6 +182,14 @@ to what is on disk, both to the matched backup and to any file at the target. "R
 of date" keeps a file whose age can't be compared. The [single backup dialog](../lib/src/backups/ui/dialogs/single_mod_backup_dialog.dart)
 asks before it replaces anything but the matched backup.
 
+Two entries can have the same backup filename. A bulk action keeps each backup that it has
+just written: a later entry with that filename gets no backup and no cleanup, only a warning
+that names both. The paths are compared as they are on the disk, because most disks of
+Windows and macOS ignore case. This only covers one run. After a refresh both entries match
+that backup, so a later run with "Replace" can overwrite it, and one that skips it can delete
+the files of the entry that isn't in it. Renaming an entry without its backup matches it again
+by its new name.
+
 [Filename rules](../lib/src/backups/backup_filename.dart) distinguish Workshop
 items, saves and saved objects. For example, a nonnumeric Workshop stem `piece`
 can yield `Game.ttsmod` or `Game (piece).ttsmod`. With forced names enabled,

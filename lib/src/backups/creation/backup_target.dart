@@ -1,4 +1,10 @@
-import 'dart:io' show File, FileStat, FileSystemEntity, FileSystemEntityType;
+import 'dart:io'
+    show
+        File,
+        FileStat,
+        FileSystemEntity,
+        FileSystemEntityType,
+        FileSystemException;
 
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
@@ -85,6 +91,34 @@ Future<BulkBackupPlan> planBulkBackup(
     replaceExisting: true,
     replaceOnly: (modified: file.modified, size: file.size),
   );
+}
+
+/// The backups that one bulk action has made so far, and for which entries. Two
+/// entries can have the same backup filename, and only the first gets a backup.
+class WrittenBackups {
+  final _entries = <String, Mod>{};
+
+  Future<void> add(String path, Mod mod) async =>
+      _entries[await _identity(path)] = mod;
+
+  /// The entry that the backup at [path] was made for.
+  Future<Mod?> entryOf(String path) async =>
+      _entries.isEmpty ? null : _entries[await _identity(path)];
+
+  /// Most disks of Windows and macOS ignore case, so the name isn't enough. The
+  /// path of a file that exists comes back as it is on the disk. A new backup
+  /// replaces a link in its place, not the file that the link leads to.
+  static Future<String> _identity(String path) async {
+    try {
+      if (await FileSystemEntity.isLink(path)) {
+        final folder = await File(path).parent.resolveSymbolicLinks();
+        return p.join(folder, p.basename(path));
+      }
+      return await File(path).resolveSymbolicLinks();
+    } on FileSystemException {
+      return p.canonicalize(path);
+    }
+  }
 }
 
 /// Whether anything is at [path], including a link that leads nowhere.

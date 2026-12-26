@@ -1105,6 +1105,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String sameBackupFilename(Object name, Object other, Object advice) {
+    return '$name: not backed up, because $other just got a backup with the same file name. That backup was kept and nothing was deleted for this entry. $advice';
+  }
+
+  @override
+  String get renameEntryToBackUp =>
+      'To back it up too, rename this entry but not the backup, then try again.';
+
+  @override
+  String get renameJsonToBackUp =>
+      'To back it up too, rename its JSON file, refresh, then try again.';
+
+  @override
+  String get detailBackupOf => 'Backup of';
+
+  @override
   String bulkDownloadAndBackupStarted(Object mods) {
     return 'Bulk download and backup started: $mods';
   }

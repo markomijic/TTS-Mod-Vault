@@ -1218,7 +1218,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
       // Rename the matching backup so it keeps matching the mod under its new
       // name, preserving whichever filename form the existing backup used.
-      var updatedBackup = mod.backup;
+      ExistingBackup? renamedBackup;
       if (renameBackup && mod.backup != null) {
         final usedForce =
             mod.backup!.filename == getBackupFilenameByMod(mod, true) &&
@@ -1232,12 +1232,10 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         );
 
         if (newBackupFilename != mod.backup!.filename) {
-          final renamedBackup = await ref
+          renamedBackup = await ref
               .read(existingBackupsProvider.notifier)
               .renameBackupFile(mod.backup!, newBackupFilename);
-          if (renamedBackup != null) {
-            updatedBackup = renamedBackup;
-          } else {
+          if (renamedBackup == null) {
             log.warning(
               appText.backupNotRenamed(mod.backup!.filename, trimmedName),
               details: {appText.detailBackup: mod.backup!.filepath},
@@ -1259,7 +1257,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         lastModifiedTimestamp: fileStat.modified.microsecondsSinceEpoch ~/ 1000,
         dateTimeStamp: mod.dateTimeStamp,
         imageFilePath: mod.imageFilePath,
-        backup: updatedBackup,
+        backup: renamedBackup ?? mod.backup,
         backupStatus: mod.backupStatus,
         assetLists: mod.assetLists,
         assetCount: mod.assetCount,
@@ -1269,7 +1267,12 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         invalidUrls: mod.invalidUrls,
       );
 
-      updateMod(updatedMod);
+      if (renamedBackup != null) {
+        updateMod(updatedMod);
+      } else {
+        // The backup with the old name can belong to another entry.
+        await updateModBackup(updatedMod);
+      }
       log.success(appText.entryRenamed(mod.saveName, trimmedName),
           mod: updatedMod);
       return true;

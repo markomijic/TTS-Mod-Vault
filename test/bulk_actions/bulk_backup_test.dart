@@ -13,6 +13,9 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
 import 'package:tts_mod_vault/src/library/mod.dart';
+import 'package:tts_mod_vault/src/logging/log_entry.dart'
+    show LogEntry, LogLevel;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
@@ -84,6 +87,22 @@ void main() {
     return library.getAllMods()
       ..sort((a, b) => a.jsonFilePath.compareTo(b.jsonFilePath));
   }
+
+  /// A saved object in its own folder, with one image that is there.
+  Future<File> addSavedObject(String folder, String stem) async {
+    final directory = p.join(root.path, 'Saves', 'Saved Objects', folder);
+    await Directory(directory).create(recursive: true);
+    await File(p.join(directory, '$stem.json')).writeAsString(
+        '{"SaveName":"","FaceURL":"https://example.org/$folder.png"}');
+    return File(p.join(
+            root.path, 'Mods', 'Images', 'httpsexampleorg${folder}png.png'))
+        .writeAsString('image of $folder');
+  }
+
+  List<LogEntry> warnings() => [
+        for (final entry in container.read(logProvider).entries)
+          if (entry.level == LogLevel.warning) entry,
+      ];
 
   List<String> names(File backup) =>
       ZipDecoder().decodeBytes(backup.readAsBytesSync()).map((e) => e.name).toList();
@@ -221,11 +240,8 @@ void main() {
         expect(await backup.readAsBytes(), before);
       });
 
-      for (final behavior in [
-        BulkBackupBehaviorEnum.skip,
-        BulkBackupBehaviorEnum.replaceIfOutOfDate,
-      ]) {
-        test('${behavior.label} keeps the backup of an entry with the same name',
+      for (final behavior in BulkBackupBehaviorEnum.values) {
+        test('${behavior.label} backs up only the first of two equal names',
             () async {
           final first = await addMod('first');
           final second = await addMod('second');
@@ -236,8 +252,135 @@ void main() {
               contains('Mods/Workshop/first.json'));
           expect(await first.exists(), isFalse);
           expect(await second.exists(), isTrue);
+          final warning = warnings().single;
+          expect(warning.message, contains('Game (Workshop/first.json)'));
+          expect(warning.message, contains('Game (Workshop/second.json)'));
+          expect(warning.mod?.path, mods.last.jsonFilePath);
+          expect(warning.details.values, contains(mods.first.jsonFilePath));
         });
       }
+
+      for (final behavior in [
+        BulkBackupBehaviorEnum.replace,
+        BulkBackupBehaviorEnum.replaceIfOutOfDate,
+      ]) {
+        test('${behavior.label} replaces a backup that two entries match once',
+            () async {
+          final first = await addMod('first');
+          final second = await addMod('second');
+          final backup = await addBackup(backups, _older, 'Game.ttsmod');
+          final mods = await load();
+          expect(mods.map((mod) => mod.backup?.filepath),
+              [backup.path, backup.path]);
+          await run(mods, behavior, backups,
+              PostBackupDeletionEnum.deleteAllAssets);
+          expect(names(backup), contains('Mods/Workshop/first.json'));
+          expect(await first.exists(), isFalse);
+          expect(await second.exists(), isTrue);
+          expect(warnings().single.message, contains('first.json'));
+        });
+      }
+
+      test('saved objects with the same name do not share a backup', () async {
+        await container.read(settingsProvider.notifier).saveSettings(
+            SettingsState.fromJson({'showSavedObjects': true}));
+        final first = await addSavedObject('Blue', 'Dice');
+        final second = await addSavedObject('Red', 'Dice');
+        final mods = await load();
+        expect(mods.map((mod) => mod.saveName), ['Dice', 'Dice']);
+        await run(mods, BulkBackupBehaviorEnum.replace, backups,
+            PostBackupDeletionEnum.deleteAllAssets);
+        expect(names(File(p.join(backups.path, 'Dice (saved object).ttsmod'))),
+            contains('Saves/Saved Objects/Blue/Dice.json'));
+        expect(await first.exists(), isFalse);
+        expect(await second.exists(), isTrue);
+        final message = warnings().single.message;
+        expect(message, contains('Dice (Blue/Dice.json)'));
+        expect(message, contains('Dice (Red/Dice.json)'));
+        expect(message, contains('rename its JSON file'));
+      });
+
+      for (final behavior in BulkBackupBehaviorEnum.values) {
+        test('${behavior.label} backs up an entry renamed after a clash',
+            () async {
+          await addMod('first');
+          final second = await addMod('second');
+          await run(await load(), BulkBackupBehaviorEnum.replace, backups);
+          // Now both entries match the backup of the first.
+          final mods = await load();
+          final library = container.read(modsProvider.notifier);
+          expect(await library.renameMod(mods.last, 'Other'), isTrue);
+          final renamed = library
+              .getAllMods()
+              .singleWhere((mod) => mod.saveName == 'Other');
+          expect(renamed.backup, isNull);
+          await run([renamed], behavior, backups,
+              PostBackupDeletionEnum.deleteAllAssets);
+          expect(names(File(p.join(backups.path, 'Game.ttsmod'))),
+              contains('Mods/Workshop/first.json'));
+          expect(names(File(p.join(backups.path, 'Other.ttsmod'))),
+              contains('Mods/Images/httpsexampleorgsecondpng.png'));
+          expect(await second.exists(), isFalse);
+        });
+      }
+
+      test('a link to a backup of this run is replaced, not its target',
+          () async {
+        await addMod('first');
+        await addMod('second', name: 'Other');
+        final mods = await load();
+        final game = File(p.join(backups.path, 'Game.ttsmod'));
+        final other = p.join(backups.path, 'Other.ttsmod');
+        await Link(other).create(game.path);
+        await run(mods, BulkBackupBehaviorEnum.replace, backups);
+        expect(names(game), contains('Mods/Workshop/first.json'));
+        expect(names(File(other)), contains('Mods/Workshop/second.json'));
+        expect(warnings(), isEmpty);
+      }, skip: Platform.isWindows ? 'Links need special rights' : false);
+
+      test('names that differ in case only clash where the disk ignores it',
+          () async {
+        await addMod('first');
+        final second = await addMod('second', name: 'GAME');
+        final mods = await load();
+        await run(mods, BulkBackupBehaviorEnum.replace, backups,
+            PostBackupDeletionEnum.deleteAllAssets);
+        final written = await backups.list().toList();
+        final ignoresCase =
+            await File(p.join(root.path, 'mods', 'workshop', 'FIRST.JSON'))
+                .exists();
+        expect(written, hasLength(ignoresCase ? 1 : 2));
+        expect(await second.exists(), ignoresCase);
+        expect(warnings(), hasLength(ignoresCase ? 1 : 0));
+        expect(names(File(p.join(backups.path, 'Game.ttsmod'))),
+            contains('Mods/Workshop/first.json'));
+      });
+
+      test('an entry whose backup failed does not stop the next one', () async {
+        final first = await addMod('first');
+        final second = await addMod('second');
+        final mods = await load();
+        await File(mods.first.jsonFilePath).delete();
+        await run(mods, BulkBackupBehaviorEnum.replace, backups,
+            PostBackupDeletionEnum.deleteAllAssets);
+        expect(names(File(p.join(backups.path, 'Game.ttsmod'))),
+            contains('Mods/Workshop/second.json'));
+        expect(await first.exists(), isTrue);
+        expect(await second.exists(), isFalse);
+        expect(warnings().where((w) => w.message.contains('first.json')),
+            isEmpty);
+      });
+
+      test('the next run may replace the backups of the last one', () async {
+        await addMod('first');
+        final mods = await load();
+        final backup = File(p.join(backups.path, 'Game.ttsmod'));
+        await run(mods, BulkBackupBehaviorEnum.replace, backups);
+        await backup.writeAsString('old');
+        await run(mods, BulkBackupBehaviorEnum.replace, backups);
+        expect(names(backup), contains('Mods/Workshop/first.json'));
+        expect(warnings(), isEmpty);
+      });
 
       test('Skip still cleans up after a backup from the search', () async {
         final image = await addMod('1');

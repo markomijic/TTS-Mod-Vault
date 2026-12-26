@@ -13,7 +13,12 @@ import 'package:tts_mod_vault/src/backups/backup_state.dart'
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
-    show BulkBackupPlan, KeepBackup, WriteBackup, planBulkBackup;
+    show
+        BulkBackupPlan,
+        KeepBackup,
+        WriteBackup,
+        WrittenBackups,
+        planBulkBackup;
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
@@ -27,7 +32,7 @@ import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
     show ModUpdateResult, ModUpdateStatus;
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart'
     show ModUrlCheckResult;
-import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
     show DownloadValidationResult;
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
@@ -208,6 +213,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final modsNotifier = ref.read(modsProvider.notifier);
     final backupNotifier = ref.read(backupProvider.notifier);
     final Set<String> allDeletedFilenames = {};
+    final written = WrittenBackups();
     final problemsBefore = _deletionProblems;
     var completed = 0;
     var failed = 0;
@@ -219,6 +225,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         mod,
         backupBehavior,
         selectedBackupFolder,
+        written,
       );
 
       if (plan is KeepBackup) kept++;
@@ -265,6 +272,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
           return;
         }
         completed++;
+        await written.add(p.join(plan.folder, _backupFilename(mod)), mod);
         currentMod = await modsNotifier.updateModBackup(currentMod);
       }
 
@@ -326,20 +334,48 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     }
   }
 
+  String _backupFilename(Mod mod) => getBackupFilenameByMod(
+        mod,
+        ref.read(settingsProvider).forceBackupJsonFilename,
+      );
+
+  /// Keeps each of the [written] backups, whatever the [behavior].
   Future<BulkBackupPlan> _planBackup(
     Mod mod,
     BulkBackupBehaviorEnum behavior,
     String selectedFolder,
+    WrittenBackups written,
   ) async {
+    final filename = _backupFilename(mod);
     final plan = await planBulkBackup(
       mod,
       behavior: behavior,
       selectedFolder: selectedFolder,
-      filename: getBackupFilenameByMod(
-        mod,
-        ref.read(settingsProvider).forceBackupJsonFilename,
-      ),
+      filename: filename,
     );
+    final path = switch (plan) {
+      WriteBackup() => p.join(plan.folder, filename),
+      KeepBackup() => plan.path,
+    };
+    final other = await written.entryOf(path);
+    if (other != null) {
+      ref.read(logProvider.notifier).warning(
+            appText.sameBackupFilename(
+              _nameAndFile(mod),
+              _nameAndFile(other),
+              // Saved objects are named after their file.
+              mod.modType == ModTypeEnum.savedObject
+                  ? appText.renameJsonToBackUp
+                  : appText.renameEntryToBackUp,
+            ),
+            details: {
+              appText.detailBackup: path,
+              appText.detailBackupOf: other.jsonFilePath,
+            },
+            mod: mod,
+          );
+      return KeepBackup(path, isKnown: false);
+    }
     if (plan is KeepBackup && !plan.isKnown) {
       ref.read(logProvider.notifier).warning(
             appText.keptFoundBackup(mod.saveName),
@@ -348,6 +384,13 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
           );
     }
     return plan;
+  }
+
+  /// Tells entries with the same name apart. Saved objects can also have the
+  /// same filename, in different folders.
+  static String _nameAndFile(Mod mod) {
+    final folder = p.basename(p.dirname(mod.jsonFilePath));
+    return '${mod.saveName} ($folder/${p.basename(mod.jsonFilePath)})';
   }
 
   // MARK: DL & Backup
@@ -381,6 +424,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final validationResults = <DownloadValidationResult>[];
     var files = 0;
     var failedFiles = 0;
+    final written = WrittenBackups();
     final problemsBefore = _deletionProblems;
     var completed = 0;
     var kept = 0;
@@ -421,6 +465,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         mod,
         backupBehavior,
         selectedBackupFolder,
+        written,
       );
       if (plan is KeepBackup) kept++;
       // Local files stay if the backup that was kept isn't the known one.
@@ -439,6 +484,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
           return;
         }
         completed++;
+        await written.add(p.join(plan.folder, _backupFilename(mod)), mod);
         currentMod = await modsNotifier.updateModBackup(currentMod);
       }
 

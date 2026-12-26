@@ -1775,6 +1775,30 @@ abstract class AppLocalizations {
   /// **'{name}: there was already a backup in its place. It was kept, no new one was made and no local files were deleted.'**
   String keptFoundBackup(Object name);
 
+  /// No description provided for @sameBackupFilename.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: not backed up, because {other} just got a backup with the same file name. That backup was kept and nothing was deleted for this entry. {advice}'**
+  String sameBackupFilename(Object name, Object other, Object advice);
+
+  /// No description provided for @renameEntryToBackUp.
+  ///
+  /// In en, this message translates to:
+  /// **'To back it up too, rename this entry but not the backup, then try again.'**
+  String get renameEntryToBackUp;
+
+  /// No description provided for @renameJsonToBackUp.
+  ///
+  /// In en, this message translates to:
+  /// **'To back it up too, rename its JSON file, refresh, then try again.'**
+  String get renameJsonToBackUp;
+
+  /// No description provided for @detailBackupOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup of'**
+  String get detailBackupOf;
+
   /// No description provided for @bulkDownloadAndBackupStarted.
   ///
   /// In en, this message translates to:

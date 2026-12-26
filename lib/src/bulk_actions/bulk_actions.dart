@@ -16,9 +16,13 @@ import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
     show
         BulkBackupPlan,
         KeepBackup,
+        SharedBackups,
         WriteBackup,
         WrittenBackups,
+        isPathTaken,
         planBulkBackup;
+import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart'
+    show nameInBackup;
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
@@ -214,6 +218,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final backupNotifier = ref.read(backupProvider.notifier);
     final Set<String> allDeletedFilenames = {};
     final written = WrittenBackups();
+    final shared = _sharedBackups();
     final problemsBefore = _deletionProblems;
     var completed = 0;
     var failed = 0;
@@ -226,6 +231,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         backupBehavior,
         selectedBackupFolder,
         written,
+        shared,
       );
 
       if (plan is KeepBackup) kept++;
@@ -339,12 +345,28 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         ref.read(settingsProvider).forceBackupJsonFilename,
       );
 
-  /// Keeps each of the [written] backups, whatever the [behavior].
+  SharedBackups _sharedBackups() {
+    final directories = ref.read(directoriesProvider);
+    return SharedBackups(
+      ref.read(modsProvider.notifier).getAllMods(),
+      forceJsonName: ref.read(settingsProvider).forceBackupJsonFilename,
+      nameInBackup: (mod) => nameInBackup(
+        mod.jsonFilePath,
+        savesPath: directories.savesDir,
+        savesParentPath: p.dirname(directories.savesDir),
+        modsParentPath: p.dirname(directories.modsDir),
+      ),
+    );
+  }
+
+  /// Whatever the [behavior], keeps each of the [written] backups and those that
+  /// could belong to another entry.
   Future<BulkBackupPlan> _planBackup(
     Mod mod,
     BulkBackupBehaviorEnum behavior,
     String selectedFolder,
     WrittenBackups written,
+    SharedBackups shared,
   ) async {
     final filename = _backupFilename(mod);
     final plan = await planBulkBackup(
@@ -357,20 +379,26 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       WriteBackup() => p.join(plan.folder, filename),
       KeepBackup() => plan.path,
     };
-    final other = await written.entryOf(path);
+    final justWritten = await written.entryOf(path);
+    final other = justWritten ??
+        (await isPathTaken(path) ? await shared.otherOwner(path, mod) : null);
     if (other != null) {
+      final name = _nameAndFile(mod);
+      final otherName = _nameAndFile(other);
+      // Saved objects are named after their file.
+      final advice = mod.modType == ModTypeEnum.savedObject
+          ? appText.renameJsonToBackUp
+          : appText.renameEntryToBackUp;
       ref.read(logProvider.notifier).warning(
-            appText.sameBackupFilename(
-              _nameAndFile(mod),
-              _nameAndFile(other),
-              // Saved objects are named after their file.
-              mod.modType == ModTypeEnum.savedObject
-                  ? appText.renameJsonToBackUp
-                  : appText.renameEntryToBackUp,
-            ),
+            justWritten != null
+                ? appText.sameBackupFilename(name, otherName, advice)
+                : appText.backupCouldBelongTo(name, otherName, advice),
             details: {
               appText.detailBackup: path,
-              appText.detailBackupOf: other.jsonFilePath,
+              if (justWritten != null)
+                appText.detailBackupOf: other.jsonFilePath
+              else
+                appText.detailOtherJson: other.jsonFilePath,
             },
             mod: mod,
           );
@@ -425,6 +453,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     var files = 0;
     var failedFiles = 0;
     final written = WrittenBackups();
+    final shared = _sharedBackups();
     final problemsBefore = _deletionProblems;
     var completed = 0;
     var kept = 0;
@@ -466,6 +495,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         backupBehavior,
         selectedBackupFolder,
         written,
+        shared,
       );
       if (plan is KeepBackup) kept++;
       // Local files stay if the backup that was kept isn't the known one.

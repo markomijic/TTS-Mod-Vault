@@ -11,18 +11,32 @@ import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 typedef _Job = ({String path, String name, FileStat stat});
 
+/// The name of the file at [path] in a backup, or null outside of both folders.
+String? nameInBackup(
+  String path, {
+  required String savesPath,
+  required String savesParentPath,
+  required String modsParentPath,
+}) {
+  final base = p.isWithin(savesPath, path) ? savesParentPath : modsParentPath;
+  if (!p.isWithin(base, path)) return null;
+  return p.posix.joinAll(p.split(p.relative(path, from: base)));
+}
+
 _Job _planEntry(BackupIsolateData data, String path) {
   final stat = File(path).statSync();
   if (stat.type != FileSystemEntityType.file) {
     throw FileSystemException(appText.missingBackupSource, path);
   }
-  final base = p.isWithin(data.savesPath, path)
-      ? data.savesParentPath
-      : data.modsParentPath;
-  if (!p.isWithin(base, path)) {
+  final name = nameInBackup(
+    path,
+    savesPath: data.savesPath,
+    savesParentPath: data.savesParentPath,
+    modsParentPath: data.modsParentPath,
+  );
+  if (name == null) {
     throw FileSystemException(appText.sourceOutsideBackupRoot, path);
   }
-  final name = p.posix.joinAll(p.split(p.relative(path, from: base)));
   return (path: path, name: name, stat: stat);
 }
 

@@ -71,11 +71,12 @@ void main() {
 
   /// A complete backup, with an image that is no longer among the local files.
   Future<File> addBackup(Directory folder, DateTime modified,
-      [String name = 'Game (1).ttsmod']) async {
+      [String name = 'Game (1).ttsmod', String? json]) async {
     final file = File(p.join(folder.path, name));
     await file.writeAsBytes(ZipEncoder().encode(Archive()
       ..addFile(ArchiveFile.string('Mods/Images/one.png', 'one'))
-      ..addFile(ArchiveFile.string('Mods/Images/lost.png', 'lost'))));
+      ..addFile(ArchiveFile.string('Mods/Images/lost.png', 'lost'))
+      ..addFile(ArchiveFile.string(json ?? 'other.json', '{}'))));
     await file.setLastModified(modified);
     return file;
   }
@@ -268,7 +269,8 @@ void main() {
             () async {
           final first = await addMod('first');
           final second = await addMod('second');
-          final backup = await addBackup(backups, _older, 'Game.ttsmod');
+          final backup = await addBackup(
+              backups, _older, 'Game.ttsmod', 'Mods/Workshop/first.json');
           final mods = await load();
           expect(mods.map((mod) => mod.backup?.filepath),
               [backup.path, backup.path]);
@@ -298,6 +300,11 @@ void main() {
         expect(message, contains('Dice (Blue/Dice.json)'));
         expect(message, contains('Dice (Red/Dice.json)'));
         expect(message, contains('rename its JSON file'));
+        final later = await load();
+        await run([later.last], BulkBackupBehaviorEnum.skip, backups,
+            PostBackupDeletionEnum.deleteAllAssets);
+        expect(await second.exists(), isTrue);
+        expect(warnings().last.message, contains('Dice (Blue/Dice.json)'));
       });
 
       for (final behavior in BulkBackupBehaviorEnum.values) {
@@ -337,6 +344,156 @@ void main() {
         expect(names(File(other)), contains('Mods/Workshop/second.json'));
         expect(warnings(), isEmpty);
       }, skip: Platform.isWindows ? 'Links need special rights' : false);
+
+      for (final behavior in BulkBackupBehaviorEnum.values) {
+        test('${behavior.label} leaves the backup of another entry alone later',
+            () async {
+          await addMod('first');
+          final second = await addMod('second');
+          final backup = await addBackup(
+              backups, _older, 'Game.ttsmod', 'Mods/Workshop/first.json');
+          final before = await backup.readAsBytes();
+          final mods = await load();
+          expect(mods.last.backup?.filepath, backup.path);
+          // Also when the owner isn't selected.
+          await run([mods.last], behavior, backups,
+              PostBackupDeletionEnum.deleteAllAssets);
+          expect(await backup.readAsBytes(), before);
+          expect(await second.exists(), isTrue);
+          final warning = warnings().single;
+          expect(warning.message, contains('Game (Workshop/first.json)'));
+          expect(warning.message, contains('Game (Workshop/second.json)'));
+          expect(warning.mod?.path, mods.last.jsonFilePath);
+          expect(warning.details.values, contains(mods.first.jsonFilePath));
+        });
+
+        test('${behavior.label} keeps a backup that could belong to either',
+            () async {
+          final first = await addMod('first');
+          final second = await addMod('second');
+          final backup = await addBackup(backups, _older, 'Game.ttsmod');
+          final before = await backup.readAsBytes();
+          await run(await load(), behavior, backups,
+              PostBackupDeletionEnum.deleteAllAssets);
+          expect(await backup.readAsBytes(), before);
+          expect(await first.exists(), isTrue);
+          expect(await second.exists(), isTrue);
+          expect(warnings(), hasLength(2));
+        });
+      }
+
+      test('the owner of a shared name still updates its backup', () async {
+        final first = await addMod('first');
+        final second = await addMod('second');
+        final backup = await addBackup(
+            backups, _older, 'Game.ttsmod', 'Mods/Workshop/first.json');
+        final mods = await load();
+        await run(mods.reversed.toList(), BulkBackupBehaviorEnum.replace,
+            backups, PostBackupDeletionEnum.deleteAllAssets);
+        expect(names(backup), [
+          'Mods/Images/httpsexampleorgfirstpng.png',
+          'Mods/Workshop/first.json',
+        ]);
+        expect(await first.exists(), isFalse);
+        expect(await second.exists(), isTrue);
+        expect(warnings(), hasLength(1));
+      });
+
+      test('Skip still cleans up after the backup of the owner', () async {
+        final first = await addMod('first');
+        final second = await addMod('second');
+        await addBackup(
+            backups, _newer, 'Game.ttsmod', 'Mods/Workshop/first.json');
+        await run(await load(), BulkBackupBehaviorEnum.skip, backups,
+            PostBackupDeletionEnum.deleteAllAssets);
+        expect(await first.exists(), isFalse);
+        expect(await second.exists(), isTrue);
+      });
+
+      test('a damaged backup with a shared name is kept', () async {
+        await addMod('first');
+        await addMod('second');
+        final backup = File(p.join(backups.path, 'Game.ttsmod'));
+        await backup.writeAsString('damaged');
+        await run(await load(), BulkBackupBehaviorEnum.replace, backups);
+        expect(await backup.readAsString(), 'damaged');
+        expect(warnings(), hasLength(2));
+      });
+
+      test('with JSON file names on, an older shared backup does not count',
+          () async {
+        await addMod('first');
+        final second = await addMod('second');
+        await addBackup(
+            backups, _newer, 'Game.ttsmod', 'Mods/Workshop/first.json');
+        await container.read(settingsProvider.notifier).saveSettings(
+            SettingsState.fromJson({'forceBackupJsonFilename': true}));
+        final mods = await load();
+        expect(mods.last.backup?.filename, 'Game.ttsmod');
+        await run([mods.last], BulkBackupBehaviorEnum.skip, backups,
+            PostBackupDeletionEnum.deleteAllAssets);
+        expect(await second.exists(), isTrue);
+        await run([mods.last], BulkBackupBehaviorEnum.replace, backups);
+        expect(names(File(p.join(backups.path, 'Game (second).ttsmod'))),
+            contains('Mods/Workshop/second.json'));
+      });
+
+      for (final (first, second) in [
+        ('Caf\u00e9', 'Cafe\u0301'),
+        ('Game', 'GAME'),
+        ('Stra\u00dfe', 'Strasse'),
+        ('\u4e2d\u56fd', '\u65e5\u672c'),
+      ]) {
+        test('the disk tells whether $first and $second share a backup',
+            () async {
+          await addMod('first', name: first);
+          await addMod('second', name: second);
+          final backup = await addBackup(
+              backups, _older, '$first.ttsmod', 'Mods/Workshop/first.json');
+          final before = await backup.readAsBytes();
+          final mods = await load();
+          final isSame =
+              await File(p.join(backups.path, '$second.ttsmod')).exists();
+          // Without that, this backup of the second is its own, whatever is in it.
+          if (!isSame) await addBackup(backups, _older, '$second.ttsmod');
+          await run([mods.last], BulkBackupBehaviorEnum.replace, backups);
+          expect(await backup.readAsBytes(), before);
+          expect(warnings(), hasLength(isSame ? 1 : 0));
+        });
+      }
+
+      test('a linked backup is kept too when the names differ only in case',
+          () async {
+        await addMod('first');
+        await addMod('second', name: 'GAME');
+        final linked = await addBackup(
+            unsearched, _older, 'Game.ttsmod', 'Mods/Workshop/first.json');
+        final link = Link(p.join(backups.path, 'Game.ttsmod'));
+        await link.create(linked.path);
+        final mods = await load();
+        final isSame = await File(p.join(backups.path, 'GAME.ttsmod')).exists();
+        await run([mods.last], BulkBackupBehaviorEnum.replace, backups);
+        expect(await FileSystemEntity.isLink(link.path), isTrue);
+        expect(warnings(), hasLength(isSame ? 1 : 0));
+      }, skip: Platform.isWindows ? 'Links need special rights' : false);
+
+      test('the owner of a shared saved object still updates its backup',
+          () async {
+        await container.read(settingsProvider.notifier).saveSettings(
+            SettingsState.fromJson({'showSavedObjects': true}));
+        await addSavedObject('Blue', 'Dice');
+        await addSavedObject('Red', 'Dice');
+        // Older Windows versions wrote backslashes.
+        final backup = await addBackup(
+            backups,
+            _older,
+            'Dice (saved object).ttsmod',
+            r'Saves\Saved Objects\Red\Dice.json');
+        final mods = await load();
+        await run(mods, BulkBackupBehaviorEnum.replace, backups);
+        expect(names(backup), contains('Saves/Saved Objects/Red/Dice.json'));
+        expect(warnings().single.message, startsWith('Dice (Blue/Dice.json)'));
+      });
 
       test('names that differ in case only clash where the disk ignores it',
           () async {

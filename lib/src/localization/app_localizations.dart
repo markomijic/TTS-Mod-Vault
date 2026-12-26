@@ -1781,6 +1781,18 @@ abstract class AppLocalizations {
   /// **'{name}: not backed up, because {other} just got a backup with the same file name. That backup was kept and nothing was deleted for this entry. {advice}'**
   String sameBackupFilename(Object name, Object other, Object advice);
 
+  /// No description provided for @backupCouldBelongTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: not backed up, because the backup with its file name could belong to {other}. That backup was kept and nothing was deleted for this entry. {advice}'**
+  String backupCouldBelongTo(Object name, Object other, Object advice);
+
+  /// No description provided for @detailOtherJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Other JSON'**
+  String get detailOtherJson;
+
   /// No description provided for @renameEntryToBackUp.
   ///
   /// In en, this message translates to:

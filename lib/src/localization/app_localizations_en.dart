@@ -1110,6 +1110,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String backupCouldBelongTo(Object name, Object other, Object advice) {
+    return '$name: not backed up, because the backup with its file name could belong to $other. That backup was kept and nothing was deleted for this entry. $advice';
+  }
+
+  @override
+  String get detailOtherJson => 'Other JSON';
+
+  @override
   String get renameEntryToBackUp =>
       'To back it up too, rename this entry but not the backup, then try again.';
 

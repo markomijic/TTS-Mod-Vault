@@ -807,6 +807,15 @@
       "advice": {}
     }
   },
+  "backupCouldBelongTo": "{name}: not backed up, because the backup with its file name could belong to {other}. That backup was kept and nothing was deleted for this entry. {advice}",
+  "@backupCouldBelongTo": {
+    "placeholders": {
+      "name": {},
+      "other": {},
+      "advice": {}
+    }
+  },
+  "detailOtherJson": "Other JSON",
   "renameEntryToBackUp": "To back it up too, rename this entry but not the backup, then try again.",
   "renameJsonToBackUp": "To back it up too, rename its JSON file, refresh, then try again.",
   "detailBackupOf": "Backup of",

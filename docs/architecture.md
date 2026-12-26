@@ -185,10 +185,15 @@ asks before it replaces anything but the matched backup.
 Two entries can have the same backup filename. A bulk action keeps each backup that it has
 just written: a later entry with that filename gets no backup and no cleanup, only a warning
 that names both. The paths are compared as they are on the disk, because most disks of
-Windows and macOS ignore case. This only covers one run. After a refresh both entries match
-that backup, so a later run with "Replace" can overwrite it, and one that skips it can delete
-the files of the entry that isn't in it. Renaming an entry without its backup matches it again
-by its new name.
+Windows and macOS ignore case. After a refresh both entries match that backup.
+So when another entry of the library has the filename too, a bulk action looks for the
+entry's own JSON file in the archive. Without it, or when the archive can't be read, the
+backup could belong to the other one: it is kept, nothing is deleted, and a warning names
+both. The entries of the whole library count, not only those in the run. The owner can still
+update its backup while its JSON file has the same path as in the archive. Renaming an entry
+without its backup matches it again by its new name. If that was the owner, the name is no
+longer shared, and the backup counts as that of the entry that still has it. The dialog for a
+single backup doesn't have this check.
 
 [Filename rules](../lib/src/backups/backup_filename.dart) distinguish Workshop
 items, saves and saved objects. For example, a nonnumeric Workshop stem `piece`

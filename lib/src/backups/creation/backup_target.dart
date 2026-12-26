@@ -7,6 +7,10 @@ import 'dart:io'
         FileSystemException;
 
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/backups/archive/zip_central_directory_reader.dart'
+    show ZipCentralDirectoryReader;
+import 'package:tts_mod_vault/src/backups/backup_filename.dart'
+    show getBackupFilenameByMod;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show isBackupOutOfDate;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
@@ -99,25 +103,125 @@ class WrittenBackups {
   final _entries = <String, Mod>{};
 
   Future<void> add(String path, Mod mod) async =>
-      _entries[await _identity(path)] = mod;
+      _entries[await _fileIdentity(path)] = mod;
 
   /// The entry that the backup at [path] was made for.
   Future<Mod?> entryOf(String path) async =>
-      _entries.isEmpty ? null : _entries[await _identity(path)];
+      _entries.isEmpty ? null : _entries[await _fileIdentity(path)];
+}
 
-  /// Most disks of Windows and macOS ignore case, so the name isn't enough. The
-  /// path of a file that exists comes back as it is on the disk. A new backup
-  /// replaces a link in its place, not the file that the link leads to.
-  static Future<String> _identity(String path) async {
-    try {
-      if (await FileSystemEntity.isLink(path)) {
-        final folder = await File(path).parent.resolveSymbolicLinks();
-        return p.join(folder, p.basename(path));
-      }
-      return await File(path).resolveSymbolicLinks();
-    } on FileSystemException {
-      return p.canonicalize(path);
+/// Most disks of Windows and macOS ignore case, so the name isn't enough. The
+/// path of a file that exists comes back as it is on the disk. A new backup
+/// replaces a link in its place, not the file that the link leads to.
+Future<String> _fileIdentity(String path) async {
+  try {
+    if (await FileSystemEntity.isLink(path)) {
+      final folder = await File(path).parent.resolveSymbolicLinks();
+      return p.join(folder, p.basename(path));
     }
+    return await File(path).resolveSymbolicLinks();
+  } on FileSystemException {
+    return p.canonicalize(path);
+  }
+}
+
+/// Finds the entries of the library that can share a backup, because they have
+/// the same backup filename.
+class SharedBackups {
+  SharedBackups(
+    Iterable<Mod> library, {
+    required bool forceJsonName,
+    required this.nameInBackup,
+  }) {
+    for (final mod in library) {
+      // With forced names, a backup without the JSON filename still counts.
+      for (final filename in {
+        getBackupFilenameByMod(mod, false),
+        if (forceJsonName) getBackupFilenameByMod(mod, true),
+      }) {
+        (_entries[_key(filename)] ??= []).add((filename, mod));
+      }
+    }
+  }
+
+  /// The name that the JSON file of an entry has in its backup.
+  final String? Function(Mod mod) nameInBackup;
+  final _entries = <String, List<(String, Mod)>>{};
+
+  /// By path, so that each name is looked up once in a folder.
+  final _identities = <String, Future<String>>{};
+
+  static const _folded = {
+    'ß': 'ss',
+    'ſ': 's',
+    'ŉ': 'n',
+    'ẚ': 'a',
+    '\u212a': 'k',
+    '\u037e': ';',
+    '\u1fef': '`',
+    'ﬀ': 'ff',
+    'ﬁ': 'fi',
+    'ﬂ': 'fl',
+    'ﬃ': 'ffi',
+    'ﬄ': 'ffl',
+    'ﬅ': 'st',
+    'ﬆ': 'st',
+  };
+
+  /// The same for all names that a disk can treat as one. Windows and macOS
+  /// ignore case, and macOS also how an accent or "ß" is written. Other names
+  /// can have the same key too, so [_isSameFile] has the last word.
+  static String _key(String filename) => filename
+      .replaceAll('\u0130', 'i\u0307')
+      .toLowerCase()
+      .replaceAllMapped(RegExp('[${_folded.keys.join()}]'),
+          (match) => _folded[match[0]]!)
+      .replaceAll(RegExp('.?[\u0300-\u036f]+'), '')
+      .replaceAll(RegExp(r'[^\x00-\x7f]'), '');
+
+  Future<bool> _isSameFile(String path, String filename) async {
+    if (p.basename(path) == filename) return true;
+    final other = p.join(p.dirname(path), filename);
+    // The path of a link doesn't come back as it is on the disk.
+    if (await FileSystemEntity.isLink(path)) {
+      try {
+        return await FileSystemEntity.identical(path, other);
+      } on FileSystemException {
+        return false;
+      }
+    }
+    return await _identityOf(path) == await _identityOf(other);
+  }
+
+  Future<String> _identityOf(String path) =>
+      _identities[path] ??= _fileIdentity(path);
+
+  /// Another entry that the backup at [path] could belong to. Null when no other
+  /// has that filename, or when the JSON file of [mod] is in the backup.
+  Future<Mod?> otherOwner(String path, Mod mod) async {
+    final others = [
+      for (final (filename, other)
+          in _entries[_key(p.basename(path))] ?? const <(String, Mod)>[])
+        if (other.entryKey != mod.entryKey && await _isSameFile(path, filename))
+          other,
+    ];
+    if (others.isEmpty) return null;
+
+    Set<String> names;
+    try {
+      names = {
+        for (final entry in await ZipCentralDirectoryReader.readEntries(path))
+          entry.name.replaceAll('\\', '/'),
+      };
+    } catch (_) {
+      // Nobody can tell whose it is.
+      names = const {};
+    }
+    if (names.contains(nameInBackup(mod))) return null;
+    return others.firstWhere(
+      (other) => names.contains(nameInBackup(other)),
+      orElse: () => others.first,
+    );
   }
 }
 

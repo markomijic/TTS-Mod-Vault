@@ -77,6 +77,13 @@ class Mod {
   final ExistingBackup? backup;
   final List<String>? invalidUrls;
 
+  /// Tells entries with the same name apart. Saved objects can also have the
+  /// same filename, in different folders.
+  String get nameAndFile {
+    final folder = p.basename(p.dirname(jsonFilePath));
+    return '$saveName ($folder/${p.basename(jsonFilePath)})';
+  }
+
   Mod({
     required this.modType,
     required this.jsonFilePath,

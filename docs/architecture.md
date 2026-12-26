@@ -180,7 +180,8 @@ The catalog can lack a backup, such as one in a linked folder, or be older than
 the files. So a bulk action [applies the chosen option](../lib/src/backups/creation/backup_target.dart)
 to what is on disk, both to the matched backup and to any file at the target. "Replace if out
 of date" keeps a file whose age can't be compared. The [single backup dialog](../lib/src/backups/ui/dialogs/single_mod_backup_dialog.dart)
-asks before it replaces anything but the matched backup.
+asks before it replaces anything but the matched backup, and also when that one could belong to
+another entry.
 
 Two entries can have the same backup filename. A bulk action keeps each backup that it has
 just written: a later entry with that filename gets no backup and no cleanup, only a warning
@@ -193,7 +194,7 @@ both. The entries of the whole library count, not only those in the run. The own
 update its backup while its JSON file has the same path as in the archive. Renaming an entry
 without its backup matches it again by its new name. If that was the owner, the name is no
 longer shared, and the backup counts as that of the entry that still has it. The dialog for a
-single backup doesn't have this check.
+single backup has the same check, but asks instead.
 
 [Filename rules](../lib/src/backups/backup_filename.dart) distinguish Workshop
 items, saves and saved objects. For example, a nonnumeric Workshop stem `piece`

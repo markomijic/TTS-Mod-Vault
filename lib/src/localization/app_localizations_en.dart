@@ -947,6 +947,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get backupOfAnotherEntry =>
+      'This backup could belong to another entry';
+
+  @override
+  String replaceBackupOfAnother(Object other, Object advice, Object path) {
+    return 'It has the same file name, but could be the backup of $other. Do you want to replace it anyway?\n\n$advice\n\n$path';
+  }
+
+  @override
+  String get renameEntryToKeepBoth =>
+      'To have a backup of both, keep it and rename this entry, but not the backup. Then back up again.';
+
+  @override
+  String get renameJsonToKeepBoth =>
+      'To have a backup of both, keep it, rename the JSON file of this entry and refresh. Then back up again.';
+
+  @override
   String get keepIt => 'Keep it';
 
   @override

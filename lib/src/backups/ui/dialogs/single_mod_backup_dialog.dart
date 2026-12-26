@@ -3,7 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized, useState;
+import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized, useRef, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:path/path.dart' as p;
@@ -11,11 +11,13 @@ import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/backups/backup_filename.dart'
     show getBackupFilenameByMod;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show backupProvider;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
-import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
@@ -58,6 +60,7 @@ class SingleModBackupDialog extends HookConsumerWidget {
     final downloadMissingFirst = useState(false);
     final selectedPostBackupDeletion = useState(PostBackupDeletionEnum.none);
     final setAsDefault = useState(false);
+    final isConfirming = useRef(false);
 
     // Determine which folder will be used for backup
     final effectiveFolder = hasExistingBackup &&
@@ -73,18 +76,28 @@ class SingleModBackupDialog extends HookConsumerWidget {
           ref.read(settingsProvider).forceBackupJsonFilename,
         ),
       );
-      // The backup that "Replace existing" stands for needs no question. Any
-      // other file does, also if the library shows no backup.
+      // The backup that "Replace existing" stands for needs no question, unless
+      // it could belong to another entry. Any other file does, also if the
+      // library shows no backup.
       final known = mod.backup?.filepath;
       var replace = hasExistingBackup &&
           locationChoice.value == BackupLocationChoice.replace &&
           known != null &&
           p.equals(known, target);
-      if (!replace &&
-          FileSystemEntity.typeSync(target, followLinks: false) !=
-              FileSystemEntityType.notFound) {
-        replace = await _confirmReplacing(context, target);
-        if (!replace || !context.mounted) return;
+      if (FileSystemEntity.typeSync(target, followLinks: false) !=
+          FileSystemEntityType.notFound) {
+        final other = await ref
+            .read(backupProvider.notifier)
+            .sharedBackups()
+            .otherOwner(target, mod);
+        // A cancelled dialog is still mounted while it fades out.
+        if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) {
+          return;
+        }
+        if (other != null || !replace) {
+          replace = await _confirmReplacing(context, target, mod, other);
+          if (!replace || !context.mounted) return;
+        }
       }
       onConfirm(
         folder,
@@ -129,7 +142,16 @@ class SingleModBackupDialog extends HookConsumerWidget {
               ElevatedButton(
                 onPressed: effectiveFolder == null || effectiveFolder.isEmpty
                     ? null
-                    : () => confirm(effectiveFolder),
+                    : () async {
+                        // Looking into the existing backup can take a moment.
+                        if (isConfirming.value) return;
+                        isConfirming.value = true;
+                        try {
+                          await confirm(effectiveFolder);
+                        } finally {
+                          isConfirming.value = false;
+                        }
+                      },
                 child: Text(appText.backupButton),
               ),
             ],
@@ -331,13 +353,25 @@ class SingleModBackupDialog extends HookConsumerWidget {
   }
 }
 
-Future<bool> _confirmReplacing(BuildContext context, String target) async {
+/// [other] is the entry that the backup at [target] could belong to instead.
+Future<bool> _confirmReplacing(
+    BuildContext context, String target, Mod mod, Mod? other) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: Text(appText.backupAlreadyExists),
-      content: Text(
-          appText.replaceUnknownBackup(target)),
+      title: Text(other == null
+          ? appText.backupAlreadyExists
+          : appText.backupOfAnotherEntry),
+      content: Text(other == null
+          ? appText.replaceUnknownBackup(target)
+          : appText.replaceBackupOfAnother(
+              other.nameAndFile,
+              // Saved objects are named after their file.
+              mod.modType == ModTypeEnum.savedObject
+                  ? appText.renameJsonToKeepBoth
+                  : appText.renameEntryToKeepBoth,
+              target,
+            )),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(dialog, false),

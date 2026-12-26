@@ -16,15 +16,17 @@ import 'package:tts_mod_vault/src/backups/backup_state.dart'
         BackupStatusEnum,
         FilepathsIsolateData;
 import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
-    show FileVersion;
+    show FileVersion, SharedBackups;
 import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart'
-    show writeBackup;
+    show nameInBackup, writeBackup;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkActionsStatusEnum;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show existingBackupsProvider;
@@ -43,6 +45,21 @@ class BackupNotifier extends StateNotifier<BackupState> {
   final Ref ref;
 
   BackupNotifier(this.ref) : super(const BackupState());
+
+  /// Which entries of the library as it is now can share a backup.
+  SharedBackups sharedBackups() {
+    final directories = ref.read(directoriesProvider);
+    return SharedBackups(
+      ref.read(modsProvider.notifier).getAllMods(),
+      forceJsonName: ref.read(settingsProvider).forceBackupJsonFilename,
+      nameInBackup: (mod) => nameInBackup(
+        mod.jsonFilePath,
+        savesPath: directories.savesDir,
+        savesParentPath: p.dirname(directories.savesDir),
+        modsParentPath: p.dirname(directories.modsDir),
+      ),
+    );
+  }
 
   /// Metadata-only archives succeed with an empty set of asset paths.
   /// Fails without [replaceExisting] if there's already a file to be replaced,

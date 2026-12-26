@@ -1559,6 +1559,30 @@ abstract class AppLocalizations {
   /// **'Do you want to replace this file? It can have assets that are no longer on this computer.\n\n{path}'**
   String replaceUnknownBackup(Object path);
 
+  /// No description provided for @backupOfAnotherEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup could belong to another entry'**
+  String get backupOfAnotherEntry;
+
+  /// No description provided for @replaceBackupOfAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'It has the same file name, but could be the backup of {other}. Do you want to replace it anyway?\n\n{advice}\n\n{path}'**
+  String replaceBackupOfAnother(Object other, Object advice, Object path);
+
+  /// No description provided for @renameEntryToKeepBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'To have a backup of both, keep it and rename this entry, but not the backup. Then back up again.'**
+  String get renameEntryToKeepBoth;
+
+  /// No description provided for @renameJsonToKeepBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'To have a backup of both, keep it, rename the JSON file of this entry and refresh. Then back up again.'**
+  String get renameJsonToKeepBoth;
+
   /// No description provided for @keepIt.
   ///
   /// In en, this message translates to:

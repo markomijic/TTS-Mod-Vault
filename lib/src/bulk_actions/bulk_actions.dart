@@ -21,8 +21,6 @@ import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
         WrittenBackups,
         isPathTaken,
         planBulkBackup;
-import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart'
-    show nameInBackup;
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
@@ -218,7 +216,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final backupNotifier = ref.read(backupProvider.notifier);
     final Set<String> allDeletedFilenames = {};
     final written = WrittenBackups();
-    final shared = _sharedBackups();
+    final shared = backupNotifier.sharedBackups();
     final problemsBefore = _deletionProblems;
     var completed = 0;
     var failed = 0;
@@ -345,20 +343,6 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         ref.read(settingsProvider).forceBackupJsonFilename,
       );
 
-  SharedBackups _sharedBackups() {
-    final directories = ref.read(directoriesProvider);
-    return SharedBackups(
-      ref.read(modsProvider.notifier).getAllMods(),
-      forceJsonName: ref.read(settingsProvider).forceBackupJsonFilename,
-      nameInBackup: (mod) => nameInBackup(
-        mod.jsonFilePath,
-        savesPath: directories.savesDir,
-        savesParentPath: p.dirname(directories.savesDir),
-        modsParentPath: p.dirname(directories.modsDir),
-      ),
-    );
-  }
-
   /// Whatever the [behavior], keeps each of the [written] backups and those that
   /// could belong to another entry.
   Future<BulkBackupPlan> _planBackup(
@@ -383,8 +367,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final other = justWritten ??
         (await isPathTaken(path) ? await shared.otherOwner(path, mod) : null);
     if (other != null) {
-      final name = _nameAndFile(mod);
-      final otherName = _nameAndFile(other);
+      final name = mod.nameAndFile;
+      final otherName = other.nameAndFile;
       // Saved objects are named after their file.
       final advice = mod.modType == ModTypeEnum.savedObject
           ? appText.renameJsonToBackUp
@@ -412,13 +396,6 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
           );
     }
     return plan;
-  }
-
-  /// Tells entries with the same name apart. Saved objects can also have the
-  /// same filename, in different folders.
-  static String _nameAndFile(Mod mod) {
-    final folder = p.basename(p.dirname(mod.jsonFilePath));
-    return '${mod.saveName} ($folder/${p.basename(mod.jsonFilePath)})';
   }
 
   // MARK: DL & Backup
@@ -453,7 +430,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     var files = 0;
     var failedFiles = 0;
     final written = WrittenBackups();
-    final shared = _sharedBackups();
+    final shared = backupNotifier.sharedBackups();
     final problemsBefore = _deletionProblems;
     var completed = 0;
     var kept = 0;

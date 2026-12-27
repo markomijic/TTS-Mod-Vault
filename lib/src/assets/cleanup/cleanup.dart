@@ -8,8 +8,9 @@ import 'package:tts_mod_vault/src/assets/cleanup/cleanup_state.dart'
     show CleanUpState, CleanUpStatusEnum;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show libraryUrlsProvider, modsProvider;
+    show hiddenEntriesProvider, libraryUrlsProvider, modsProvider;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
@@ -49,30 +50,20 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
       final allEntryKeys = await Isolate.run(
           () => allMods.map((mod) => mod.entryKey).toList());
 
+      final hidden = await ref.read(hiddenEntriesProvider).scan();
+      if (hidden.unreadable.isNotEmpty) {
+        final paths = hidden.unreadable.keys;
+        throw StateError(appText.cleanupNeedsHiddenEntries(
+            [...paths.take(5), if (paths.length > 5) '…'].join(', ')));
+      }
+      // After the scan, because an entry is unknown while its URLs change.
       final libraryUrls = ref.read(libraryUrlsProvider).all;
       if (allEntryKeys.any((key) => libraryUrls[key] == null)) {
         throw StateError(appText.cleanupNeedsReferences);
       }
 
-      final referencedFiles = await Isolate.run(
-        () {
-          final Set<String> files = {};
-
-          for (final mod in allMods) {
-            final urls = libraryUrls[mod.entryKey]?.toMap();
-            if (urls == null) continue;
-
-            for (final url in urls.entries) {
-              // Lowercased for case-insensitive matching against on-disk files;
-              // a URL's extension casing (e.g. ".pdf" vs ".PDF") must not cause
-              // a referenced file to be treated as an orphan and deleted.
-              files.add(assetUrlKey(url.key));
-            }
-          }
-
-          return files;
-        },
-      );
+      final referencedFiles = await _filesOf(
+          [for (final key in allEntryKeys) libraryUrls[key]!, ...hidden.urls.values]);
 
       // Process each asset type in parallel
       final futures =
@@ -207,6 +198,12 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
     state = const CleanUpState();
   }
 }
+
+/// The keys of all files that these URLs stand for. Without regard to case, so
+/// that a file isn't deleted because its extension is spelled differently.
+Future<Set<String>> _filesOf(List<EntryUrls> entries) => Isolate.run(() => {
+      for (final urls in entries) ...urls.toMap().keys.map(assetUrlKey),
+    });
 
 class DirectoryProcessData {
   final String directoryPath;

@@ -8,6 +8,8 @@ import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
     show FilterAssetsEnum, SortAndFilterState, SortOptionEnum;
 import 'package:tts_mod_vault/src/library/library.dart' show ModsStateNotifier;
 import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
+import 'package:tts_mod_vault/src/library/hidden_entries.dart'
+    show HiddenEntries;
 import 'package:tts_mod_vault/src/library/library_urls.dart' show LibraryUrls;
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum, Mod;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
@@ -58,6 +60,8 @@ final selectedModsListProvider = Provider<List<Mod>>((ref) {
 });
 
 final libraryUrlsProvider = Provider((ref) => LibraryUrls());
+
+final hiddenEntriesProvider = Provider(HiddenEntries.new);
 
 final modsSearchQueryProvider = StateProvider<String>((ref) => '');
 
@@ -161,7 +165,7 @@ final _modOrderProvider = Provider<_ModOrder>((ref) {
   final selectedFolders = switch (selectedModType) {
     ModTypeEnum.mod => sortAndFilter.filteredModsFolders,
     ModTypeEnum.save => sortAndFilter.filteredSavesFolders,
-    ModTypeEnum.savedObject => sortAndFilter.filteredSavesFolders,
+    ModTypeEnum.savedObject => sortAndFilter.filteredSavedObjectsFolders,
   };
 
   return _ModOrder(source ?? const [], compare, (mod) {

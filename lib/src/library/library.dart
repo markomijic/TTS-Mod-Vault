@@ -34,11 +34,17 @@ import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
         extractUrlsFromJson,
         extractUrlsInIsolate,
         extractUrlsFromJsonBytes,
+        filesToRename,
+        isUsableUrl,
+        replaceUrls,
         processInitialModsInIsolate,
-        renameAssetFile,
+        AssetRenamer,
         renameModSaveNameIsolate,
         buildAssetListsFromUrls,
         updateUrlPrefixesFilesIsolate;
+import 'package:tts_mod_vault/src/shared/platform/json_file.dart'
+    show replaceJsonFile;
+import 'package:tts_mod_vault/src/library/asset_users.dart' show AssetUsers;
 import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
@@ -46,6 +52,7 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider, existingBackupsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show
+        hiddenEntriesProvider,
         libraryUrlsProvider,
         loadingMessageProvider,
         sortAndFilterProvider,
@@ -1099,6 +1106,27 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     }
   }
 
+  /// Who uses [files], also among hidden entries. Call this before changing any
+  /// definition.
+  Future<AssetUsers> findAssetUsers(Set<String> files) async {
+    if (files.isEmpty) return AssetUsers.find(const {}, files);
+    try {
+      if (state.asData?.value.scanIncomplete != false) {
+        return AssetUsers.unknown();
+      }
+      final hidden = await ref.read(hiddenEntriesProvider).scan();
+      final urls = {...ref.read(libraryUrlsProvider).all, ...hidden.urls};
+      if (hidden.unreadable.isNotEmpty ||
+          getAllMods().any((mod) => urls[mod.entryKey] == null)) {
+        return AssetUsers.unknown();
+      }
+      return await AssetUsers.find(urls, files);
+    } catch (error) {
+      debugPrint('findAssetUsers error: $error');
+      return AssetUsers.unknown();
+    }
+  }
+
   /// Each file that kept its name, which no longer fits the URL.
   void logFailedRenames(Mod mod, Map<String, String> reasons) {
     for (final MapEntry(key: path, value: reason) in reasons.entries) {
@@ -1133,30 +1161,35 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       final libraryUrls = ref.read(libraryUrlsProvider);
       final Mod completeMod;
       Map<String, String>? urls;
+      final file = renameFile ? oldAsset.filePath : null;
       libraryUrls.beginEdit(selectedMod.entryKey);
       try {
+        final users =
+            await findAssetUsers({if (file != null) AssetRenamer.keyOf(file)});
         await _replaceUrlInJsonFile(
           selectedMod.jsonFilePath,
           oldAsset.url,
           newAssetUrl,
         );
-
-        if (renameFile && oldAsset.filePath != null) {
-          final reason = await renameAssetFile(oldAsset.filePath!, newAssetUrl);
-          if (reason != null) {
-            logFailedRenames(selectedMod, {oldAsset.filePath!: reason});
-          }
-          await ref
-              .read(existingAssetListsProvider.notifier)
-              .setExistingAssetsListByType(assetType);
-        }
-
         final jsonURLs = _urlsOfComplete(selectedMod.jsonFilePath,
             await File(selectedMod.jsonFilePath).readAsBytes());
         if (jsonURLs == null) {
           _logUnreadable(selectedMod, isChanged: true);
           return;
         }
+
+        if (file != null) {
+          // The entry itself can still have another link to the file.
+          final key = AssetRenamer.keyOf(file);
+          final used = users.usedByOthers(selectedMod.entryKey, {key});
+          final reason = await _renameInWorker(file, newAssetUrl,
+              jsonURLs.keys.map(assetUrlKey).contains(key) ? {key} : used);
+          if (reason != null) logFailedRenames(selectedMod, {file: reason});
+          await ref
+              .read(existingAssetListsProvider.notifier)
+              .setExistingAssetsListByType(assetType);
+        }
+
         completeMod = await getCompleteMod(
           selectedMod,
           jsonURLs,
@@ -1189,7 +1222,6 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
             },
             mod: selectedMod,
           );
-      state = AsyncValue.error(e, StackTrace.current);
     }
   }
 
@@ -1298,20 +1330,10 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     String oldUrl,
     String newUrl,
   ) async {
-    String jsonString = await File(filePath).readAsString();
-
-    final oldUrlAsCloudUrl = oldUrl.startsWith(newSteamUserContentUrl)
-        ? oldUrl.replaceFirst(newSteamUserContentUrl, oldCloudUrl)
-        : '';
-
-    final targetUrl =
-        oldUrlAsCloudUrl.isNotEmpty && jsonString.contains(oldUrlAsCloudUrl)
-        ? oldUrlAsCloudUrl
-        : oldUrl;
-
-    await File(
-      filePath,
-    ).writeAsString(jsonString.replaceAll(targetUrl, newUrl));
+    if (!isUsableUrl(newUrl)) throw FormatException(appText.urlNotUsable);
+    if (!await _replaceUrlInWorker(filePath, oldUrl, newUrl)) {
+      throw FormatException(appText.urlNotInFile);
+    }
   }
 
   Future<void> updateUrlPrefixes(
@@ -1333,6 +1355,10 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     log.info(appText.urlUpdateStarted(mod.saveName), mod: mod);
     libraryUrls.beginEdit(mod.entryKey);
     try {
+      if (!isUsableUrl(newPrefix)) throw FormatException(appText.urlNotUsable);
+      final files =
+          renameFile ? filesToRename(assets, oldPrefixes) : const <String>{};
+      final users = await findAssetUsers(files);
       final result = await compute(
         updateUrlPrefixesFilesIsolate,
         UpdateUrlPrefixesParams(
@@ -1341,6 +1367,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
           newPrefix,
           renameFile,
           assets,
+          usedByOthers: users.usedByOthers(mod.entryKey, files),
         ),
       );
       logFailedRenames(mod, result.failedRenames);
@@ -1390,6 +1417,21 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     }
   }
 }
+
+/// Returns whether the definition had the URL.
+Future<bool> _replaceUrlInWorker(String path, String oldUrl, String newUrl) =>
+    Isolate.run(() async {
+      final file = File(path);
+      final (:json, :urls) = replaceUrls(
+          await file.readAsString(), [oldUrl], {oldUrl: newUrl});
+      if (urls.isEmpty) return false;
+      await replaceJsonFile(file, json, mustParse: false);
+      return true;
+    });
+
+Future<String?> _renameInWorker(
+        String file, String newUrl, Set<String>? used) =>
+    Isolate.run(() => AssetRenamer(used).rename(file, newUrl));
 
 // On its own, so that the closure carries nothing but [entry] along.
 Future<EntryUrls?> _readUrls(InitialMod entry) => Isolate.run(

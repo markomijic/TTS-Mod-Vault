@@ -32,6 +32,7 @@ void main() {
       'CurrentAudioURL', 'Nickname', 'faceurl', '"URL":"', r'\"FaceURL\": \"',
       '"MeshURL" : "', '"Item1":"', 'https://a.org/1', 'http://', 'https://',
       'http://cloud-3.steamusercontent.com/ugc/1/', 'www.b.org/x', 'file:///c',
+      r'https:\/\/a.org\/3', r'\u0026', r'\/', r'\u12', //
       '{en}https://a.org/2{fr}https://b.org/3', r'\r\n', 'é', '🎲', 'x', //
     ];
     for (var i = 0; i < 60000; i++) {
@@ -55,6 +56,15 @@ void main() {
     });
     expect(scanAssetUrls(utf8.encode('{"FaceURL":"https://example.org/é"}')),
         isNull);
+  });
+
+  test('escapes that JSON allows are decoded', () {
+    final urls = extractUrlsFromJsonBytes(utf8.encode(
+        r'{"FaceURL":"https:\/\/a.org\/1?a=1\u0026b=2","URL":"https://b.org/2"}'));
+    expect(urls, {
+      'https://a.org/1?a=1&b=2': 'FaceURL',
+      'https://b.org/2': 'URL',
+    });
   });
 
   test('rejects incomplete definitions and text that is not UTF-8', () {

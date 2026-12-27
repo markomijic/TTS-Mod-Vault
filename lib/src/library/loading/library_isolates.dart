@@ -1,12 +1,12 @@
 import 'dart:convert' show LineSplitter, jsonEncode, utf8;
 import 'dart:typed_data' show Uint8List;
 import 'dart:io'
-    show Directory, File, FileSystemEntityType, FileSystemException, Platform, RandomAccessFile;
+    show Directory, File, FileSystemEntity, FileSystemEntityType, FileSystemException, Platform, RandomAccessFile;
 
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
-import 'package:tts_mod_vault/src/workshop/workshop_file.dart'
-    show recoverWorkshopJson;
+import 'package:tts_mod_vault/src/shared/platform/json_file.dart'
+    show isDisplacedJson, recoverJsonFile, replaceJsonFile;
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:path/path.dart' as path;
@@ -24,7 +24,12 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
 import 'package:tts_mod_vault/src/library/mod.dart'
     show AudioAssetVisibility, ModTypeEnum, InitialMod;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
-    show assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
+    show
+        assetStemKey,
+        assetUrlKey,
+        getFileNameFromURL,
+        newSteamUserContentUrl,
+        oldCloudUrl;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 // Two branches:
@@ -41,6 +46,11 @@ final urlRegex = RegExp(
 );
 final nicknameRegex = RegExp(r'"Nickname"\s*:\s*"([^"]*)"');
 final saveNameRegex = RegExp(r'"SaveName"\s*:\s*"([^"]*)"');
+
+// With escaped quotes, such as in "The \"Big\" Game". For changing the name, the
+// whole value counts.
+final _wholeSaveNameRegex =
+    RegExp(r'"SaveName"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"');
 final _epochRegex = RegExp(r'"EpochTime"\s*:\s*(\d+)');
 
 class ExtractedUrls {
@@ -59,18 +69,25 @@ class UpdateUrlPrefixesParams {
   final bool renameFile;
   final Map<String, String?> assets;
 
+  /// The keys of files that other entries use, or null if that isn't known.
+  final Set<String>? usedByOthers;
+
   UpdateUrlPrefixesParams(
     this.modJsonFilePath,
     this.oldPrefixes,
     this.newPrefix,
     this.renameFile,
-    this.assets,
-  );
+    this.assets, {
+    this.usedByOthers,
+  });
 }
 
 class UpdateUrlPrefixesResult {
   final bool updated;
   final String jsonString;
+
+  /// All URLs that the definition has now, if it was [updated].
+  final List<String> urls;
 
   /// Files that kept their old name, by path, with the reason.
   final Map<String, String> failedRenames;
@@ -78,6 +95,7 @@ class UpdateUrlPrefixesResult {
   UpdateUrlPrefixesResult({
     required this.updated,
     required this.jsonString,
+    required this.urls,
     this.failedRenames = const {},
   });
 }
@@ -97,7 +115,7 @@ Future<bool> renameModSaveNameIsolate(RenameModParams params) async {
   final file = File(params.jsonFilePath);
   final jsonString = await file.readAsString();
 
-  final match = saveNameRegex.firstMatch(jsonString);
+  final match = _wholeSaveNameRegex.firstMatch(jsonString);
   if (match == null) return false;
 
   // jsonEncode returns a quoted, escaped string; strip the surrounding quotes
@@ -115,7 +133,7 @@ Future<bool> renameModSaveNameIsolate(RenameModParams params) async {
 
   final newJson = jsonString.replaceRange(innerStart, innerEnd, escapedInner);
 
-  await file.writeAsString(newJson);
+  await replaceJsonFile(file, newJson, mustParse: false);
   return true;
 }
 
@@ -225,8 +243,7 @@ Map<String, String> _cleanUrls(Map<String, String> urls) {
       ));
 }
 
-/// [_processUrl] returns these unchanged. An extracted value contains neither
-/// quotes nor backslashes.
+/// [_processUrl] returns these unchanged.
 bool _isPlainUrl(String url) {
   final host = url.startsWith('https://')
       ? 8
@@ -258,14 +275,15 @@ Map<String, String> _processUrl(String urlKey, String value) {
 // - \\* before each quote tolerates escaped JSON embedded in Lua scripts
 //   (e.g. \"MeshURL\": \"https://...\" spawned at runtime via spawnObjectJSON)
 // - value capture (group 2) stops at the first " or \, i.e. the quote or the
-//   \" that closes the value
+//   \" that closes the value, except for the escapes in [unescapeUrl]
 final _assetUrlRegex = (() {
   final assetKeys = [
     for (final value in AssetTypeEnum.values) ...value.subtypes,
   ].map(RegExp.escape).join('|');
 
   return RegExp(
-    '\\\\*"($assetKeys)\\\\*"\\s*:\\s*\\\\*"([^"\\\\]*)',
+    '\\\\*"($assetKeys)\\\\*"\\s*:\\s*\\\\*"'
+    r'([^"\\]*(?:\\(?:/|u[0-9a-fA-F]{4})[^"\\]*)*)',
     caseSensitive: true,
   );
 })();
@@ -280,7 +298,7 @@ Map<String, String> _extractUrlsWithRegex(String jsonString) {
     final key = match.group(1);
     final url = match.group(2);
     if (key != null && url != null && url.isNotEmpty) {
-      urls[url] = key;
+      urls[unescapeUrl(url)] = key;
     }
   }
 
@@ -405,72 +423,227 @@ Map<String, String> _extractUrlsWithRegex(String jsonString) {
   return urls;
 } */
 
+/// The keys of the files that [updateUrlPrefixesFilesIsolate] can rename.
+Set<String> filesToRename(
+        Map<String, String?> assets, List<String> oldPrefixes) =>
+    {
+      for (final MapEntry(key: url, value: file) in assets.entries)
+        if (file != null &&
+            _usable(oldPrefixes)
+                .any((prefix) => url.startsWith(_asShown(prefix))))
+          AssetRenamer.keyOf(file),
+    };
+
 Future<UpdateUrlPrefixesResult> updateUrlPrefixesFilesIsolate(
   UpdateUrlPrefixesParams params,
 ) async {
-  final renames = <(String, String)>[];
-  final before = await File(params.modJsonFilePath).readAsString();
+  final file = File(params.modJsonFilePath);
+  final before = await file.readAsString();
   var jsonString = before;
 
-  for (final asset in params.assets.entries) {
-    final url = asset.key;
-    final filePath = asset.value;
+  final prefixes = <String>[];
+  for (final prefix in _usable(params.oldPrefixes)) {
+    if (prefix.contains(_oldSteam) && params.newPrefix.contains(_newSteam)) {
+      // The app shows these as the same URL, so there is no asset to go by.
+      jsonString = jsonString.replaceAll(prefix, params.newPrefix);
+    } else {
+      prefixes.add(_asShown(prefix));
+    }
+  }
+  final newUrls = <String, String>{};
+  for (final url in params.assets.keys) {
+    final prefix = prefixes.where(url.startsWith).firstOrNull;
+    if (prefix != null) {
+      newUrls[url] = url.replaceFirst(prefix, params.newPrefix);
+    }
+  }
+  final replaced = replaceUrls(jsonString, prefixes, newUrls);
+  jsonString = replaced.json;
 
-    for (final oldPrefix in params.oldPrefixes) {
-      if (oldPrefix.contains('http://cloud-3.steamusercontent.com') &&
-          params.newPrefix
-              .contains('https://steamusercontent-a.akamaihd.net')) {
-        jsonString = jsonString.replaceAll(oldPrefix, params.newPrefix);
-        continue;
-      }
+  final isChanged = jsonString != before;
+  if (isChanged) await replaceJsonFile(file, jsonString, mustParse: false);
+  final urls = isChanged
+      ? extractUrlsFromJsonString(jsonString).keys.toList()
+      : const <String>[];
 
-      if (url.startsWith(oldPrefix)) {
-        final newUrl = url.replaceFirst(oldPrefix, params.newPrefix);
-        jsonString = jsonString.replaceAll(url, newUrl);
-
-        if (params.renameFile && filePath != null) {
-          renames.add((filePath, newUrl));
-        }
-      }
+  // After the definition, so that no file loses its entry if writing fails.
+  final failedRenames = <String, String>{};
+  if (params.renameFile && replaced.urls.isNotEmpty) {
+    final others = params.usedByOthers;
+    // The entry can still have a link to the old file, for example an audio link
+    // while audio is hidden.
+    final renamer = AssetRenamer(
+        others == null ? null : {...others, ...urls.map(assetUrlKey)});
+    for (final url in replaced.urls) {
+      final filePath = params.assets[url];
+      if (filePath == null) continue;
+      final reason = await renamer.rename(filePath, newUrls[url]!);
+      if (reason != null) failedRenames[filePath] = reason;
     }
   }
 
-  final isChanged = jsonString != before;
-  if (isChanged) {
-    await File(params.modJsonFilePath).writeAsString(jsonString);
-  }
-  // After the definition, so that no file loses its entry if writing fails.
-  final failedRenames = <String, String>{};
-  for (final (filePath, newUrl) in renames) {
-    final reason = await renameAssetFile(filePath, newUrl);
-    if (reason != null) failedRenames[filePath] = reason;
-  }
-
   return UpdateUrlPrefixesResult(
-    updated: isChanged || renames.isNotEmpty,
+    updated: isChanged,
     jsonString: jsonString,
+    urls: urls,
     failedRenames: failedRenames,
   );
 }
 
-/// Returns the reason when the file keeps its name.
-Future<String?> renameAssetFile(
-  String currentFilePath,
-  String newAssetUrl,
-) async {
-  try {
-    final file = File(currentFilePath);
+/// An empty part, as after a | at the end, would fit every URL.
+Iterable<String> _usable(List<String> prefixes) => prefixes
+    .map((prefix) => prefix.trim())
+    .where((prefix) => prefix.isNotEmpty);
 
-    if (!file.existsSync()) return null;
+/// Whether [url] can be in a definition. The game splits values at braces, and
+/// the others would end the text or change it.
+bool isUsableUrl(String url) => !url.contains(RegExp(r'["\\{}\x00-\x1f]'));
 
-    final newFileName = getFileNameFromURL(newAssetUrl);
-    final fileExtension = path.extension(currentFilePath);
-    final newPath = path.join(file.parent.path, '$newFileName$fileExtension');
+final _oldSteam = oldCloudUrl.substring(0, oldCloudUrl.length - 1);
+final _newSteam =
+    newSteamUserContentUrl.substring(0, newSteamUserContentUrl.length - 1);
 
-    await file.rename(newPath);
-    return null;
-  } catch (e) {
-    return failureReason(e);
+/// The address that the app shows and uses for [url], see [_cleanUrls].
+String _asShown(String url) => url.replaceFirst(_oldSteam, _newSteam);
+
+/// Replaces whole URLs in a definition, also in its Lua scripts and in one pass,
+/// so that nothing is replaced twice. [newUrls] is by the URL that the app shows.
+/// Each of them begins with one of [starts]. Returns the URLs that it found.
+({String json, Set<String> urls}) replaceUrls(
+    String json, List<String> starts, Map<String, String> newUrls) {
+  final found = <String>{};
+  if (newUrls.isEmpty) return (json: json, urls: found);
+  final forms = {
+    for (final start in starts) ...[
+      start,
+      // The definition can still have the old Steam address.
+      if (start.startsWith(_newSteam))
+        start.replaceFirst(_newSteam, _oldSteam)
+      else if (_newSteam.startsWith(start))
+        _oldSteam,
+    ],
+  }.map(_withEscapes);
+  // Not inside another URL. An escaped line break ends with a letter.
+  final start = r'(?:(?<=\\[nrt])|(?<![\w.~:/?#@!$&*+%=-]))'
+      '(?:${forms.join('|')})';
+  const escapes = r'\\/|\\u[0-9a-fA-F]{4}';
+  final value = RegExp('$start(?:[^"\\\\{}]|$escapes)*');
+  // In other text, such as a script, the URL can also end before.
+  final part =
+      RegExp('$start(?:[^"\\\\{}\'<>\\s,;)\\]&]|&(?!quot;)|$escapes)*');
+
+  String? newFor(String text) {
+    final url = _asShown(unescapeUrl(text));
+    final newUrl = newUrls[url];
+    if (newUrl != null) found.add(url);
+    return newUrl;
+  }
+
+  final result = json.replaceAllMapped(value, (match) {
+    final text = match[0]!;
+    final whole = newFor(text);
+    if (whole != null) return whole;
+    // Between quotes or languages, only the whole value counts.
+    if (match.start == 0 || '"}'.contains(json[match.start - 1])) return text;
+    return text.replaceAllMapped(
+        part, (match) => newFor(match[0]!) ?? match[0]!);
+  });
+  return (json: result, urls: found);
+}
+
+/// A pattern for [text] that also takes the escapes in [unescapeUrl].
+String _withEscapes(String text) => text.splitMapJoin(
+      RegExp(r'[^\w.:-]'),
+      onMatch: (match) {
+        final char = match[0]!;
+        final code = char.codeUnitAt(0).toRadixString(16).padLeft(4, '0');
+        final hex = code.replaceAllMapped(
+            RegExp('[a-f]'), (m) => '[${m[0]}${m[0]!.toUpperCase()}]');
+        return '(?:${char == '/' ? r'\\?/' : RegExp.escape(char)}|\\\\u$hex)';
+      },
+      onNonMatch: RegExp.escape,
+    );
+
+final _urlEscape = RegExp(r'\\(?:/|u([0-9a-fA-F]{4}))');
+
+/// JSON allows \/ and codes such as \u0026 in a URL.
+String unescapeUrl(String url) => !url.contains(r'\')
+    ? url
+    : url.replaceAllMapped(
+        _urlEscape,
+        (match) => match[1] == null
+            ? '/'
+            : String.fromCharCode(int.parse(match[1]!, radix: 16)));
+
+/// Gives asset files the name for a new URL. Never replaces a file, and leaves
+/// one that is still in use in place.
+class AssetRenamer {
+  AssetRenamer(this._used);
+
+  /// The keys of files that are still in use, or null if that isn't known. Then
+  /// all of them count as used.
+  final Set<String>? _used;
+
+  /// The keys of the files by folder
+  final _taken = <String, Set<String>>{};
+
+  /// The part of a file name that [assetUrlKey] gives for a URL.
+  static String keyOf(String file) =>
+      assetStemKey(path.basenameWithoutExtension(file));
+
+  /// Returns the reason if the file couldn't get the new name. Without a file,
+  /// there is nothing to do.
+  Future<String?> rename(String current, String newUrl) async {
+    try {
+      final file = File(current);
+      if (!file.existsSync()) return null;
+
+      final folder = file.parent;
+      final newName = getFileNameFromURL(newUrl);
+      final target =
+          path.join(folder.path, '$newName${path.extension(current)}');
+      final oldKey = keyOf(current), newKey = assetStemKey(newName);
+      if (oldKey == newKey) {
+        // Another spelling of the same name. Some systems see one file there.
+        if (!File(target).existsSync() ||
+            FileSystemEntity.identicalSync(current, target)) {
+          await file.rename(target);
+        }
+        return null;
+      }
+
+      final taken = _taken[folder.path] ??= {
+        for (final entry in folder.listSync())
+          if (entry is File) keyOf(entry.path),
+      };
+      // The new URL has its file already, maybe with another extension.
+      if (taken.contains(newKey)) return null;
+
+      if (_used?.contains(oldKey) ?? true) {
+        await _copy(file, target);
+      } else {
+        await file.rename(target);
+      }
+      taken.add(newKey);
+      return null;
+    } catch (e) {
+      return failureReason(e);
+    }
+  }
+
+  /// Only a complete copy gets the name.
+  static Future<void> _copy(File file, String target) async {
+    final temp = await file.parent.createTemp('.vault-copy-');
+    try {
+      final part = await file.copy(path.join(temp.path, 'part'));
+      await part.rename(target);
+    } finally {
+      try {
+        await temp.delete(recursive: true);
+      } on FileSystemException {
+        // The copy is what counts.
+      }
+    }
   }
 }
 
@@ -743,7 +916,8 @@ typedef JsonScan = ({
 
 Future<JsonScan> getJsonFilesInDirectory({
   bool optional = false,
-  bool recoverWorkshop = false,
+  bool recover = false,
+  bool includeDisplaced = false,
   required String directoryPath,
   required List<String> ignoredSubfolders,
 }) async {
@@ -767,7 +941,7 @@ Future<JsonScan> getJsonFilesInDirectory({
         previews.add(path.normalize(entity.path));
         continue;
       }
-      final pending = recoverWorkshop && entity.path.endsWith('.json.vault-previous');
+      final pending = isDisplacedJson(entity.path);
       if (entity is File &&
           (pending || path.extension(entity.path).toLowerCase() == '.json')) {
         if (ignoredSubfolders.any((folder) {
@@ -782,9 +956,15 @@ Future<JsonScan> getJsonFilesInDirectory({
           continue;
         }
 
-        if (pending) {
+        if (pending && !recover) {
+          // Without its definition, this is the entry.
+          if (includeDisplaced &&
+              !File(path.withoutExtension(entity.path)).existsSync()) {
+            jsonFilePaths.add(path.normalize(entity.path));
+          }
+        } else if (pending) {
           try {
-            final restored = await recoverWorkshopJson(entity);
+            final restored = await recoverJsonFile(entity);
             if (restored != null) jsonFilePaths.add(path.normalize(restored.path));
           } on FileSystemException catch (error) {
             warnings.add(appText.couldNotRecoverWorkshopFile(error));
@@ -799,7 +979,7 @@ Future<JsonScan> getJsonFilesInDirectory({
   }
 
   return (
-    paths: recoverWorkshop ? jsonFilePaths.toSet().toList() : jsonFilePaths,
+    paths: recover ? jsonFilePaths.toSet().toList() : jsonFilePaths,
     withPreview: {
       for (final json in jsonFilePaths)
         if (previews.contains('${path.withoutExtension(json)}.png')) json,

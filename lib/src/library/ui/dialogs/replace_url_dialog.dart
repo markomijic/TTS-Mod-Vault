@@ -9,6 +9,8 @@ import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
+    show isUsableUrl;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider, selectedModTypeProvider;
@@ -52,6 +54,7 @@ class ReplaceUrlDialog extends HookConsumerWidget {
     final textFieldController = useTextEditingController();
     final renameFileBox = useState(asset.fileExists);
     final replacingUrl = useState(false);
+    final isUsable = useState(true);
 
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
@@ -106,6 +109,8 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                       fillColor: Colors.white,
                       border: OutlineInputBorder(),
                       hintText: appText.enterNewUrl,
+                      errorText:
+                          isUsable.value ? null : appText.urlNotUsableHint,
                     ),
                   ),
                   if (asset.fileExists) ...[
@@ -148,6 +153,8 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                 onPressed: () async {
                   final newUrl = textFieldController.text.trim();
                   if (newUrl.isEmpty) return;
+                  isUsable.value = isUsableUrl(newUrl);
+                  if (!isUsable.value) return;
 
                   try {
                     replacingUrl.value = true;

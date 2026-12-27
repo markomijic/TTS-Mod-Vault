@@ -18,7 +18,7 @@ import 'package:tts_mod_vault/src/downloads/transfer.dart'
     show downloadToMemory, withRetries;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
-import 'package:tts_mod_vault/src/workshop/workshop_file.dart';
+import 'package:tts_mod_vault/src/shared/platform/json_file.dart';
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum InstallStatus { installed, current, needsReindex, failed, cancelled }
@@ -149,7 +149,7 @@ Future<String> _convertInWorker(
     Isolate.run(() => convertWorkshopData(bytes, timeUpdated, title));
 
 Future<void> _replaceInWorker(File target, String content) =>
-    Isolate.run(() => replaceWorkshopJson(target, content));
+    Isolate.run(() => replaceJsonFile(target, content));
 
 String convertWorkshopData(Uint8List bytes, int timeUpdated, String? title) {
   final decodedData = BsonCodec.deserialize(BsonBinary.from(bytes));

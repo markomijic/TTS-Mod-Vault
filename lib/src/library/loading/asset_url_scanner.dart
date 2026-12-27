@@ -30,7 +30,8 @@ final _isFirstByte = Uint8List.fromList(
 ///
 /// Returns the same as the pattern in `library_isolates.dart`, from URL to JSON
 /// key. Returns null for a file it doesn't handle: one with other than ASCII
-/// bytes in or next to a URL, or around the outer braces. Then use the pattern.
+/// bytes or an escape in or next to a URL, or with other than ASCII bytes around
+/// the outer braces. Then use the pattern.
 ///
 /// Throws a [FormatException] for text that isn't UTF-8, or isn't enclosed in
 /// braces. That rejects obvious truncation without a full JSON parser.
@@ -126,6 +127,12 @@ int _readValue(Uint8List bytes, int start, Map<String, String> urls) {
     while (at < length && bytes[at] != _quote && bytes[at] != _backslash) {
       if (bytes[at] >= 0x80) return -1;
       at++;
+    }
+    // An escaped slash or a code, which the URL goes on after.
+    if (at + 1 < length &&
+        bytes[at] == _backslash &&
+        (bytes[at + 1] == 0x2f || bytes[at + 1] == 0x75)) {
+      return -1;
     }
     if (at > from) urls[String.fromCharCodes(bytes, from, at)] = name;
     // The closing quote may also open the next key.

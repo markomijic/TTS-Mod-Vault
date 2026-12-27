@@ -457,6 +457,12 @@ abstract class AppLocalizations {
   /// **'Not all assets of the library are known. Refresh before a cleanup.'**
   String get cleanupNeedsReferences;
 
+  /// No description provided for @cleanupNeedsHiddenEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files that the library doesn\'t show can\'t be read, so it isn\'t known which assets they use: {paths}'**
+  String cleanupNeedsHiddenEntries(Object paths);
+
   /// No description provided for @cleanupSkippedAFolder.
   ///
   /// In en, this message translates to:
@@ -3078,7 +3084,7 @@ abstract class AppLocalizations {
   /// No description provided for @couldNotRecoverWorkshopFile.
   ///
   /// In en, this message translates to:
-  /// **'Could not restore the Workshop file: {error}'**
+  /// **'Could not restore a file after an interrupted change: {error}'**
   String couldNotRecoverWorkshopFile(Object error);
 
   /// No description provided for @incompleteScanOf.
@@ -3416,6 +3422,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter new URL'**
   String get enterNewUrl;
+
+  /// No description provided for @urlNotUsable.
+  ///
+  /// In en, this message translates to:
+  /// **'a URL can\'t have quotes, backslashes, braces or line breaks'**
+  String get urlNotUsable;
+
+  /// No description provided for @urlNotUsableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A URL can\'t have quotes, backslashes, braces or line breaks'**
+  String get urlNotUsableHint;
+
+  /// No description provided for @urlNotInFile.
+  ///
+  /// In en, this message translates to:
+  /// **'the JSON file doesn\'t have the old URL anymore, refresh first'**
+  String get urlNotInFile;
 
   /// No description provided for @renameExistingFile.
   ///
@@ -4374,7 +4398,7 @@ abstract class AppLocalizations {
   /// No description provided for @incompleteWorkshopJson.
   ///
   /// In en, this message translates to:
-  /// **'the Workshop file is incomplete'**
+  /// **'the new file is incomplete'**
   String get incompleteWorkshopJson;
 
   /// No description provided for @expectedARegularFile.
@@ -4386,13 +4410,13 @@ abstract class AppLocalizations {
   /// No description provided for @workshopInstallUnresolved.
   ///
   /// In en, this message translates to:
-  /// **'an earlier Workshop update was interrupted, resolve that first'**
+  /// **'an earlier change to this file was interrupted, resolve that first'**
   String get workshopInstallUnresolved;
 
   /// No description provided for @workshopJsonNotReplaced.
   ///
   /// In en, this message translates to:
-  /// **'Windows could not replace the Workshop file'**
+  /// **'Windows could not replace the file'**
   String get workshopJsonNotReplaced;
 
   /// No description provided for @invalidWorkshopId.

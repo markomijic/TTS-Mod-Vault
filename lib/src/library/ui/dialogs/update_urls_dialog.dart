@@ -7,6 +7,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
+    show isUsableUrl;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show selectedModTypeProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
@@ -57,6 +59,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
 
     final showExample = useState(false);
     final renameFileBox = useState(true);
+    final isUsable = useState(true);
 
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
@@ -180,6 +183,8 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                       fillColor: Colors.white,
                       border: OutlineInputBorder(),
                       hintText: appText.enterNewUrl,
+                      errorText:
+                          isUsable.value ? null : appText.urlNotUsableHint,
                     ),
                   ),
                   SizedBox(height: 8),
@@ -223,6 +228,8 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                   final newUrlPrefix = newPrefixTextFieldController.text.trim();
 
                   if (newUrlPrefix.isEmpty || oldUrlPrefix.isEmpty) return;
+                  isUsable.value = isUsableUrl(newUrlPrefix);
+                  if (!isUsable.value) return;
 
                   onConfirm(oldUrlPrefix, newUrlPrefix, renameFileBox.value);
                   Navigator.pop(context);

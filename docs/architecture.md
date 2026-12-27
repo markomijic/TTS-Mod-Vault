@@ -96,6 +96,15 @@ After a load, an entry has its counts, but its
 use the file map of that load, so they always agree with the counts. Use
 `hasType` to ask for the kinds of assets of many entries.
 
+[HiddenEntries](../lib/src/library/hidden_entries.dart) knows what the library leaves
+out: Saved Objects while the setting is off, excluded subfolders and files that appeared
+after the load. It also has the loaded entries whose file changed since. Cleanup, deletion,
+the sharing check and renaming of asset files read them when needed. This adds to
+`LibraryUrls` and never replaces it, because there an entry is unknown while it changes.
+Files that can't be read, or a missing folder, block a deletion in the same way as an
+incomplete scan. A bulk action reads them once, so it doesn't notice what the game saves
+meanwhile.
+
 ## Where to look for truth
 
 | Question | Authority | Derived or cached data |
@@ -274,8 +283,8 @@ before continuing. For [single actions](../lib/src/library/ui/details/selected_m
 use the returned entry and ask before backing up after cancellation, including
 any pending cleanup in the decision. [Bulk actions](../lib/src/bulk_actions/bulk_actions.dart)
 stop on cancellation. Keep in-flight probes and transfers accounted for until
-they finish. Workshop installation has its own [file replacement logic](../lib/src/workshop/workshop_file.dart).
-An interrupted update can leave a `.vault-stage` file, or on Windows the version before
+they finish. Workshop installation has its own [file replacement logic](../lib/src/shared/platform/json_file.dart).
+An interrupted change can leave a `.vault-stage-…` file, or on Windows the version before
 as `.vault-previous`. The next update removes them, the second one only if the current
 file is complete. Conversion, replacement and the preview run in a worker, so the window
 can react. Cancel works until the replacement starts; the cover still
@@ -290,6 +299,18 @@ PNG. A missing or undecodable preview still allows the mod to be indexed.
 For deletion, check [asset ownership](../lib/src/assets/deletion/asset_deletion.dart)
 and the [calling notifier](../lib/src/assets/deletion/delete_assets.dart).
 A filtered view can omit other owners. Missing coverage cannot authorize deletion.
+In a bulk backup, a file stays until all chosen entries that use it have their backup.
+
+A new URL gives its asset file a new name, if the user wants that.
+[AssetRenamer](../lib/src/library/loading/library_isolates.dart) never replaces a file:
+one with the new name already belongs to the new URL. If anything still uses the old
+file, or that isn't known, the entry gets a copy.
+[AssetUsers](../lib/src/library/asset_users.dart) knows who uses a file, and goes through
+all URLs only once in a bulk action. `replaceUrls` replaces whole URLs, in one pass.
+
+Every change to a definition goes through
+[replaceJsonFile](../lib/src/shared/platform/json_file.dart), so that a crash or a full disk
+leaves the old one complete.
 Refresh affected entries when shared files change.
 
 ### Apply settings

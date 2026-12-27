@@ -103,6 +103,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('vault-deletion-');
     addTearDown(() => root.delete(recursive: true));
     final mods = Directory('${root.path}/Mods');
+    await Directory('${mods.path}/Workshop').create(recursive: true);
     image = await File('${mods.path}/Images/httpsexampleorgsharedpng.png')
         .create(recursive: true);
     bundle =

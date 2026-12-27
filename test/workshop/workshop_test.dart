@@ -12,7 +12,7 @@ import 'package:image/image.dart' as img;
 import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/workshop/workshop_install.dart';
-import 'package:tts_mod_vault/src/workshop/workshop_file.dart';
+import 'package:tts_mod_vault/src/shared/platform/json_file.dart';
 import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
@@ -133,11 +133,11 @@ void main() {
       final target = await mod('3').writeAsString(original);
       final before = await target.stat();
       await expectLater(
-        replaceWorkshopJson(target, '{'),
+        replaceJsonFile(target, '{'),
         throwsFormatException,
       );
       expect(await target.readAsString(), original);
-      await replaceWorkshopJson(target, '{"SaveName":"New"}');
+      await replaceJsonFile(target, '{"SaveName":"New"}');
       expect(await target.readAsString(), '{"SaveName":"New"}');
       if (Platform.isWindows) {
         expect((await target.stat()).changed, before.changed);
@@ -172,10 +172,12 @@ void main() {
     // The app stopped while it wrote the new file, or, on Windows, before it
     // removed the version before.
     for (final (name, content) in [
-      ('vault-stage', '{"SaveNa'),
-      ('vault-previous', '{"SaveName":"Older"}'),
+      ('stage', '{"SaveNa'),
+      ('previous', '{"SaveName":"Older"}'),
     ]) {
-      final left = File('${mod('3').path}.$name');
+      final left = name == 'stage'
+          ? stageOf(mod('3'))
+          : File('${mod('3').path}.vault-previous');
       await left.writeAsString(content);
       final message = await container
           .read(downloadProvider.notifier)
@@ -191,7 +193,7 @@ void main() {
     final previous = File('${mod('3').path}.vault-previous');
     await previous.writeAsString(original);
     await expectLater(
-      replaceWorkshopJson(mod('3'), '{"SaveName":"New"}'),
+      replaceJsonFile(mod('3'), '{"SaveName":"New"}'),
       throwsA(isA<FileSystemException>()),
     );
     expect(await previous.readAsString(), original);
@@ -199,15 +201,33 @@ void main() {
   });
 
   test('anything but a file in place of the stage stays', () async {
-    final stage = Directory('${mod('3').path}.vault-stage');
+    final stage = Directory(stageOf(mod('3')).path);
     await stage.create();
     await mod('3').writeAsString(original);
     await expectLater(
-      replaceWorkshopJson(mod('3'), '{"SaveName":"New"}'),
+      replaceJsonFile(mod('3'), '{"SaveName":"New"}'),
       throwsA(isA<FileSystemException>()),
     );
     expect(await mod('3').readAsString(), original);
     expect(await stage.exists(), isTrue);
+  });
+
+  test('an update replaces a read-only file and keeps its permissions',
+      () async {
+    await mod('3').writeAsString(original);
+    await Process.run('chmod', ['440', mod('3').path]);
+    await replaceJsonFile(mod('3'), '{"SaveName":"New"}');
+    expect(await mod('3').readAsString(), '{"SaveName":"New"}');
+    expect((await mod('3').stat()).mode & 0x1ff, 0x120);
+    expect(await workshop.list().length, 1);
+  }, skip: Platform.isWindows ? 'chmod' : false);
+
+  test('long Windows paths get their prefix', () {
+    final deep = 'a' * 250;
+    expect(longWindowsPath(r'C:\Games\1.json'), r'C:\Games\1.json');
+    expect(longWindowsPath('C:/$deep/1.json'), '\\\\?\\C:\\$deep\\1.json');
+    expect(longWindowsPath('\\\\nas\\$deep\\1.json'),
+        '\\\\?\\UNC\\nas\\$deep\\1.json');
   });
 
   test('numbers that JSON does not have become text', () {

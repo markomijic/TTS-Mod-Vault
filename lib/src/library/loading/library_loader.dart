@@ -41,10 +41,12 @@ Future<ModsState> loadLibrary({
   final showSavedObjects = settings.showSavedObjects;
   final jsonPathsFutures = [
     _listDefinitions(workshopDir, ignoredSubfolders,
-        optional: true, recoverWorkshop: true),
-    _listDefinitions(savesDir, ["Saved Objects", ...ignoredSubfolders]),
+        optional: true, recover: true),
+    _listDefinitions(savesDir, ["Saved Objects", ...ignoredSubfolders],
+        recover: true),
     if (showSavedObjects)
-      _listDefinitions(savedObjectsDir, ignoredSubfolders, optional: true),
+      _listDefinitions(savedObjectsDir, ignoredSubfolders,
+          optional: true, recover: true),
   ];
 
   final scans = await Future.wait(jsonPathsFutures);
@@ -260,11 +262,11 @@ Future<JsonScan> _listDefinitions(
   String folder,
   List<String> ignoredSubfolders, {
   bool optional = false,
-  bool recoverWorkshop = false,
+  bool recover = false,
 }) =>
     Isolate.run(() => getJsonFilesInDirectory(
           directoryPath: folder,
-          recoverWorkshop: recoverWorkshop,
+          recover: recover,
           optional: optional,
           ignoredSubfolders: ignoredSubfolders,
         ));

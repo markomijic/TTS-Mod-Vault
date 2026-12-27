@@ -406,6 +406,7 @@ Future<void> _showSharedAssetsDetailsDialog(
   // Get all mods to map entry keys to display names
   final allMods = ref.read(modsProvider.notifier).getAllMods();
   final modNameMap = {
+    ...ref.read(deleteAssetsProvider.notifier).hiddenNames,
     for (final mod in allMods)
       mod.entryKey: mod.saveName.isEmpty ? mod.jsonFileName : mod.saveName
   };

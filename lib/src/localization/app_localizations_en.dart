@@ -229,6 +229,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not all assets of the library are known. Refresh before a cleanup.';
 
   @override
+  String cleanupNeedsHiddenEntries(Object paths) {
+    return 'Some files that the library doesn\'t show can\'t be read, so it isn\'t known which assets they use: $paths';
+  }
+
+  @override
   String cleanupSkippedAFolder(Object reason) {
     return 'Cleanup skipped a folder: $reason';
   }
@@ -2018,7 +2023,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String couldNotRecoverWorkshopFile(Object error) {
-    return 'Could not restore the Workshop file: $error';
+    return 'Could not restore a file after an interrupted change: $error';
   }
 
   @override
@@ -2240,6 +2245,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enterNewUrl => 'Enter new URL';
+
+  @override
+  String get urlNotUsable =>
+      'a URL can\'t have quotes, backslashes, braces or line breaks';
+
+  @override
+  String get urlNotUsableHint =>
+      'A URL can\'t have quotes, backslashes, braces or line breaks';
+
+  @override
+  String get urlNotInFile =>
+      'the JSON file doesn\'t have the old URL anymore, refresh first';
 
   @override
   String get renameExistingFile => 'Rename existing file';
@@ -2805,18 +2822,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterModIds => 'Enter mod IDs, separated by commas';
 
   @override
-  String get incompleteWorkshopJson => 'the Workshop file is incomplete';
+  String get incompleteWorkshopJson => 'the new file is incomplete';
 
   @override
   String get expectedARegularFile => 'this is not a file';
 
   @override
   String get workshopInstallUnresolved =>
-      'an earlier Workshop update was interrupted, resolve that first';
+      'an earlier change to this file was interrupted, resolve that first';
 
   @override
-  String get workshopJsonNotReplaced =>
-      'Windows could not replace the Workshop file';
+  String get workshopJsonNotReplaced => 'Windows could not replace the file';
 
   @override
   String get invalidWorkshopId => 'invalid Workshop ID';

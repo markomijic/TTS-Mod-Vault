@@ -1,17 +1,28 @@
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:ffi/ffi.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
+const _previous = '.vault-previous';
+
+bool isDisplacedJson(String path) =>
+    path.toLowerCase().endsWith('.json$_previous');
+
+/// Where the new content of [target] is until it is complete. Short, because
+/// file names have a limit.
+File stageOf(File target) {
+  final name = utf8.encode(p.basename(target.path).toLowerCase());
+  return File(p.join(p.dirname(target.path),
+      '.vault-stage-${'${sha256.convert(name)}'.substring(0, 16)}'));
+}
+
 /// A displaced original may be left behind if Windows could not finish
 /// ReplaceFileW. Never replace a live JSON during startup.
-Future<File?> recoverWorkshopJson(File previous) async {
-  if (!RegExp(r'^\d+\.json\.vault-previous$')
-      .hasMatch(p.basename(previous.path))) {
-    return null;
-  }
+Future<File?> recoverJsonFile(File previous) async {
+  if (!isDisplacedJson(previous.path)) return null;
   final target = File(p.withoutExtension(previous.path));
   if (await FileSystemEntity.type(target.path, followLinks: false) !=
       FileSystemEntityType.notFound) {
@@ -20,9 +31,18 @@ Future<File?> recoverWorkshopJson(File previous) async {
   return previous.rename(target.path);
 }
 
-Future<void> replaceWorkshopJson(File target, String content) async {
-  final stage = File('${target.path}.vault-stage');
-  final previous = File('${target.path}.vault-previous');
+/// Replaces a definition, or creates it. After a crash or with a full disk, the
+/// old one is still complete.
+///
+/// [mustParse] also refuses content that isn't a complete JSON object. An edit
+/// goes without that, because the game may accept more than this parser.
+Future<void> replaceJsonFile(File target, String content,
+    {bool mustParse = true}) async {
+  if (await FileSystemEntity.isLink(target.path)) {
+    target = File(await target.resolveSymbolicLinks());
+  }
+  final stage = stageOf(target);
+  final previous = File('${target.path}$_previous');
   // Left from an update that was interrupted. The original is still in place.
   if (await FileSystemEntity.type(stage.path, followLinks: false) ==
       FileSystemEntityType.file) {
@@ -32,13 +52,17 @@ Future<void> replaceWorkshopJson(File target, String content) async {
   try {
     await stage.writeAsString(content, flush: true);
     final staged = await stage.readAsString();
-    if (staged != content || jsonDecode(staged) is! Map) {
+    if (staged != content || mustParse && jsonDecode(staged) is! Map) {
       throw FormatException(appText.incompleteWorkshopJson);
     }
     final type = await FileSystemEntity.type(target.path, followLinks: false);
     if (type != FileSystemEntityType.file &&
         type != FileSystemEntityType.notFound) {
       throw FileSystemException(appText.expectedARegularFile, target.path);
+    }
+    // Replacing would ignore that a file is read-only. An edit respects that.
+    if (type == FileSystemEntityType.file && !mustParse) {
+      await (await target.open(mode: FileMode.append)).close();
     }
     if (await FileSystemEntity.type(previous.path, followLinks: false) !=
         FileSystemEntityType.notFound) {
@@ -49,12 +73,15 @@ Future<void> replaceWorkshopJson(File target, String content) async {
       }
       await previous.delete();
     }
+    if (!Platform.isWindows && type == FileSystemEntityType.file) {
+      await _copyMode(target, stage);
+    }
     if (!Platform.isWindows || type == FileSystemEntityType.notFound) {
       await stage.rename(target.path);
       return;
     }
     if (!_replaceWindows(target.path, stage.path, previous.path)) {
-      await recoverWorkshopJson(previous);
+      await recoverJsonFile(previous);
       throw FileSystemException(
           appText.workshopJsonNotReplaced, target.path);
     }
@@ -62,6 +89,17 @@ Future<void> replaceWorkshopJson(File target, String content) async {
   } catch (_) {
     await _discard(stage);
     rethrow;
+  }
+}
+
+/// Gives [to] the permissions of [from]. Without them, it has the usual ones.
+Future<void> _copyMode(File from, File to) async {
+  final mode = (await from.stat()).mode & 0x1ff;
+  if ((await to.stat()).mode & 0x1ff == mode) return;
+  try {
+    await Process.run('chmod', [mode.toRadixString(8), to.path]);
+  } on ProcessException {
+    // The content matters more.
   }
 }
 
@@ -83,6 +121,16 @@ Future<void> _discard(File file) async {
   }
 }
 
+/// Windows functions only take paths of up to 259 characters without this prefix.
+/// Dart does the same for its own.
+String longWindowsPath(String path) {
+  final full = p.windows.normalize(p.windows.absolute(path));
+  if (full.length < 248 || full.startsWith(r'\\?\')) return path;
+  return full.startsWith(r'\\')
+      ? '\\\\?\\UNC\\${full.substring(2)}'
+      : '\\\\?\\$full';
+}
+
 // ReplaceFileW preserves creation time and retains the original under a
 // separate name until the replacement succeeds.
 bool _replaceWindows(String target, String stage, String previous) {
@@ -93,9 +141,9 @@ bool _replaceWindows(String target, String stage, String previous) {
           Pointer<Void>, Pointer<Void>)>('ReplaceFileW');
   return using((arena) =>
       replace(
-          target.toNativeUtf16(allocator: arena),
-          stage.toNativeUtf16(allocator: arena),
-          previous.toNativeUtf16(allocator: arena),
+          longWindowsPath(target).toNativeUtf16(allocator: arena),
+          longWindowsPath(stage).toNativeUtf16(allocator: arena),
+          longWindowsPath(previous).toNativeUtf16(allocator: arena),
           0,
           nullptr,
           nullptr) !=

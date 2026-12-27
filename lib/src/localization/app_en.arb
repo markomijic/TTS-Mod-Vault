@@ -105,6 +105,12 @@
   "cleanupNeedsFullScan": "Not all of the library could be read. Fix the load issues and refresh before a cleanup.",
   "noModsAvailableCancellingCleanup": "the library is empty",
   "cleanupNeedsReferences": "Not all assets of the library are known. Refresh before a cleanup.",
+  "cleanupNeedsHiddenEntries": "Some files that the library doesn't show can't be read, so it isn't known which assets they use: {paths}",
+  "@cleanupNeedsHiddenEntries": {
+    "placeholders": {
+      "paths": {}
+    }
+  },
   "cleanupSkippedAFolder": "Cleanup skipped a folder: {reason}",
   "@cleanupSkippedAFolder": {
     "placeholders": {
@@ -1602,7 +1608,7 @@
       "total": {}
     }
   },
-  "couldNotRecoverWorkshopFile": "Could not restore the Workshop file: {error}",
+  "couldNotRecoverWorkshopFile": "Could not restore a file after an interrupted change: {error}",
   "@couldNotRecoverWorkshopFile": {
     "placeholders": {
       "error": {}
@@ -1729,6 +1735,9 @@
   "currentUrl": "Current URL:",
   "newUrl": "New URL:",
   "enterNewUrl": "Enter new URL",
+  "urlNotUsable": "a URL can't have quotes, backslashes, braces or line breaks",
+  "urlNotUsableHint": "A URL can't have quotes, backslashes, braces or line breaks",
+  "urlNotInFile": "the JSON file doesn't have the old URL anymore, refresh first",
   "renameExistingFile": "Rename existing file",
   "editsJsonFile": "This changes the JSON file of your {type}",
   "@editsJsonFile": {
@@ -2030,10 +2039,10 @@
   "downloadedList": "\nDownloaded:",
   "failedList": "\nFailed:",
   "enterModIds": "Enter mod IDs, separated by commas",
-  "incompleteWorkshopJson": "the Workshop file is incomplete",
+  "incompleteWorkshopJson": "the new file is incomplete",
   "expectedARegularFile": "this is not a file",
-  "workshopInstallUnresolved": "an earlier Workshop update was interrupted, resolve that first",
-  "workshopJsonNotReplaced": "Windows could not replace the Workshop file",
+  "workshopInstallUnresolved": "an earlier change to this file was interrupted, resolve that first",
+  "workshopJsonNotReplaced": "Windows could not replace the file",
   "invalidWorkshopId": "invalid Workshop ID",
   "workshopHttpError": "the Workshop answered with HTTP {code}",
   "@workshopHttpError": {

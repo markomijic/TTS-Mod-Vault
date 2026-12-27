@@ -39,6 +39,8 @@ import 'package:tts_mod_vault/src/downloads/validation/download_validation_resul
     show DownloadValidationResult;
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
     show
+        filesToRename,
+        isUsableUrl,
         updateUrlPrefixesFilesIsolate,
         UpdateUrlPrefixesParams;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
@@ -48,7 +50,11 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show libraryUrlsProvider, modsProvider, selectedModTypeProvider;
+    show
+        hiddenEntriesProvider,
+        libraryUrlsProvider,
+        modsProvider,
+        selectedModTypeProvider;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
@@ -62,6 +68,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   BulkActionsNotifier(this.ref) : super(const BulkActionsState());
 
   void _resetState() {
+    ref.read(hiddenEntriesProvider).forget();
     state = BulkActionsState(
       status: BulkActionsStatusEnum.idle,
       cancelledBulkAction: false,
@@ -87,6 +94,9 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       log.success(appText.actionFinished(action, result));
     }
   }
+
+  static Map<String, String?> _filesByUrl(Mod mod) =>
+      {for (final asset in mod.getAllAssets()) asset.url: asset.filePath};
 
   /// Runs [action] for each entry until the user cancels. One that fails in an
   /// unexpected way gets a line, and the next one still has its turn. Returns how
@@ -216,6 +226,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final backupNotifier = ref.read(backupProvider.notifier);
     final Set<String> allDeletedFilenames = {};
     final written = WrittenBackups();
+    // Their files stay, also those that other entries share.
+    final withoutBackup = {for (final mod in mods) mod.entryKey};
     final shared = backupNotifier.sharedBackups();
     final problemsBefore = _deletionProblems;
     var completed = 0;
@@ -280,6 +292,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         currentMod = await modsNotifier.updateModBackup(currentMod);
       }
 
+      withoutBackup.remove(mod.entryKey);
+
       // Delete assets after backup if configured
       if (postBackupDeletion != PostBackupDeletionEnum.none) {
         if (state.cancelledBulkAction) {
@@ -300,6 +314,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
               currentMod,
               postBackupDeletion,
               backup: backup,
+              neededLater: withoutBackup,
             );
         allDeletedFilenames.addAll(deletedFilenames);
 
@@ -430,6 +445,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     var files = 0;
     var failedFiles = 0;
     final written = WrittenBackups();
+    // Their files stay, also those that other entries share.
+    final withoutBackup = {for (final mod in mods) mod.entryKey};
     final shared = backupNotifier.sharedBackups();
     final problemsBefore = _deletionProblems;
     var completed = 0;
@@ -495,6 +512,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         currentMod = await modsNotifier.updateModBackup(currentMod);
       }
 
+      withoutBackup.remove(mod.entryKey);
+
       // Delete assets after backup if configured
       if (postBackupDeletion != PostBackupDeletionEnum.none) {
         if (state.cancelledBulkAction) {
@@ -515,6 +534,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
               currentMod,
               postBackupDeletion,
               backup: backup,
+              neededLater: withoutBackup,
             );
         allAffectedFilenames.addAll(deletedFilenames);
         deletedFiles += deletedFilenames.length;
@@ -716,6 +736,12 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     Mod? current;
 
     try {
+      if (!isUsableUrl(newPrefix)) throw FormatException(appText.urlNotUsable);
+      final users = await ref.read(modsProvider.notifier).findAssetUsers({
+        if (renameFile)
+          for (final mod in mods)
+            ...filesToRename(_filesByUrl(mod), oldPrefixes),
+      });
       for (int i = 0; i < mods.length; i++) {
         final mod = mods[i];
 
@@ -737,9 +763,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
           ),
         );
 
-        final assets = Map.fromEntries(
-          mod.getAllAssets().map((a) => MapEntry(a.url, a.filePath)),
-        );
+        final assets = _filesByUrl(mod);
         final modJsonFilePath = mod.jsonFilePath;
 
         // Unknown until the next load, so that cleanup doesn't take the files
@@ -753,8 +777,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
             newPrefix,
             renameFile,
             assets,
+            usedByOthers: users.usedByOthers(
+                mod.entryKey, filesToRename(assets, oldPrefixes)),
           ),
         );
+        if (result.updated) users.update(mod.entryKey, result.urls);
         if (result.updated) updated++;
         notRenamed += result.failedRenames.length;
         ref

@@ -513,6 +513,44 @@ void main() {
             contains('Mods/Workshop/first.json'));
       });
 
+      test('a shared file is in each backup before it is deleted', () async {
+        for (final stem in ['1', '2']) {
+          await File(p.join(root.path, 'Mods', 'Workshop', '$stem.json'))
+              .writeAsString('{"SaveName":"Game $stem","EpochTime":$_updated,'
+                  '"FaceURL":"https://example.org/both.png"}');
+        }
+        final image = File(p.join(
+            root.path, 'Mods', 'Images', 'httpsexampleorgbothpng.png'));
+        await image.writeAsString('both');
+        await run(await load(), BulkBackupBehaviorEnum.replace, backups,
+            PostBackupDeletionEnum.deleteAllAssets);
+        for (final stem in ['1', '2']) {
+          expect(names(File(p.join(backups.path, 'Game $stem ($stem).ttsmod'))),
+              contains('Mods/Images/httpsexampleorgbothpng.png'));
+        }
+        expect(await image.exists(), isFalse);
+      });
+
+      test('a shared file stays for an entry without a backup', () async {
+        for (final stem in ['1', '2']) {
+          await File(p.join(root.path, 'Mods', 'Workshop', '$stem.json'))
+              .writeAsString('{"SaveName":"Game $stem","EpochTime":$_updated,'
+                  '"FaceURL":"https://example.org/both.png"}');
+        }
+        final image = File(p.join(
+            root.path, 'Mods', 'Images', 'httpsexampleorgbothpng.png'));
+        await image.writeAsString('both');
+        final mods = await load();
+        // A folder in place of the backup lets the first one fail.
+        await Directory(p.join(backups.path, 'Game 1 (1).ttsmod', 'x'))
+            .create(recursive: true);
+        await run(mods, BulkBackupBehaviorEnum.replace, backups,
+            PostBackupDeletionEnum.deleteAllAssets);
+        expect(names(File(p.join(backups.path, 'Game 2 (2).ttsmod'))),
+            contains('Mods/Images/httpsexampleorgbothpng.png'));
+        expect(await image.exists(), isTrue);
+      });
+
       test('an entry whose backup failed does not stop the next one', () async {
         final first = await addMod('first');
         final second = await addMod('second');

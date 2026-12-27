@@ -15,7 +15,9 @@ import 'package:tts_mod_vault/src/library/mod.dart'
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show libraryUrlsProvider, modsProvider;
+    show hiddenEntriesProvider, libraryUrlsProvider, modsProvider;
+import 'package:tts_mod_vault/src/library/hidden_entries.dart'
+    show HiddenScan;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
@@ -38,6 +40,12 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
   /// the app started. A bulk action compares it with the number before.
   int get problems => _problems;
   var _problems = 0;
+
+  /// Entries that the library doesn't show, from the last check.
+  HiddenScan _hidden = const HiddenScan();
+
+  /// Names for entry keys that the library doesn't have.
+  Map<String, String> get hiddenNames => _hidden.names;
 
   void resetState() {
     state = const DeleteAssetsState();
@@ -102,7 +110,15 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     _problems++;
     ref.read(logProvider.notifier).warning(
       appText.assetsNotDeletedUnknownUse(mod.saveName),
-      details: {appText.detailReason: _ownershipWarning},
+      details: {
+        appText.detailReason: _ownershipWarning,
+        if (_hidden.unreadable.isNotEmpty)
+          appText.detailSkipped: [
+            for (final MapEntry(key: path, value: reason)
+                in _hidden.unreadable.entries)
+              '$path ($reason)',
+          ].join('\n'),
+      },
       mod: mod,
     );
   }
@@ -124,6 +140,8 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     if (ref.read(modsProvider).asData?.value.scanIncomplete != false) {
       return null;
     }
+    _hidden = await ref.read(hiddenEntriesProvider).scan();
+    if (_hidden.unreadable.isNotEmpty) return null;
     final mods = ref.read(modsProvider.notifier).getAllMods();
     final kinds = {for (final mod in mods) mod.entryKey: mod.modType};
     if (kinds.length != mods.length ||
@@ -135,11 +153,14 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
           in ref.read(libraryUrlsProvider).all.entries)
         if (kinds.containsKey(key)) key: urls,
     };
+    // Also while the Vault changes the URLs of an entry.
     if (kinds.keys.any((name) => urls[name] == null)) {
       return null;
     }
+    _hidden.urls.forEach((key, found) => urls[key] = _both(urls[key], found));
     final name = selected.entryKey;
-    return _planInWorker(name, candidates, urls, kinds);
+    return _planInWorker(
+        name, candidates, urls, {..._hidden.kinds, ...kinds});
   }
 
   Future<List<String>> executeDelete(Mod mod,
@@ -216,12 +237,13 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     }
   }
 
-  /// Whether [getModsSharingAsset] knows the assets of the whole library. If
-  /// not, a file that no entry shares may still be in use.
+  /// Whether [getModsSharingAsset], which has to come first, knows the assets of
+  /// all entries. If not, a file that no entry shares may still be in use.
   bool get canCheckSharing {
     if (ref.read(modsProvider).asData?.value.scanIncomplete != false) {
       return false;
     }
+    if (_hidden.unreadable.isNotEmpty) return false;
     final urls = ref.read(libraryUrlsProvider);
     return ref
         .read(modsProvider.notifier)
@@ -233,14 +255,19 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
   /// The currentEntryKey is excluded from the result.
   Future<Map<ModTypeEnum, List<String>>> getModsSharingAsset(
       String assetUrl, String currentEntryKey) async {
+    _hidden = await ref.read(hiddenEntriesProvider).scan();
     final allMods = ref.read(modsProvider.notifier).getAllMods();
     final allModUrls = ref.read(libraryUrlsProvider).all;
+    _hidden.urls.forEach(
+        (key, found) => allModUrls[key] = _both(allModUrls[key], found));
 
     final modNameMap = {
+      ..._hidden.names,
       for (final mod in allMods)
         mod.entryKey: mod.saveName.isEmpty ? mod.jsonFileName : mod.saveName
     };
     final modTypeMap = {
+      ..._hidden.kinds,
       for (final mod in allMods) mod.entryKey: mod.modType
     };
 
@@ -320,10 +347,13 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     return false;
   }
 
+  /// Leaves files that entries in [neededLater] use, because a bulk action still
+  /// has to back those up, or couldn't.
   Future<List<String>> deleteModAssetsAfterBackup(
     Mod mod,
     PostBackupDeletionEnum deletionOption, {
     required BackupOutcome backup,
+    Set<String> neededLater = const {},
   }) async {
     switch (backup.result) {
       case BackupResult.failed:
@@ -331,11 +361,11 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
         return [];
       case BackupResult.skipped:
         // Bulk skip deliberately applies the user's existing deletion policy.
-        return deleteModAssets(mod, deletionOption);
+        return deleteModAssets(mod, deletionOption, neededLater: neededLater);
       case BackupResult.created:
         if (backup.archivedPaths.isEmpty) return [];
         return deleteModAssets(mod, deletionOption,
-            archivedPaths: backup.archivedPaths);
+            archivedPaths: backup.archivedPaths, neededLater: neededLater);
     }
   }
 
@@ -343,6 +373,7 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     Mod mod,
     PostBackupDeletionEnum deletionOption, {
     Set<String>? archivedPaths,
+    Set<String> neededLater = const {},
   }) async {
     if (deletionOption == PostBackupDeletionEnum.none) {
       return [];
@@ -368,7 +399,10 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
       if (deletionOption == PostBackupDeletionEnum.deleteAllAssets) {
         filesToDelete = [
           ...scanResult.filesToDelete,
-          ...scanResult.sharedFilesToDelete
+          for (final asset in scanResult.sharedFilesToDelete)
+            if (!scanResult.sharedAssetInfo.sharedAssetDetails[asset.url]!
+                .any(neededLater.contains))
+              asset,
         ];
       } else {
         // deleteNonSharedAssets
@@ -391,6 +425,12 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     }
   }
 }
+
+/// An entry whose file changed counts with the files that it used before, too.
+/// At worst, one of them stays.
+EntryUrls _both(EntryUrls? loaded, EntryUrls found) => loaded == null
+    ? found
+    : EntryUrls.of('', {...found.toMap(), ...loaded.toMap()});
 
 // These are on their own, so that the closures don't carry the entry along. That
 // can hold the files of the whole library.

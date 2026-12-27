@@ -1,5 +1,5 @@
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
-    show BackupOutcome, BackupResult;
+    show BackupOutcome;
 
 import 'dart:io' show File;
 import 'dart:isolate' show Isolate;
@@ -7,7 +7,8 @@ import 'dart:isolate' show Isolate;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Notifier;
 import 'package:tts_mod_vault/src/assets/deletion/asset_deletion.dart';
 import 'package:tts_mod_vault/src/assets/asset.dart';
-import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart'
+    show EntryUrls, addRole;
 import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart'
     show DeleteAssetsState, DeleteAssetsStatusEnum, ScanResult;
 import 'package:tts_mod_vault/src/library/mod.dart'
@@ -347,7 +348,8 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     return false;
   }
 
-  /// Leaves files that entries in [neededLater] use, because a bulk action still
+  /// Only deletes what a new [backup] has. Leaves files that entries in
+  /// [neededLater] use, because a bulk action still
   /// has to back those up, or couldn't.
   Future<List<String>> deleteModAssetsAfterBackup(
     Mod mod,
@@ -355,18 +357,9 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
     required BackupOutcome backup,
     Set<String> neededLater = const {},
   }) async {
-    switch (backup.result) {
-      case BackupResult.failed:
-      case BackupResult.cancelled:
-        return [];
-      case BackupResult.skipped:
-        // Bulk skip deliberately applies the user's existing deletion policy.
-        return deleteModAssets(mod, deletionOption, neededLater: neededLater);
-      case BackupResult.created:
-        if (backup.archivedPaths.isEmpty) return [];
-        return deleteModAssets(mod, deletionOption,
-            archivedPaths: backup.archivedPaths, neededLater: neededLater);
-    }
+    if (!backup.created || backup.archivedPaths.isEmpty) return [];
+    return deleteModAssets(mod, deletionOption,
+        archivedPaths: backup.archivedPaths, neededLater: neededLater);
   }
 
   Future<List<String>> deleteModAssets(
@@ -426,11 +419,19 @@ class DeleteAssetsNotifier extends Notifier<DeleteAssetsState> {
   }
 }
 
+Map<String, String> _addAll(
+        Map<String, String> urls, Map<String, String> others) =>
+    urls
+      ..addAll({
+        for (final MapEntry(key: url, value: role) in others.entries)
+          url: addRole(urls[url], role),
+      });
+
 /// An entry whose file changed counts with the files that it used before, too.
 /// At worst, one of them stays.
 EntryUrls _both(EntryUrls? loaded, EntryUrls found) => loaded == null
     ? found
-    : EntryUrls.of('', {...found.toMap(), ...loaded.toMap()});
+    : EntryUrls.of('', _addAll(found.toMap(), loaded.toMap()));
 
 // These are on their own, so that the closures don't carry the entry along. That
 // can hold the files of the whole library.

@@ -399,14 +399,14 @@ void main() {
         expect(warnings(), hasLength(1));
       });
 
-      test('Skip still cleans up after the backup of the owner', () async {
+      test('Skip deletes nothing, also with the backup of the owner', () async {
         final first = await addMod('first');
         final second = await addMod('second');
         await addBackup(
             backups, _newer, 'Game.ttsmod', 'Mods/Workshop/first.json');
         await run(await load(), BulkBackupBehaviorEnum.skip, backups,
             PostBackupDeletionEnum.deleteAllAssets);
-        expect(await first.exists(), isFalse);
+        expect(await first.exists(), isTrue);
         expect(await second.exists(), isTrue);
       });
 
@@ -436,6 +436,60 @@ void main() {
         await run([mods.last], BulkBackupBehaviorEnum.replace, backups);
         expect(names(File(p.join(backups.path, 'Game (second).ttsmod'))),
             contains('Mods/Workshop/second.json'));
+      });
+
+      test('a backup stays for an entry that has a new name or is gone',
+          () async {
+        await addMod('second');
+        final backup = await addBackup(
+            backups, _older, 'Game.ttsmod', 'Mods/Workshop/first.json');
+        final before = await backup.readAsBytes();
+        for (final isRenamed in [true, false]) {
+          if (isRenamed) await addMod('first', name: 'New');
+          final mods = await load();
+          final second = mods.singleWhere((mod) => mod.saveName == 'Game');
+          for (final behavior in BulkBackupBehaviorEnum.values) {
+            await run([second], behavior, backups,
+                PostBackupDeletionEnum.deleteAllAssets);
+            expect(await backup.readAsBytes(), before);
+            expect(warnings().last.message, contains('Workshop/first.json'));
+          }
+          expect(second.getAllAssets().single.filePath, isNotNull);
+          expect(File(second.getAllAssets().single.filePath!).existsSync(),
+              isTrue);
+          if (isRenamed) {
+            await File(p.join(root.path, 'Mods', 'Workshop', 'first.json'))
+                .delete();
+          }
+        }
+      });
+
+      test('a backup stays its own when the entry moved to a folder', () async {
+        await addMod('second');
+        final backup = await addBackup(
+            backups, _older, 'Game.ttsmod', 'Mods/Workshop/Sub/second.json');
+        await run(await load(), BulkBackupBehaviorEnum.replace, backups);
+        expect(names(backup), contains('Mods/Workshop/second.json'));
+        expect(warnings(), isEmpty);
+      });
+
+      test('a renamed saved object keeps its backup, others do not get it',
+          () async {
+        await container.read(settingsProvider.notifier).saveSettings(
+            SettingsState.fromJson({'showSavedObjects': true}));
+        await addSavedObject('Red', 'Dice');
+        final backup = await addBackup(backups, _older,
+            'Dice (saved object).ttsmod', 'Saves/Saved Objects/Blue/Dice.json');
+        final before = await backup.readAsBytes();
+        await run(await load(), BulkBackupBehaviorEnum.replace, backups);
+        expect(await backup.readAsBytes(), before);
+        expect(warnings().single.message, contains('Blue/Dice.json'));
+
+        await backup.delete();
+        await addBackup(backups, _older, 'Dice (saved object).ttsmod',
+            'Saves/Saved Objects/Red/Cube.json');
+        await run(await load(), BulkBackupBehaviorEnum.replace, backups);
+        expect(names(backup), contains('Saves/Saved Objects/Red/Dice.json'));
       });
 
       for (final (first, second) in [
@@ -577,14 +631,22 @@ void main() {
         expect(warnings(), isEmpty);
       });
 
-      test('Skip still cleans up after a backup from the search', () async {
+      test('files only go after a new backup', () async {
         final image = await addMod('1');
         final backup = await addBackup(backups, _newer);
         final before = await backup.readAsBytes();
-        final mods = await load();
-        await run(mods, BulkBackupBehaviorEnum.skip, backups,
+        for (final behavior in [
+          BulkBackupBehaviorEnum.skip,
+          BulkBackupBehaviorEnum.replaceIfOutOfDate,
+        ]) {
+          await run(await load(), behavior, backups,
+              PostBackupDeletionEnum.deleteAllAssets);
+          expect(await backup.readAsBytes(), before);
+          expect(await image.exists(), isTrue);
+        }
+        await run(await load(), BulkBackupBehaviorEnum.replace, backups,
             PostBackupDeletionEnum.deleteAllAssets);
-        expect(await backup.readAsBytes(), before);
+        expect(names(backup), newContents);
         expect(await image.exists(), isFalse);
       });
     });

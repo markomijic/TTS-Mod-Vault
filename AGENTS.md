@@ -37,7 +37,7 @@ user work, shared assets and irreplaceable archives.
 - Treat archive paths as untrusted. Preserve destination validation, conflict
   handling, staged writes and compatibility with older Windows archives.
   Keep the previous backup until the staged ZIP is closed and verified.
-  Distinguish skipped bulk backups from cancellation and failure before
+  Delete assets only after a new backup of the entry. Read about it before
   changing [cleanup behavior](docs/architecture.md#create-and-match-a-backup).
 - Check every affected entry when assets are shared. Keep references separate
   from local availability. A failed or partial scan cannot prove orphanhood.

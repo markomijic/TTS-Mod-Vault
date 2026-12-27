@@ -17,6 +17,12 @@
     }
   },
   "checkForUpdates": "Check for updates",
+  "couldNotCheckForUpdates": "Couldn't check for updates: {reason}",
+  "@couldNotCheckForUpdates": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "noNewUpdatesFound": "No new updates found",
   "endorseOnNexusmods": "Endorse on Nexus Mods",
   "supportOnKoFi": "Support on Ko-fi",
@@ -648,7 +654,7 @@
   "backupLocation": "Location:",
   "replaceExisting": "Replace existing",
   "downloadMissingAssetsFirst": "Download missing assets first",
-  "afterBackup": "After backup:",
+  "afterBackup": "After making a new backup:",
   "setAsDefaultBackupFolder": "Use as the default backup folder",
   "defaultFolderHint": "After the backup, this folder becomes your default backup folder and the library refreshes.",
   "backupTo": "Back up to: {folder}",
@@ -853,6 +859,12 @@
       "name": {},
       "other": {},
       "advice": {}
+    }
+  },
+  "entryNotInLibrary": "{file}, which isn't in the library",
+  "@entryNotInLibrary": {
+    "placeholders": {
+      "file": {}
     }
   },
   "detailOtherJson": "Other JSON",
@@ -1518,6 +1530,13 @@
       "file": {}
     }
   },
+  "imageNotDeleted": "Image not deleted: {name}, {reason}",
+  "@imageNotDeleted": {
+    "placeholders": {
+      "name": {},
+      "reason": {}
+    }
+  },
   "imageNotCopied": "Image not copied: {name}, {reason}",
   "@imageNotCopied": {
     "placeholders": {
@@ -1573,6 +1592,13 @@
   "@entryHasNoName": {
     "placeholders": {
       "name": {}
+    }
+  },
+  "backupOfOtherNotRenamed": "Backup not renamed: {backup}. It could belong to {other}.",
+  "@backupOfOtherNotRenamed": {
+    "placeholders": {
+      "backup": {},
+      "other": {}
     }
   },
   "backupNotRenamed": "Backup not renamed: {backup}. It's missing or in use, or the new name is taken. The app may no longer find it for {name}.",
@@ -1636,6 +1662,7 @@
       "total": {}
     }
   },
+  "backupFoldersNotRead": "Some subfolders of the backup folder can't be read",
   "linkLeadsNowhere": "The target of this link is missing: {path}",
   "@linkLeadsNowhere": {
     "placeholders": {
@@ -1765,6 +1792,7 @@
   },
   "renameHint": "Changes the \"SaveName\" in the JSON file. The name of the file stays.",
   "name": "Name",
+  "renameFileHint": "Changes the name of the JSON file and its image, because that is the name of a saved object in the game.",
   "renameBackupToo": "Rename the backup too, so that it still belongs to this {type}",
   "@renameBackupToo": {
     "placeholders": {
@@ -2008,6 +2036,7 @@
   "defaultModSort": "Default order of mods",
   "defaultBackupSort": "Default order of backups",
   "assetUrlFontSize": "Font size of asset URLs",
+  "assetUrlFontSizeInvalid": "Enter a font size between 1 and 99",
   "fontSizeHelp": "From 1 to 99, with up to one decimal place.\nDefault: 12.0",
   "numberOfConcurrentDownloads": "Downloads at the same time",
   "concurrentDownloadsHint": "Try a lower number if working URLs fail to download.\nDefault: 5",

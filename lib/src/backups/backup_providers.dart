@@ -111,7 +111,7 @@ final filteredBackupsProvider = Provider.autoDispose<List<ExistingBackup>>((
     }
 
     if (backupSortAndFilter.filteredMatchStatuses.isNotEmpty) {
-      final hasMatch = bk.matchingModFilepath != null;
+      final hasMatch = bk.isImported;
       final matchesStatus =
           (backupSortAndFilter.filteredMatchStatuses.contains(
                 BackupMatchStatusEnum.hasMatchingMod,

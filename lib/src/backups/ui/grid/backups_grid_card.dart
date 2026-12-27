@@ -48,9 +48,7 @@ class BackupsGridCard extends HookConsumerWidget {
           : false;
     }, [matchingModImagePath]);
 
-    final hasMatchingMod = useMemoized(() {
-      return backup.matchingModFilepath != null;
-    }, [backup.matchingModFilepath]);
+    final isImported = backup.isImported;
 
     final backupFilename = useMemoized(() {
       return p.basenameWithoutExtension(backup.filename);
@@ -100,7 +98,11 @@ class BackupsGridCard extends HookConsumerWidget {
                     padding: const EdgeInsets.all(4),
                     child: CustomTooltip(
                       message: appText.backupSummary(
-                        hasMatchingMod ? appText.imported : appText.notImported,
+                        backup.fitsSeveral
+                            ? appText.importedFitsSeveralEntries
+                            : isImported
+                            ? appText.imported
+                            : appText.notImported,
                         backup.fileSizeMB,
                         backup.totalAssetCount,
                         formatTimestamp(
@@ -133,7 +135,7 @@ class BackupsGridCard extends HookConsumerWidget {
                                 Icon(
                                   Icons.extension,
                                   size: 20,
-                                  color: hasMatchingMod
+                                  color: isImported
                                       ? Colors.green
                                       : Colors.red,
                                 ),

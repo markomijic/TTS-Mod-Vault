@@ -167,6 +167,11 @@ class _SelectedModViewComponent extends HookConsumerWidget {
     final showPdfThumbnails = useState(
       ref.read(settingsProvider).showPdfThumbnails,
     );
+    ref.listen(settingsProvider, (before, settings) {
+      if (before?.showPdfThumbnails != settings.showPdfThumbnails) {
+        showPdfThumbnails.value = settings.showPdfThumbnails;
+      }
+    });
     final isSearchActive = useState(false);
     final searchQuery = useState('');
     final searchController = useTextEditingController();
@@ -199,6 +204,18 @@ class _SelectedModViewComponent extends HookConsumerWidget {
       searchController.clear();
       return null;
     }, [selectedMod.jsonFilePath]);
+
+    // After a change, a filter can lose its chip. Then it would hide everything,
+    // and nobody could turn it off.
+    useEffect(() {
+      if (!availableAssetTypes.contains(selectedAssetTypeFilter.value)) {
+        selectedAssetTypeFilter.value = null;
+      }
+      if (selectedMod.invalidUrls?.isEmpty ?? true) {
+        showInvalidOnly.value = false;
+      }
+      return null;
+    }, [selectedMod]);
 
     final title = useMemoized(() {
       return switch (selectedMod.modType) {

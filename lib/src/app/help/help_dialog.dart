@@ -1,6 +1,8 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/app/help/changelog.dart'
     show showChangelogDialog;
 import 'package:tts_mod_vault/src/app/help/links.dart'
@@ -49,7 +51,19 @@ Future<void> showHelpDialog(
                   icon: Icons.update,
                   title: appText.checkForUpdates,
                   onTap: () async {
-                    final releaseTag = await checkForUpdates();
+                    final String? releaseTag;
+                    try {
+                      releaseTag = await checkForUpdates();
+                    } catch (error) {
+                      if (context.mounted) {
+                        showSnackBar(
+                          context,
+                          appText.couldNotCheckForUpdates(failureReason(error)),
+                        );
+                        Navigator.of(context).pop();
+                      }
+                      return;
+                    }
                     if (releaseTag == null) return;
 
                     if (releaseTag.isNotEmpty) {

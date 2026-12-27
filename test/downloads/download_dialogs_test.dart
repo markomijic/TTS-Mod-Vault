@@ -12,7 +12,7 @@ import 'package:tts_mod_vault/src/downloads/download_state.dart';
 import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart';
 import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart';
 import 'package:tts_mod_vault/src/settings/ui/settings_dialog.dart'
-    show SettingsNetworkColumn;
+    show SettingsDialog, SettingsNetworkColumn;
 import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
 import 'package:tts_mod_vault/src/workshop/ui/download_mod_by_id_dialog.dart';
 
@@ -52,6 +52,47 @@ void main() {
     await tester.pump();
     expect(find.text(url), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a domain counts once, however many mods use it', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        home: BulkUrlCheckResultsDialog(results: [
+          for (final name in ['A', 'B', 'C'])
+            ModUrlCheckResult(
+                modName: name,
+                invalidUrls: [],
+                unreachableDomains: ['example.org']),
+        ]),
+      ),
+    ));
+    final label = find.text("Domains that can't be reached");
+    final column = find.ancestor(of: label, matching: find.byType(Column)).first;
+    expect(find.descendant(of: column, matching: find.text('1')), findsOneWidget);
+  });
+
+  testWidgets('an invalid font size is reported, not dropped', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1600, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        // The test font is wider than a real one.
+        builder: (context, child) => MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 0.5,
+          child: child!,
+        ),
+        home: const Scaffold(body: SettingsDialog()),
+      ),
+    ));
+    await tester.pump();
+    final field = find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.controller?.text == '12.0',
+        skipOffstage: false);
+    tester.widget<TextField>(field).controller!.text = '0.5';
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(find.text('Enter a font size between 1 and 99'), findsOneWidget);
+    expect(find.byType(SettingsDialog), findsOneWidget);
   });
 
   testWidgets('a download says which URLs could not be checked',

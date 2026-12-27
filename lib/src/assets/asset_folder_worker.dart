@@ -7,7 +7,7 @@ import 'package:tts_mod_vault/src/assets/asset_file_map.dart'
     show AssetFileMap;
 import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 import 'package:tts_mod_vault/src/assets/asset_urls.dart'
-    show EntryUrls, assetTypeOfKey;
+    show EntryUrls, isAssetOfType;
 import 'package:tts_mod_vault/src/assets/folder_listing.dart'
     show listFileNames;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
@@ -133,7 +133,7 @@ Future<void> _work((SendPort, AssetTypeEnum, String) start) async {
     AssetTypeEnum type, AssetFileMap files, EntryUrls urls) {
   var used = 0, existing = 0;
   urls.visit((name, from, to) {
-    if (assetTypeOfKey(name) != type) return;
+    if (!isAssetOfType(name, type)) return;
     used++;
     if (files.hasFileForUrl(urls.text, from, to)) existing++;
   });

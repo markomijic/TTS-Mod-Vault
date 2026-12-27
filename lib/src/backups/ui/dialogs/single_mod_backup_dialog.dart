@@ -9,6 +9,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
+    show OtherOwner;
 import 'package:tts_mod_vault/src/backups/backup_filename.dart'
     show getBackupFilenameByMod;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
@@ -355,7 +357,7 @@ class SingleModBackupDialog extends HookConsumerWidget {
 
 /// [other] is the entry that the backup at [target] could belong to instead.
 Future<bool> _confirmReplacing(
-    BuildContext context, String target, Mod mod, Mod? other) async {
+    BuildContext context, String target, Mod mod, OtherOwner? other) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
@@ -365,7 +367,7 @@ Future<bool> _confirmReplacing(
       content: Text(other == null
           ? appText.replaceUnknownBackup(target)
           : appText.replaceBackupOfAnother(
-              other.nameAndFile,
+              other.name,
               // Saved objects are named after their file.
               mod.modType == ModTypeEnum.savedObject
                   ? appText.renameJsonToKeepBoth

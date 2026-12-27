@@ -1,7 +1,7 @@
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum AssetTypeEnum {
-  assetBundle('AssetBundles', [
+  assetBundle('Assetbundles', [
     'AssetbundleSecondaryURL',
     'AssetbundleURL',
   ]),
@@ -33,7 +33,8 @@ enum AssetTypeEnum {
     'PDFUrl',
   ]);
 
-  /// The name of its folder in Mods, and in backups.
+  /// The name of its folder in Mods, and in backups. Linux needs the same case as
+  /// the game uses.
   final String folderName;
   final List<String> subtypes;
 

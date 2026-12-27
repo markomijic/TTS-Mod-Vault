@@ -7,7 +7,7 @@ import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
     show FileVersion;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 
-enum BackupResult { created, skipped, cancelled, failed }
+enum BackupResult { created, cancelled, failed }
 
 class BackupOutcome {
   final BackupResult result;
@@ -15,9 +15,6 @@ class BackupOutcome {
 
   const BackupOutcome.created(this.archivedPaths)
       : result = BackupResult.created;
-  const BackupOutcome.skipped()
-      : result = BackupResult.skipped,
-        archivedPaths = const {};
   const BackupOutcome.cancelled()
       : result = BackupResult.cancelled,
         archivedPaths = const {};

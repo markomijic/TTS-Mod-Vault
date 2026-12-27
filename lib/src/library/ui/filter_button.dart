@@ -44,7 +44,7 @@ class FilterButton extends HookConsumerWidget {
       };
 
       return folders;
-    }, [selectedModType]);
+    }, [selectedModType, sortAndFilterState]);
 
     final selectedFolders = useMemoized(() {
       Set<String> selectedFolders = switch (selectedModType) {

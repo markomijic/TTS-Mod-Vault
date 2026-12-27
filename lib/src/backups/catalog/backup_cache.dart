@@ -33,6 +33,9 @@ class BackupCache {
     }
   }
 
+  /// Another number counts all backups again, after a change to what counts.
+  static const _rules = 2;
+
   /// Hive stores the length of a key in one byte. Release builds don't check it,
   /// and debug builds only count the characters. A key with more bytes makes the
   /// file unreadable.
@@ -41,7 +44,7 @@ class BackupCache {
   /// Build the composite cache key for a backup file. A long one is replaced by
   /// its hash.
   static String cacheKey(String filepath, int lastModified, int fileSize) {
-    final key = '$filepath|$lastModified|$fileSize';
+    final key = '$_rules|$filepath|$lastModified|$fileSize';
     final bytes = utf8.encode(key);
     return bytes.length <= _maxKeyBytes ? key : '${sha256.convert(bytes)}';
   }

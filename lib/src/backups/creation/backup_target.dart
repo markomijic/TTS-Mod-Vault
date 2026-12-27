@@ -10,14 +10,15 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/backups/archive/zip_central_directory_reader.dart'
     show ZipCentralDirectoryReader;
 import 'package:tts_mod_vault/src/backups/backup_filename.dart'
-    show getBackupFilenameByMod;
+    show getBackupFilenameByMod, getEarlierBackupFilenames;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show isBackupOutOfDate;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum;
-import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 sealed class BulkBackupPlan {
   const BulkBackupPlan();
@@ -42,7 +43,7 @@ class WriteBackup extends BulkBackupPlan {
 typedef FileVersion = ({DateTime modified, int size});
 
 /// Leave the backup at [path] alone. [isKnown] tells whether it's still the
-/// one that the entry was matched with. Only then may cleanup rely on it.
+/// one that the entry was matched with. Any other is worth a warning.
 class KeepBackup extends BulkBackupPlan {
   const KeepBackup(this.path, {required this.isKnown});
 
@@ -138,11 +139,19 @@ class SharedBackups {
       for (final filename in {
         getBackupFilenameByMod(mod, false),
         if (forceJsonName) getBackupFilenameByMod(mod, true),
+        ...getEarlierBackupFilenames(mod, false),
+        if (forceJsonName) ...getEarlierBackupFilenames(mod, true),
       }) {
         (_entries[_key(filename)] ??= []).add((filename, mod));
       }
     }
   }
+
+  /// The entries by the name of their JSON file in a backup.
+  late final _byJson = {
+    for (final (_, mod) in _entries.values.expand((entries) => entries))
+      if (nameInBackup(mod) case final name?) _withoutTop(name): mod,
+  };
 
   /// The name that the JSON file of an entry has in its backup.
   final String? Function(Mod mod) nameInBackup;
@@ -197,33 +206,72 @@ class SharedBackups {
       _identities[path] ??= _fileIdentity(path);
 
   /// Another entry that the backup at [path] could belong to. Null when no other
-  /// has that filename, or when the JSON file of [mod] is in the backup.
-  Future<Mod?> otherOwner(String path, Mod mod) async {
+  /// has that filename or its JSON file in it, or when the JSON file of [mod] is in the backup. The other
+  /// can also have a new name now, or be gone.
+  Future<OtherOwner?> otherOwner(String path, Mod mod) async {
     final others = [
       for (final (filename, other)
           in _entries[_key(p.basename(path))] ?? const <(String, Mod)>[])
         if (other.entryKey != mod.entryKey && await _isSameFile(path, filename))
           other,
     ];
-    if (others.isEmpty) return null;
+    // With the JSON filename in it, the name alone says whose it is. A link is
+    // replaced itself, and the backup that it leads to stays.
+    final isClear = mod.modType != ModTypeEnum.savedObject &&
+            p.basename(path).contains('(${mod.jsonFileName})') ||
+        await FileSystemEntity.isLink(path);
+    if (others.isEmpty && isClear) return null;
 
     Set<String> names;
     try {
       names = {
         for (final entry in await ZipCentralDirectoryReader.readEntries(path))
-          entry.name.replaceAll('\\', '/'),
+          if (entry.name.replaceAll('\\', '/') case final name
+              when name.contains('/'))
+            _withoutTop(name),
       };
     } catch (_) {
       // Nobody can tell whose it is.
       names = const {};
     }
-    if (names.contains(nameInBackup(mod))) return null;
-    return others.firstWhere(
-      (other) => names.contains(nameInBackup(other)),
-      orElse: () => others.first,
-    );
+    bool has(Mod mod) {
+      final name = nameInBackup(mod);
+      return name != null && names.contains(_withoutTop(name));
+    }
+
+    if (has(mod)) return null;
+    // Also one whose file name doesn't lead to this backup.
+    final other = names.map((name) => _byJson[name]).nonNulls.firstOrNull;
+    if (other != null) return ownerOf(other);
+    final stranger = isClear ? null : _strangerIn(names, mod);
+    if (stranger != null) {
+      return (name: appText.entryNotInLibrary(stranger), jsonPath: stranger);
+    }
+    return others.isEmpty ? null : ownerOf(others.first);
   }
 }
+
+/// The JSON file in a backup, if it isn't the one of [mod]. Moving a file to
+/// another folder makes no difference, except that saved objects in several
+/// folders often have the same name. After a new name for one of those, its
+/// backup still has the old one.
+String? _strangerIn(Set<String> names, Mod mod) {
+  final own = '${mod.jsonFileName}.json'.toLowerCase();
+  final files = names.where((name) => name.toLowerCase().endsWith('.json'));
+  bool isOwnName(String name) => name.split('/').last.toLowerCase() == own;
+  if (mod.modType == ModTypeEnum.savedObject) {
+    return files.where(isOwnName).firstOrNull;
+  }
+  return files.any(isOwnName) ? null : files.firstOrNull;
+}
+
+typedef OtherOwner = ({String name, String jsonPath});
+
+OtherOwner ownerOf(Mod mod) =>
+    (name: mod.nameAndFile, jsonPath: mod.jsonFilePath);
+
+/// The Mods and Saves folders may have had other names than now.
+String _withoutTop(String name) => name.substring(name.indexOf('/') + 1);
 
 /// Whether anything is at [path], including a link that leads nowhere.
 Future<bool> isPathTaken(String path) async =>

@@ -68,6 +68,11 @@ typedef _Entry = ({
   ModTypeEnum? kind,
 });
 
+final _modsFolders = {
+  'workshop',
+  for (final type in AssetTypeEnum.values) type.folderName.toLowerCase(),
+};
+
 /// The writer stores paths relative to the parent of Mods or the configured
 /// Saves folder. Older archives may use Windows separators on any platform.
 _Entry _locate(ArchiveFile file, DirectoriesState dirs) {
@@ -79,16 +84,26 @@ _Entry _locate(ArchiveFile file, DirectoriesState dirs) {
           s.isEmpty ||
           s == '.' ||
           s == '..' ||
-          s.contains(':') ||
-          (Platform.isWindows && (s.endsWith('.') || s.endsWith(' '))))) {
+          (Platform.isWindows &&
+              (s.contains(':') || s.endsWith('.') || s.endsWith(' '))))) {
     throw FormatException(appText.invalidArchiveEntry, name);
   }
   final top = parts.first.toLowerCase();
-  final inMods = top == 'mods';
-  final inSaves =
+  var inMods = top == 'mods';
+  var inSaves =
       top == 'saves' || top == p.basename(dirs.savesDir).toLowerCase();
   if (!inMods && !inSaves) {
-    throw FormatException(appText.unknownBackupFolder, name);
+    // The folders can have had other names when the backup was made. Then the
+    // subfolder tells what this is. Next to entries there are only images.
+    final subfolder = parts.length > 2 ? parts[1].toLowerCase() : '';
+    final extension = p.extension(name).toLowerCase();
+    inMods = _modsFolders.contains(subfolder) &&
+        // No asset is a JSON file, so this is a save in a folder of that name.
+        (extension != '.json' || subfolder == 'workshop');
+    inSaves = !inMods && const {'.json', '.png'}.contains(extension);
+    if (!inMods && !inSaves) {
+      throw FormatException(appText.unknownBackupFolder, name);
+    }
   }
   final root = inMods ? dirs.modsDir : dirs.savesDir;
   if (!p.isAbsolute(root)) throw StateError(appText.missingRestoreFolder);

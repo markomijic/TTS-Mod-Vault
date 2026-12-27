@@ -59,3 +59,51 @@ String getBackupFilename({
       return sanitizeFileName("$saveName ($jsonFileName).ttsmod");
   }
 }
+
+/// The backup filenames that versions up to 2.2 gave [mod], if they were others.
+/// Those cut a name at the first quote and didn't read escapes in it, so
+/// `The "Big" Game` was `The \`. Users still have such backups.
+Set<String> getEarlierBackupFilenames(Mod mod, bool forceIncludeJsonFilename) {
+  final name = mod.saveName;
+  if (!_escapable.hasMatch(name)) return const {};
+  // Which characters were escaped depends on the tool that wrote the file. Only
+  // tries what makes a difference, because this runs for the whole library.
+  var written = {name};
+  if (name.contains(r'\')) {
+    written = {
+      // Escaped line breaks stay in a name as they are, see where names are read.
+      name.replaceAll(_plainBackslash, r'\\'),
+      name.replaceAll(r'\', r'\\'),
+    };
+  }
+  written = {for (final text in written) text.replaceAll('"', r'\"')};
+  void also(Pattern characters, String Function(Match) escape) {
+    if (!name.contains(characters)) return;
+    written = {
+      ...written,
+      for (final text in written) text.replaceAllMapped(characters, escape),
+    };
+  }
+
+  also('/', (_) => r'\/');
+  also(_html, _code);
+  also(_nonAscii, _code);
+  return {
+    for (final text in written)
+      if (text.split('"').first.trim() case final cut when cut.isNotEmpty)
+        getBackupFilename(
+          saveName: cut,
+          jsonFileName: mod.jsonFileName,
+          modType: mod.modType,
+          forceIncludeJsonFilename: forceIncludeJsonFilename,
+        ),
+  }..remove(getBackupFilenameByMod(mod, forceIncludeJsonFilename));
+}
+
+final _escapable = RegExp(r'''["\\/<>&+']|[^\x00-\x7f]''');
+final _plainBackslash = RegExp(r'\\(?![nrtbf])');
+final _html = RegExp("[<>&+']");
+final _nonAscii = RegExp(r'[^\x00-\x7f]');
+
+String _code(Match match) =>
+    '\\u${match[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}';

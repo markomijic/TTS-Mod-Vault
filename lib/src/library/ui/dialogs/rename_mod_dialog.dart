@@ -5,7 +5,7 @@ import 'package:flutter_hooks/flutter_hooks.dart'
     show useState, useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
@@ -58,7 +58,9 @@ class RenameModDialog extends HookConsumerWidget {
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
               ),
               Text(
-                appText.renameHint,
+                mod.modType == ModTypeEnum.savedObject
+                    ? appText.renameFileHint
+                    : appText.renameHint,
                 style: TextStyle(fontSize: 16),
               ),
               Column(

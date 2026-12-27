@@ -9,7 +9,14 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
     show bulkActionsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show filteredModsProvider, selectedModTypeProvider, sortAndFilterProvider;
+    show
+        filteredModsProvider,
+        libraryUrlsProvider,
+        selectedModProvider,
+        selectedModTypeProvider,
+        sortAndFilterProvider;
+import 'package:tts_mod_vault/src/settings/settings_providers.dart'
+    show directoriesProvider;
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart';
 import 'package:tts_mod_vault/src/library/mod.dart' show AudioAssetVisibility, ModTypeEnum;
 
@@ -72,7 +79,7 @@ void main() {
     final json = await fixture.entry('Saves/Game.json', ['${from}b']);
     final image = await fixture.addImage(old);
     final result = await updateUrlPrefixesFilesIsolate(UpdateUrlPrefixesParams(
-        json.path, [from], to, true, {old: image.path},
+        json.path, [from], to, true, {old: [image.path]},
         usedByOthers: const {}));
     expect(result.updated, isFalse);
     expect(await image.exists(), isTrue);
@@ -158,8 +165,8 @@ void main() {
     expect(await image.exists(), isTrue);
   });
 
-  test('a file that an entry uses in secret stays for it', () async {
-    // Audio is hidden for A, so its link stays. B shows it.
+  test('audio links change too while audio is hidden', () async {
+    // It is hidden for A, and B shows it.
     for (final name in ['A', 'B']) {
       await fixture.file('Saves/$name.json').writeAsString(
           '{"SaveName":"$name","EpochTime":1700000000,"CurrentAudioURL":"$old"}');
@@ -174,10 +181,142 @@ void main() {
     await fixture.container
         .read(bulkActionsProvider.notifier)
         .updateUrlPrefixesAllMods(entries, [from], to, true);
-    expect(await fixture.file('Saves/A.json').readAsString(), contains(old));
+    expect(await fixture.file('Saves/A.json').readAsString(), contains(renamed));
     expect(await fixture.file('Saves/B.json').readAsString(), contains(renamed));
-    expect(await audio.exists(), isTrue);
-    expect(await audio.parent.list().length, 2);
+    expect(fixture.file('Mods/Audio/httpsnewexampleorga.mp3').existsSync(),
+        isTrue);
+
+    // The same for a single entry.
+    final mod = (await fixture.load())['A']!;
+    expect(mod.getAllAssets(), isEmpty);
+    await fixture.library.updateUrlPrefixes(mod, [to], from, false);
+    expect(await fixture.file('Saves/A.json').readAsString(), contains(old));
+  });
+
+  test('a file that the entry still uses in another way stays', () async {
+    // The definition changed since the load, so one link is not known.
+    final json = await fixture.entry('Saves/Game.json', [old]);
+    final image = await fixture.addImage(old, 'mine');
+    final result = await updateUrlPrefixesFilesIsolate(UpdateUrlPrefixesParams(
+        (await fixture.entry('Saves/Game.json', [old, '${from}A'])).path,
+        [from], to, true, {old: [image.path]},
+        usedByOthers: const {}));
+    expect(result.updated, isTrue);
+    expect(await json.readAsString(), contains('${from}A'));
+    expect(await image.exists(), isTrue);
+    expect(await fixture.image(renamed).exists(), isTrue);
+  });
+
+  group('renaming a saved object', () {
+    late File json;
+    setUp(() async {
+      await fixture.set({'showSavedObjects': true, 'ignoreAudioAssets': true});
+      json = await fixture.entry('Saves/Saved Objects/Box/Dice.json', [old]);
+      await fixture.file('Saves/Saved Objects/Box/Dice.png').writeAsString('x');
+      await fixture.addImage(old);
+    });
+
+    test('renames its files and keeps what belongs to it', () async {
+      final mod = (await fixture.load())['Dice']!;
+      await fixture.library
+          .setAudioVisibility(mod.jsonFilePath, AudioAssetVisibility.alwaysShow);
+      final backups = await Directory(p.join(fixture.root.path, 'Backups'))
+          .create();
+      final backup = File(p.join(backups.path, 'Dice (saved object).ttsmod'));
+      await backup.writeAsString('zip');
+      fixture.container
+          .read(directoriesProvider.notifier)
+          .updateBackupsDirectory(backups.path);
+      final loaded = (await fixture.load())['Dice']!;
+      fixture.container.read(selectedModTypeProvider.notifier).state =
+          ModTypeEnum.savedObject;
+      expect(loaded.backup, isNotNull);
+      expect(
+          await fixture.library.renameMod(loaded, 'Cube', renameBackup: true),
+          isTrue);
+      for (final isReloaded in [false, true]) {
+        if (isReloaded) await fixture.load();
+        final entry = fixture.library.getAllMods().single;
+        expect(entry.saveName, 'Cube');
+        expect(p.basename(entry.jsonFilePath), 'Cube.json');
+        expect(p.basename(entry.imageFilePath!), 'Cube.png');
+        expect(entry.existingAssetCount, 1);
+        expect(entry.audioVisibility, AudioAssetVisibility.alwaysShow);
+        expect(entry.backup?.filename, 'Cube (saved object).ttsmod');
+        expect(
+            fixture.container.read(libraryUrlsProvider)[entry.entryKey],
+            isNotNull);
+        expect(fixture.container.read(selectedModProvider)?.saveName, 'Cube');
+      }
+      expect(await json.exists(), isFalse);
+    });
+
+    test('takes over nothing from an earlier file with that name', () async {
+      final cube = await fixture.entry('Saves/Saved Objects/Box/Cube.json', []);
+      await fixture.load();
+      await fixture.library
+          .setAudioVisibility(cube.path, AudioAssetVisibility.alwaysHide);
+      await cube.delete();
+      final mod = (await fixture.load())['Dice']!;
+      await fixture.library.updateModInvalidUrls(mod, [old]);
+      await fixture.library.renameMod(
+          fixture.library.getAllMods().single, 'Cube');
+      final renamed = (await fixture.load())['Cube']!;
+      expect(renamed.audioVisibility, AudioAssetVisibility.useGlobalSetting);
+      expect(renamed.invalidUrls, [old]);
+    });
+
+    test('never replaces another one', () async {
+      final other =
+          await fixture.entry('Saves/Saved Objects/Box/Cube.json', []);
+      final before = await other.readAsString();
+      final mod = (await fixture.load())['Dice']!;
+      for (final name in ['Cube', 'a/b', 'a:b', '..', '']) {
+        expect(await fixture.library.renameMod(mod, name), isFalse);
+      }
+      expect(await other.readAsString(), before);
+      expect(await json.exists(), isTrue);
+    });
+
+    test('works if only the case differs', () async {
+      final mod = (await fixture.load())['Dice']!;
+      expect(await fixture.library.renameMod(mod, 'DICE'), isTrue);
+      expect((await fixture.load()).keys, ['DICE']);
+    });
+  });
+
+  test('a change does not make an entry new', () async {
+    final json = await fixture.entry('Saves/Game.json', [old]);
+    final day = DateTime(2020, 5, 17);
+    // This also moves the creation back.
+    await json.setLastModified(day);
+    await json.setLastModified(DateTime.now());
+    final mod = (await fixture.load())['Game']!;
+    final created = day.millisecondsSinceEpoch ~/ 1000;
+    expect(mod.createdAtTimestamp, created);
+    await fixture.library.renameMod(mod, 'New');
+    expect((await fixture.load())['Game']!.createdAtTimestamp, created);
+    expect((await json.stat()).modified.isAfter(day.add(const Duration(days: 1))),
+        isTrue);
+  }, testOn: 'mac-os');
+
+  test('forced JSON names in backups take effect at once', () async {
+    await fixture.entry('Mods/Workshop/one.json', [old]);
+    final backups =
+        await Directory(p.join(fixture.root.path, 'Backups')).create();
+    for (final name in ['Game.ttsmod', 'Game (one).ttsmod']) {
+      await File(p.join(backups.path, name)).writeAsString('zip');
+    }
+    fixture.container
+        .read(directoriesProvider.notifier)
+        .updateBackupsDirectory(backups.path);
+    await fixture.load();
+    String? matched() => fixture.library.getAllMods().single.backup?.filename;
+    expect(matched(), 'Game.ttsmod');
+    await fixture.set({'forceBackupJsonFilename': true});
+    expect(matched(), 'Game (one).ttsmod');
+    await fixture.set({'forceBackupJsonFilename': false});
+    expect(matched(), 'Game.ttsmod');
   });
 
   test('"Replace URL" replaces both Steam addresses', () async {
@@ -386,6 +525,22 @@ void main() {
       }
       await fixture.library.saveAsMod(save, folder, '.json');
       expect(fixture.log.last.message, contains('file name is invalid'));
+    });
+
+    test('leaves the selection in the tab that is shown', () async {
+      await fixture.entry('Saves/Game.json', [old]);
+      final container = fixture.container;
+      container.read(selectedModTypeProvider.notifier).state = ModTypeEnum.save;
+      final save = (await fixture.load())['Game']!;
+      fixture.library.setSelectedMod(save);
+      await fixture.library.saveAsMod(
+          save, p.join(fixture.root.path, 'Mods', 'Workshop'), 'Copy');
+      expect(container.read(selectedModProvider)?.jsonFilePath,
+          save.jsonFilePath);
+      container.read(selectedModTypeProvider.notifier).state = ModTypeEnum.mod;
+      await fixture.library.saveAsMod(
+          save, p.join(fixture.root.path, 'Mods', 'Workshop'), 'Another');
+      expect(container.read(selectedModProvider)?.jsonFileName, 'Another');
     });
 
     test('never replaces an image', () async {

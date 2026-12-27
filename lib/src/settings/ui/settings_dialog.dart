@@ -170,6 +170,12 @@ class SettingsDialog extends HookConsumerWidget {
         return;
       }
 
+      final fontSize = double.tryParse(assetUrlFontSizeController.text);
+      if (fontSize == null || fontSize < 1 || fontSize > 99) {
+        showSnackBar(context, appText.assetUrlFontSizeInvalid);
+        return;
+      }
+
       final newState = SettingsState(
         useModsListView: useModsListViewBox.value,
         useBackupsListView: useBackupsListViewBox.value,
@@ -191,7 +197,7 @@ class SettingsDialog extends HookConsumerWidget {
                   p.newUrl.trim().isNotEmpty,
             )
             .toList(),
-        assetUrlFontSize: assetUrlFontSize.value,
+        assetUrlFontSize: fontSize,
         ignoredSubfolders: ignoredSubfolders.value,
         ignoredDomains: ignoredDomains.value,
         showPdfThumbnails: showPdfThumbnails.value,

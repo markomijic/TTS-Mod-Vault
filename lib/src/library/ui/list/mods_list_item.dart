@@ -50,7 +50,7 @@ class ModsListItem extends HookConsumerWidget {
       final missingCount = mod.missingAssetCount;
       if (missingCount <= 0) return '';
       return appText.missingFiles(missingCount);
-    }, [mod.existingAssetCount]);
+    }, [mod.missingAssetCount]);
 
     final backupStatusColor = useMemoized(
       () => switch (mod.backupStatus) {

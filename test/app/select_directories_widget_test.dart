@@ -224,6 +224,33 @@ void main() {
     expect(prompt, findsNothing);
   });
 
+  testWidgets('a failed check is only reported when somebody asked', (
+    tester,
+  ) async {
+    await launch(tester, () async => throw const SocketException('offline'));
+    expect(tester.takeException(), isNull);
+    expect(prompt, findsNothing);
+    late BuildContext page;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              page = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    showHelpDialog(page, () async => throw const SocketException('offline'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.update));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Couldn't check for updates"), findsOneWidget);
+    expect(find.text('No new updates found'), findsNothing);
+  });
+
   testWidgets('late completion after disposal does not open a dialog', (
     tester,
   ) async {

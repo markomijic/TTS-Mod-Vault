@@ -167,6 +167,67 @@ void main() {
     expect(loaded.scanIncomplete, isTrue);
   }, skip: Platform.isWindows);
 
+  test('one unreadable folder does not hide the other entries', () async {
+    await fixture.entry('Mods/Workshop/A/1.json', [shown]);
+    await fixture.entry('Mods/Workshop/Z/2.json', [shown]);
+    final locked = Directory(p.join(fixture.root.path, 'Mods/Workshop/Locked'));
+    await locked.create();
+    await Process.run('chmod', ['000', locked.path]);
+    addTearDown(() => Process.run('chmod', ['700', locked.path]));
+    try {
+      locked.listSync();
+      return markTestSkipped('This user can read every folder');
+    } on FileSystemException {
+      // As intended
+    }
+    final loaded = (await fixture.library.loadModsData()).requireValue;
+    expect(loaded.mods, hasLength(2));
+    expect(loaded.scanIncomplete, isTrue);
+    expect(loaded.loadWarnings.single, contains('Locked'));
+  }, skip: Platform.isWindows);
+
+  test('the hidden files of a Mac on other drives are no entries', () async {
+    await fixture.entry('Mods/Workshop/1.json', [shown]);
+    for (final name in ['._1.json', '._1.png']) {
+      await fixture.file('Mods/Workshop/$name').writeAsBytes([0, 5, 22, 7]);
+    }
+    await fixture.addImage(unused);
+    final loaded = (await fixture.library.loadModsData()).requireValue;
+    expect(loaded.mods, hasLength(1));
+    expect(loaded.scanIncomplete, isFalse);
+    expect(await cleanup(), hasLength(1));
+  });
+
+  test('a URL as a model and an image is two assets', () async {
+    // Written in both orders, plain and in a script.
+    await fixture.file('Saves/A.json').writeAsString(
+        '{"SaveName":"A","EpochTime":1,"MeshURL":"$shown","DiffuseURL":"$shown"}');
+    await fixture.file('Saves/B.json').writeAsString(
+        r'{"SaveName":"B","EpochTime":1,"L":"{\"DiffuseURL\":\"' '$shown'
+        r'\",\"MeshURL\":\"' '$shown' r'\"}"}');
+    final model = fixture.file('Mods/Models/httpsexampleorgshown.obj');
+    await model.create(recursive: true);
+    for (final name in ['A', 'B']) {
+      final mod = (await fixture.load())[name]!;
+      expect(mod.assetCount, 2);
+      expect(mod.existingAssetCount, 1);
+      expect(mod.assetLists.models.single.filePath, model.path);
+      expect(mod.assetLists.images.single.fileExists, isFalse);
+      // The same after a change to a single entry.
+      final updated = await fixture.library.updateSelectedMod(mod);
+      expect(updated.assetCount, 2);
+      expect(updated.assetLists.models.single.fileExists, isTrue);
+    }
+    await fixture.addImage(shown);
+    final mods = await fixture.load();
+    expect(mods['A']!.existingAssetCount, 2);
+    await fixture.library.updateUrlPrefixes(
+        mods['A']!, ['https://example.org/'], 'https://example.net/', true);
+    final changed = (await fixture.load())['A']!;
+    expect(changed.assetCount, 2);
+    expect(changed.existingAssetCount, 2);
+  });
+
   test('a file in two roles counts in both', () async {
     // The model of A is an image in B, where a later role hides the first.
     await fixture.file('Saves/A.json').writeAsString(

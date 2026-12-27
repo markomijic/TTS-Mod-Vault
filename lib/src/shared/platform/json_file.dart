@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart' show sha256;
 import 'package:ffi/ffi.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+import 'package:tts_mod_vault/src/shared/platform/created_time.dart'
+    show createdSeconds;
 
 const _previous = '.vault-previous';
 
@@ -75,6 +77,7 @@ Future<void> replaceJsonFile(File target, String content,
     }
     if (!Platform.isWindows && type == FileSystemEntityType.file) {
       await _copyMode(target, stage);
+      if (Platform.isMacOS) await _copyCreated(target, stage);
     }
     if (!Platform.isWindows || type == FileSystemEntityType.notFound) {
       await stage.rename(target.path);
@@ -89,6 +92,19 @@ Future<void> replaceJsonFile(File target, String content,
   } catch (_) {
     await _discard(stage);
     rethrow;
+  }
+}
+
+/// A mod isn't new because it changed. On a Mac, a file that was modified before
+/// it was created counts as created then. Linux has no way to set this.
+Future<void> _copyCreated(File from, File to) async {
+  final created = createdSeconds(from.path, await from.stat());
+  try {
+    await to
+        .setLastModified(DateTime.fromMillisecondsSinceEpoch(created * 1000));
+    await to.setLastModified(DateTime.now());
+  } on FileSystemException {
+    // Not every disk allows that, and the content matters more.
   }
 }
 

@@ -8,6 +8,8 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart';
 import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/assets/asset_name.dart';
+import 'package:tts_mod_vault/src/assets/deletion/asset_deletion.dart'
+    show deletePlannedAssets;
 import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
@@ -182,6 +184,50 @@ void main() {
     expect(await duplicate.exists(), isTrue);
   });
 
+  test('files under both Steam names go together', () async {
+    const steam = 'https://steamusercontent-a.akamaihd.net/ugc/1/A/';
+    final folder = image.parent;
+    Future<List<File>> files(List<String> contents) async => [
+          for (final (index, prefix) in [
+            'httpssteamusercontentaakamaihdnet',
+            'httpcloud3steamusercontentcom',
+          ].indexed)
+            await File(p.join(folder.path, '${prefix}ugc1A.png'))
+                .writeAsString(contents[index]),
+        ];
+    Future<List<String>> delete(File known,
+            {Set<String>? archived, Map<String, String>? failures}) =>
+        deletePlannedAssets([
+          Asset(
+              url: steam,
+              fileExists: true,
+              type: AssetTypeEnum.image,
+              filePath: known.path),
+        ], {
+          AssetTypeEnum.image: folder.path
+        }, archivedPaths: archived, failures: failures);
+
+    var both = await files(['same', 'same']);
+    expect(await delete(both[0]), hasLength(1));
+    expect(both.where((file) => file.existsSync()), isEmpty);
+
+    // Only what a backup has may go after it.
+    both = await files(['same', 'same']);
+    await delete(both[1], archived: {p.normalize(both[1].path)});
+    expect(both.where((file) => file.existsSync()), isEmpty);
+    both = await files(['this', 'that']);
+    await delete(both[1], archived: {p.normalize(both[1].path)});
+    expect([for (final file in both) file.existsSync()], [true, false]);
+
+    // Two files with one name stay a reason to stop.
+    both = await files(['same', 'same']);
+    await File(p.setExtension(both[0].path, '.jpg')).create();
+    final failures = <String, String>{};
+    expect(await delete(both[0], failures: failures), isEmpty);
+    expect(failures, hasLength(1));
+    expect(both.every((file) => file.existsSync()), isTrue);
+  });
+
   test('cleanup respects archive coverage even with a partial file', () async {
     final partial = await File(p.setExtension(image.path, '.part')).create();
     final notifier = container.read(deleteAssetsProvider.notifier);
@@ -198,7 +244,7 @@ void main() {
     expect(await bundle.exists(), isTrue);
   });
 
-  test('only an explicit bulk skip permits cleanup without fresh coverage',
+  test('only a new backup permits cleanup',
       () async {
     final notifier = container.read(deleteAssetsProvider.notifier);
     Future<List<String>> clean(BackupOutcome outcome) =>
@@ -213,7 +259,8 @@ void main() {
       expect(await clean(outcome), isEmpty);
       expect(await image.exists(), isTrue);
     }
-    expect(await clean(const BackupOutcome.skipped()), hasLength(1));
+    expect(await clean(BackupOutcome.created({p.normalize(image.path)})),
+        hasLength(1));
     expect(await image.exists(), isFalse);
   });
 

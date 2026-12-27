@@ -66,10 +66,16 @@ class Search extends HookConsumerWidget {
       isExpanded.value = false;
     });
 
-    void onSearchChanged(String value) {
-      if (ref.read(actionInProgressProvider)) return;
-
+    // What was typed while the app was busy counts afterwards.
+    ref.listen(actionInProgressProvider, (_, isBusy) {
+      if (isBusy || controller.text == ref.read(searchQueryProvider)) return;
       debounceTimer.value?.cancel();
+      ref.read(searchQueryProvider.notifier).state = controller.text;
+    });
+
+    void onSearchChanged(String value) {
+      debounceTimer.value?.cancel();
+      if (ref.read(actionInProgressProvider)) return;
 
       debounceTimer.value = Timer(const Duration(milliseconds: 150), () {
         ref.read(searchQueryProvider.notifier).state = value;

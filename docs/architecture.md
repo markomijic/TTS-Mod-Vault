@@ -107,6 +107,17 @@ Files that can't be read, or a missing folder, block a deletion in the same way 
 incomplete scan. A bulk action reads them once, so it doesn't notice what the game saves
 meanwhile.
 
+Names are read with their escapes. Versions up to 2.2 cut them at the first quote, and
+backups have file names from that. [Matching](../lib/src/backups/catalog/existing_backups_state.dart)
+tries the names from then after the current one, and a new backup gets the current one.
+
+An entry can use one URL as a model and as an image. Then its role in `EntryUrls` has both
+JSON keys, and it is an asset of each type. Ask with `isAssetOfType`.
+
+[The creation date](../lib/src/shared/platform/created_time.dart) comes from the system,
+because Dart only has it on Windows. Replacing a file keeps it on Windows and macOS. Linux
+can't set it, so there an edited entry counts as new.
+
 ## Where to look for truth
 
 | Question | Authority | Derived or cached data |
@@ -179,20 +190,19 @@ then runs lookup and writing in separate isolates.
    Missing or ambiguous references still warrant a warning.
 
 [Post-backup cleanup](../lib/src/assets/deletion/delete_assets.dart) depends on
-the outcome. A created backup restricts deletion to archived paths. A failed
-or cancelled backup permits none. A [bulk action](../lib/src/bulk_actions/bulk_actions.dart)
-that deliberately skips an existing backup can still apply the chosen deletion
-policy without that path restriction. It does not reverify the existing archive.
-That needs the backup the entry was matched with before the action started, with
-an unchanged size and modification time. After keeping any other file, delete nothing.
-Preserve this distinction in [deletion tests](../test/assets/delete_assets_test.dart).
+the outcome. A created backup restricts deletion to archived paths. Without a new
+backup nothing is deleted: not after a failure or cancellation, and not when a
+[bulk action](../lib/src/bulk_actions/bulk_actions.dart) keeps an existing backup. That one
+can lack files, and nobody checks it. Preserve this in
+[deletion tests](../test/assets/delete_assets_test.dart).
 
 The catalog can lack a backup, such as one in a linked folder, or be older than
 the files. So a bulk action [applies the chosen option](../lib/src/backups/creation/backup_target.dart)
 to what is on disk, both to the matched backup and to any file at the target. "Replace if out
 of date" keeps a file whose age can't be compared. The [single backup dialog](../lib/src/backups/ui/dialogs/single_mod_backup_dialog.dart)
 asks before it replaces anything but the matched backup, and also when that one could belong to
-another entry.
+another entry. Without another entry in the library, the JSON file in the backup still tells if
+it was made for one with an earlier name or one that is gone.
 
 Two entries can have the same backup filename. A bulk action keeps each backup that it has
 just written: a later entry with that filename gets no backup and no cleanup, only a warning

@@ -78,10 +78,20 @@ class DirectoriesNotifier extends StateNotifier<DirectoriesState> {
   Future<String?> _resolve(String initialDir, String folder,
       {bool allowCustomPath = false}) async {
     if (initialDir.isEmpty) return null;
-    final candidate = allowCustomPath || initialDir.endsWith(folder)
-        ? initialDir
-        : path.join(initialDir, folder);
-    return await Directory(candidate).exists() ? candidate : null;
+    final inside = path.join(initialDir, folder);
+    final candidates = [
+      if (allowCustomPath || path.basename(initialDir) == folder)
+        initialDir
+      else ...[
+        inside,
+        // Earlier versions also took names such as "TTS_Mods".
+        if (initialDir.endsWith(folder)) initialDir,
+      ],
+    ];
+    for (final candidate in candidates) {
+      if (await Directory(candidate).exists()) return candidate;
+    }
+    return null;
   }
 
   Future<String?> resolveModsDirectory(String dir) => _resolve(dir, 'Mods');

@@ -23,6 +23,8 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
     show bulkActionsProvider;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkActionsStatusEnum;
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
+    show isMacCompanion;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
@@ -55,7 +57,13 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
       return;
     }
 
-    final files = await _findBackups(directory);
+    final unreadable = <String>[];
+    final files = await _findBackups(directory, unreadable);
+    if (unreadable.isNotEmpty) {
+      // The main folder of a drive always has some, so this is no warning.
+      ref.read(logProvider.notifier).info(appText.backupFoldersNotRead,
+          details: {appText.detailSkipped: unreadable.join('\n')});
+    }
 
     if (files.isEmpty) {
       debugPrint(
@@ -242,7 +250,11 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
       if (path.normalize(backup.filepath) == newFilepath) return backup;
 
       // Don't clobber an unrelated existing backup.
-      if (File(newFilepath).existsSync()) return null;
+      // Only the case may differ, which is the same file on most disks.
+      if (File(newFilepath).existsSync() &&
+          !FileSystemEntity.identicalSync(backup.filepath, newFilepath)) {
+        return null;
+      }
 
       await oldFile.rename(newFilepath);
 
@@ -323,18 +335,24 @@ Future<List<int>> _countAssetsForFiles(List<String> filePaths) async {
 /// Searches [folder] and its subfolders, but not folders that are linked from
 /// there. A link can lead to all applications or a whole drive, which takes
 /// long to search at every start. A link to a backup file counts as one, and
-/// [folder] can be a link itself.
-Future<List<File>> _findBackups(Directory folder) async {
+/// [folder] can be a link itself. Folders that can't be read are added to
+/// [unreadable], with the reason.
+Future<List<File>> _findBackups(
+    Directory folder, List<String> unreadable) async {
   final files = <File>[];
   final folders = [folder];
   while (folders.isNotEmpty) {
-    final entities =
-        folders.removeLast().list(recursive: true, followLinks: false);
+    final entities = folders
+        .removeLast()
+        .list(recursive: true, followLinks: false)
+        .handleError((Object error) => unreadable.add(failureReason(error)),
+            test: (error) => error is FileSystemException);
     await for (final entity in entities) {
       if (entity is Link && await _isWindowsFolder(entity)) {
         folders.add(Directory(entity.path));
       } else if (entity is! Directory &&
           path.extension(entity.path).toLowerCase() == '.ttsmod' &&
+          !isMacCompanion(entity.path) &&
           (entity is File || await FileSystemEntity.isFile(entity.path))) {
         files.add(File(entity.path));
       }

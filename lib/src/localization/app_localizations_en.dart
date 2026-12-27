@@ -35,6 +35,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkForUpdates => 'Check for updates';
 
   @override
+  String couldNotCheckForUpdates(Object reason) {
+    return 'Couldn\'t check for updates: $reason';
+  }
+
+  @override
   String get noNewUpdatesFound => 'No new updates found';
 
   @override
@@ -955,7 +960,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadMissingAssetsFirst => 'Download missing assets first';
 
   @override
-  String get afterBackup => 'After backup:';
+  String get afterBackup => 'After making a new backup:';
 
   @override
   String get setAsDefaultBackupFolder => 'Use as the default backup folder';
@@ -1163,6 +1168,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String backupCouldBelongTo(Object name, Object other, Object advice) {
     return '$name: not backed up, because the backup with its file name could belong to $other. That backup was kept and nothing was deleted for this entry. $advice';
+  }
+
+  @override
+  String entryNotInLibrary(Object file) {
+    return '$file, which isn\'t in the library';
   }
 
   @override
@@ -1949,6 +1959,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String imageNotDeleted(Object name, Object reason) {
+    return 'Image not deleted: $name, $reason';
+  }
+
+  @override
   String imageNotCopied(Object name, Object reason) {
     return 'Image not copied: $name, $reason';
   }
@@ -2003,6 +2018,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String backupOfOtherNotRenamed(Object backup, Object other) {
+    return 'Backup not renamed: $backup. It could belong to $other.';
+  }
+
+  @override
   String backupNotRenamed(Object backup, Object name) {
     return 'Backup not renamed: $backup. It\'s missing or in use, or the new name is taken. The app may no longer find it for $name.';
   }
@@ -2050,6 +2070,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String bytesRead(Object count, Object total) {
     return 'only $count of $total bytes read';
   }
+
+  @override
+  String get backupFoldersNotRead =>
+      'Some subfolders of the backup folder can\'t be read';
 
   @override
   String linkLeadsNowhere(Object path) {
@@ -2268,6 +2292,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get name => 'Name';
+
+  @override
+  String get renameFileHint =>
+      'Changes the name of the JSON file and its image, because that is the name of a saved object in the game.';
 
   @override
   String renameBackupToo(Object type) {
@@ -2734,6 +2762,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assetUrlFontSize => 'Font size of asset URLs';
+
+  @override
+  String get assetUrlFontSizeInvalid => 'Enter a font size between 1 and 99';
 
   @override
   String get fontSizeHelp =>

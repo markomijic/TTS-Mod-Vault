@@ -9,7 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/backups/backup_filename.dart'
     show getBackupFilenameByMod;
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
-    show BackupOutcome, BackupStatusEnum;
+    show BackupStatusEnum;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
@@ -20,7 +20,8 @@ import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
         WriteBackup,
         WrittenBackups,
         isPathTaken,
-        planBulkBackup;
+        planBulkBackup,
+        ownerOf;
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
@@ -40,6 +41,7 @@ import 'package:tts_mod_vault/src/downloads/validation/download_validation_resul
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
     show
         filesToRename,
+        UpdateUrlPrefixesResult,
         isUsableUrl,
         updateUrlPrefixesFilesIsolate,
         UpdateUrlPrefixesParams;
@@ -94,9 +96,6 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       log.success(appText.actionFinished(action, result));
     }
   }
-
-  static Map<String, String?> _filesByUrl(Mod mod) =>
-      {for (final asset in mod.getAllAssets()) asset.url: asset.filePath};
 
   /// Runs [action] for each entry until the user cancels. One that fails in an
   /// unexpected way gets a line, and the next one still has its turn. Returns how
@@ -244,53 +243,37 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         shared,
       );
 
-      if (plan is KeepBackup) kept++;
-      // Nothing to do for this mod if we're neither backing up nor deleting.
-      // Local files stay if the backup that was kept isn't the known one.
-      if (plan is KeepBackup &&
-          (!plan.isKnown || postBackupDeletion == PostBackupDeletionEnum.none)) {
+      // Without a new backup, the local files stay.
+      if (plan is! WriteBackup) {
+        kept++;
         return;
       }
-      final performBackup = plan is WriteBackup;
 
-      debugPrint(
-        performBackup
-            ? 'Backing up: ${currentMod.saveName}'
-            : 'Deleting assets for: ${currentMod.saveName}',
-      );
+      debugPrint('Backing up: ${currentMod.saveName}');
 
       state = state.copyWith(
         currentModNumber: i + 1,
-        statusMessage: performBackup
-            ? appText.backingUpEntry(
-                currentMod.saveName,
-                i + 1,
-                state.totalModNumber,
-              )
-            : appText.deletingAssetsOfEntry(
-                currentMod.saveName,
-                i + 1,
-                state.totalModNumber,
-              ),
+        statusMessage: appText.backingUpEntry(
+          currentMod.saveName,
+          i + 1,
+          state.totalModNumber,
+        ),
       );
 
       modsNotifier.setSelectedMod(currentMod);
-      var backup = const BackupOutcome.skipped();
-      if (plan is WriteBackup) {
-        backup = await backupNotifier.createBackup(
-          currentMod,
-          backupDirectory: plan.folder,
-          replaceExisting: plan.replaceExisting,
-          replaceOnly: plan.replaceOnly,
-        );
-        if (!backup.created) {
-          failed++;
-          return;
-        }
-        completed++;
-        await written.add(p.join(plan.folder, _backupFilename(mod)), mod);
-        currentMod = await modsNotifier.updateModBackup(currentMod);
+      final backup = await backupNotifier.createBackup(
+        currentMod,
+        backupDirectory: plan.folder,
+        replaceExisting: plan.replaceExisting,
+        replaceOnly: plan.replaceOnly,
+      );
+      if (!backup.created) {
+        failed++;
+        return;
       }
+      completed++;
+      await written.add(p.join(plan.folder, _backupFilename(mod)), mod);
+      currentMod = await modsNotifier.updateModBackup(currentMod);
 
       withoutBackup.remove(mod.entryKey);
 
@@ -379,11 +362,14 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       KeepBackup() => plan.path,
     };
     final justWritten = await written.entryOf(path);
-    final other = justWritten ??
-        (await isPathTaken(path) ? await shared.otherOwner(path, mod) : null);
+    final other = justWritten != null
+        ? ownerOf(justWritten)
+        : await isPathTaken(path)
+            ? await shared.otherOwner(path, mod)
+            : null;
     if (other != null) {
       final name = mod.nameAndFile;
-      final otherName = other.nameAndFile;
+      final otherName = other.name;
       // Saved objects are named after their file.
       final advice = mod.modType == ModTypeEnum.savedObject
           ? appText.renameJsonToBackUp
@@ -395,9 +381,9 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
             details: {
               appText.detailBackup: path,
               if (justWritten != null)
-                appText.detailBackupOf: other.jsonFilePath
+                appText.detailBackupOf: other.jsonPath
               else
-                appText.detailOtherJson: other.jsonFilePath,
+                appText.detailOtherJson: other.jsonPath,
             },
             mod: mod,
           );
@@ -491,26 +477,25 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         written,
         shared,
       );
-      if (plan is KeepBackup) kept++;
-      // Local files stay if the backup that was kept isn't the known one.
-      if (plan is KeepBackup && !plan.isKnown) return;
-
-      var backup = const BackupOutcome.skipped();
-      if (plan is WriteBackup) {
-        backup = await backupNotifier.createBackup(
-          currentMod,
-          backupDirectory: plan.folder,
-          replaceExisting: plan.replaceExisting,
-          replaceOnly: plan.replaceOnly,
-        );
-        if (!backup.created) {
-          failed++;
-          return;
-        }
-        completed++;
-        await written.add(p.join(plan.folder, _backupFilename(mod)), mod);
-        currentMod = await modsNotifier.updateModBackup(currentMod);
+      // Without a new backup, the local files stay.
+      if (plan is! WriteBackup) {
+        kept++;
+        return;
       }
+
+      final backup = await backupNotifier.createBackup(
+        currentMod,
+        backupDirectory: plan.folder,
+        replaceExisting: plan.replaceExisting,
+        replaceOnly: plan.replaceOnly,
+      );
+      if (!backup.created) {
+        failed++;
+        return;
+      }
+      completed++;
+      await written.add(p.join(plan.folder, _backupFilename(mod)), mod);
+      currentMod = await modsNotifier.updateModBackup(currentMod);
 
       withoutBackup.remove(mod.entryKey);
 
@@ -733,14 +718,16 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     log.info(appText.bulkUrlUpdateStarted(appText.modCount(mods.length)));
     var updated = 0;
     var notRenamed = 0;
+    var failed = 0;
     Mod? current;
 
     try {
       if (!isUsableUrl(newPrefix)) throw FormatException(appText.urlNotUsable);
+      final filesOf = ref.read(modsProvider.notifier).filesByUrl;
       final users = await ref.read(modsProvider.notifier).findAssetUsers({
         if (renameFile)
           for (final mod in mods)
-            ...filesToRename(_filesByUrl(mod), oldPrefixes),
+            ...filesToRename(filesOf(mod), oldPrefixes),
       });
       for (int i = 0; i < mods.length; i++) {
         final mod = mods[i];
@@ -763,24 +750,32 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
           ),
         );
 
-        final assets = _filesByUrl(mod);
+        final assets = filesOf(mod);
         final modJsonFilePath = mod.jsonFilePath;
 
         // Unknown until the next load, so that cleanup doesn't take the files
         // for unused.
         ref.read(libraryUrlsProvider).remove(mod.entryKey);
-        final result = await compute(
-          updateUrlPrefixesFilesIsolate,
-          UpdateUrlPrefixesParams(
-            modJsonFilePath,
-            oldPrefixes,
-            newPrefix,
-            renameFile,
-            assets,
-            usedByOthers: users.usedByOthers(
-                mod.entryKey, filesToRename(assets, oldPrefixes)),
-          ),
-        );
+        final UpdateUrlPrefixesResult result;
+        try {
+          result = await compute(
+            updateUrlPrefixesFilesIsolate,
+            UpdateUrlPrefixesParams(
+              modJsonFilePath,
+              oldPrefixes,
+              newPrefix,
+              renameFile,
+              assets,
+              usedByOthers: users.usedByOthers(
+                  mod.entryKey, filesToRename(assets, oldPrefixes)),
+            ),
+          );
+        } catch (error) {
+          failed++;
+          log.error(appText.urlsNotUpdated(mod.saveName, failureReason(error)),
+              mod: mod);
+          continue;
+        }
         if (result.updated) users.update(mod.entryKey, result.urls);
         if (result.updated) updated++;
         notRenamed += result.failedRenames.length;
@@ -792,7 +787,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         appText.changedOf(updated, appText.modCount(mods.length)),
         if (notRenamed > 0)
           appText.countNotRenamed(appText.fileCount(notRenamed)),
-      ], failed: notRenamed > 0);
+        if (failed > 0) appText.countFailed(appText.modCount(failed)),
+      ], failed: notRenamed > 0 || failed > 0);
     } catch (error) {
       log.error(
         appText.bulkUrlUpdateStopped(

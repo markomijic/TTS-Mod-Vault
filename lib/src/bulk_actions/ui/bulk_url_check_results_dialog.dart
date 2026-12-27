@@ -37,10 +37,9 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
       0,
       (acc, r) => acc + r.invalidUrls.length,
     );
-    final totalUnreachable = results.fold<int>(
-      0,
-      (acc, r) => acc + r.unreachableDomains.length,
-    );
+    // Several mods can use the same domain.
+    final totalUnreachable =
+        results.expand((r) => r.unreachableDomains).toSet().length;
     final totalUnchecked = results.fold<int>(
       0,
       (acc, r) => acc + r.uncheckedUrls.length,

@@ -98,7 +98,25 @@ void main() {
       ], names);
     }
     expect([for (final type in AssetTypeEnum.values) type.folderName],
-        ['AssetBundles', 'Audio', 'Images', 'Models', 'PDF']);
+        ['Assetbundles', 'Audio', 'Images', 'Models', 'PDF']);
+  });
+
+  test('a folder with Mods at the end of its name is searched first', () async {
+    final root = await Directory.systemTemp.createTemp('vault-folders-');
+    addTearDown(() => root.delete(recursive: true));
+    final dirs = container.read(directoriesProvider.notifier);
+    Future<String> make(String path) async =>
+        (await Directory(p.join(root.path, path)).create(recursive: true)).path;
+    final inside = await make(p.join('My TTS Mods', 'Mods'));
+    final custom = await make('TTS_Mods');
+    final usual = await make('Mods');
+    final none = await make('Empty');
+    expect(await dirs.resolveModsDirectory(p.dirname(inside)), inside);
+    expect(await dirs.resolveModsDirectory(inside), inside);
+    // Earlier versions took this, so it still has to work.
+    expect(await dirs.resolveModsDirectory(custom), custom);
+    expect(await dirs.resolveModsDirectory(root.path), usual);
+    expect(await dirs.resolveModsDirectory(none), isNull);
   });
 
   test('malformed preferences survive startup and failed writes stay private',

@@ -44,9 +44,7 @@ class BackupsListItem extends HookConsumerWidget {
           : false;
     }, [matchingModImagePath]);
 
-    final hasMatchingMod = useMemoized(() {
-      return backup.matchingModFilepath != null;
-    }, [backup.matchingModFilepath]);
+    final isImported = backup.isImported;
 
     final backupFilename = useMemoized(() {
       return p.basenameWithoutExtension(backup.filename);
@@ -122,7 +120,11 @@ class BackupsListItem extends HookConsumerWidget {
                     ),
                     CustomTooltip(
                       message: appText.backupSummary(
-                        hasMatchingMod ? appText.imported : appText.notImported,
+                        backup.fitsSeveral
+                            ? appText.importedFitsSeveralEntries
+                            : isImported
+                            ? appText.imported
+                            : appText.notImported,
                         backup.fileSizeMB,
                         backup.totalAssetCount,
                         formatTimestamp(
@@ -144,7 +146,7 @@ class BackupsListItem extends HookConsumerWidget {
                           Icon(
                             Icons.extension,
                             size: 22,
-                            color: hasMatchingMod ? Colors.green : Colors.red,
+                            color: isImported ? Colors.green : Colors.red,
                           ),
                           SizedBox(width: 8),
                           Text(

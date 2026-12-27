@@ -3,6 +3,7 @@ import 'dart:math' show max;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show addRole;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 const _quote = 0x22;
@@ -134,7 +135,13 @@ int _readValue(Uint8List bytes, int start, Map<String, String> urls) {
         (bytes[at + 1] == 0x2f || bytes[at + 1] == 0x75)) {
       return -1;
     }
-    if (at > from) urls[String.fromCharCodes(bytes, from, at)] = name;
+    if (at > from) {
+      urls.update(
+        String.fromCharCodes(bytes, from, at),
+        (role) => addRole(role, name),
+        ifAbsent: () => name,
+      );
+    }
     // The closing quote may also open the next key.
     return at;
   }

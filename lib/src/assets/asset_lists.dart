@@ -3,7 +3,7 @@ import 'package:tts_mod_vault/src/assets/asset_index_state.dart'
     show ExistingAssetsListsState;
 import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 import 'package:tts_mod_vault/src/assets/asset_urls.dart'
-    show EntryUrls, assetTypeOfKey;
+    show EntryUrls, isAssetOfType;
 
 class AssetLists {
   AssetLists({
@@ -64,15 +64,17 @@ class AssetLists {
     final (:urls, :files, :ignoreAudio) = _build!;
     final lists = [for (final _ in AssetTypeEnum.values) <Asset>[]];
     urls.visit((name, from, to) {
-      final type = assetTypeOfKey(name);
-      if (type == null || (ignoreAudio && type == AssetTypeEnum.audio)) return;
-      final path = files.ofType(type).pathForUrl(urls.text, from, to);
-      lists[type.index].add(Asset(
-        url: urls.text.substring(from, to),
-        fileExists: path != null,
-        type: type,
-        filePath: path,
-      ));
+      for (final type in AssetTypeEnum.values) {
+        if (!isAssetOfType(name, type)) continue;
+        if (ignoreAudio && type == AssetTypeEnum.audio) continue;
+        final path = files.ofType(type).pathForUrl(urls.text, from, to);
+        lists[type.index].add(Asset(
+          url: urls.text.substring(from, to),
+          fileExists: path != null,
+          type: type,
+          filePath: path,
+        ));
+      }
     });
     return lists;
   }

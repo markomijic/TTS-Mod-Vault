@@ -70,8 +70,27 @@ final _typeByKey = {
     for (final key in type.subtypes) key: type,
 };
 
-/// The asset type for a JSON key such as `MeshURL`.
-AssetTypeEnum? assetTypeOfKey(String key) => _typeByKey[key];
+/// Whether a URL with this [role] is an asset of [type]. The role is a JSON key
+/// such as `MeshURL`, or several of them from [addRole].
+bool isAssetOfType(String role, AssetTypeEnum type) {
+  final only = _typeByKey[role];
+  return only != null
+      ? only == type
+      : role.contains(',') &&
+          role.split(',').any((key) => _typeByKey[key] == type);
+}
+
+/// Adds the JSON key or keys in [added] to the ones that a URL has already. An
+/// entry can use one URL as a model and as an image, which are two files. For
+/// each type, the last key counts.
+String addRole(String? role, String added) {
+  if (role == null || role == added) return added;
+  final keys = {
+    for (final key in [...role.split(','), ...added.split(',')])
+      _typeByKey[key]: key,
+  };
+  return keys.values.join(',');
+}
 
 /// The revision of a definition, then its asset URLs. The revision is empty for
 /// URLs that didn't come from the file as it was scanned. It contains no quote.

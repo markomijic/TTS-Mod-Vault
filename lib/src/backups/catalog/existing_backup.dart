@@ -9,6 +9,12 @@ class ExistingBackup {
   final int fileSize; // in bytes
   final String? matchingModFilepath;
 
+  /// The library has entries for it, but which one it belongs to isn't clear.
+  final bool fitsSeveral;
+
+  /// Whether the library has an entry for it.
+  bool get isImported => matchingModFilepath != null || fitsSeveral;
+
   const ExistingBackup({
     required this.filename,
     required this.filepath,
@@ -17,6 +23,7 @@ class ExistingBackup {
     required this.totalAssetCount,
     required this.fileSize,
     this.matchingModFilepath,
+    this.fitsSeveral = false,
   });
 
   /// File size formatted in megabytes (e.g. "12.3 MB").
@@ -31,6 +38,7 @@ class ExistingBackup {
     int? totalAssetCount,
     int? fileSize,
     String? matchingModFilepath,
+    bool? fitsSeveral,
   }) {
     return ExistingBackup(
       filename: filename ?? this.filename,
@@ -41,6 +49,7 @@ class ExistingBackup {
       totalAssetCount: totalAssetCount ?? this.totalAssetCount,
       fileSize: fileSize ?? this.fileSize,
       matchingModFilepath: matchingModFilepath ?? this.matchingModFilepath,
+      fitsSeveral: fitsSeveral ?? this.fitsSeveral,
     );
   }
 }

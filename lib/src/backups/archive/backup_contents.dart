@@ -22,14 +22,15 @@ Future<List<BackupFile>> readBackupContents(String path) async {
   return [
     for (final (:name, :size) in entries)
       if (!name.endsWith('/'))
-        BackupFile(name: name.split('/').last, size: size, type: _typeOf(name)),
+        BackupFile(name: name.split('/').last, size: size, type: assetTypeInBackup(name)),
   ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 }
 
 /// Import reads folder names the same way, whatever their case.
-AssetTypeEnum? _typeOf(String name) {
+AssetTypeEnum? assetTypeInBackup(String name) {
   final parts = name.toLowerCase().split('/');
-  if (parts.length != 3 || parts.first != 'mods') return null;
+  // The Mods folder can have had another name when the backup was made.
+  if (parts.length != 3 || parts.first == 'saves') return null;
   return AssetTypeEnum.values
       .where((type) => type.folderName.toLowerCase() == parts[1])
       .firstOrNull;

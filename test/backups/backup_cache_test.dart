@@ -47,7 +47,7 @@ void main() {
         BackupCache.cacheKey('/b/$name.ttsmod', 1700000000, 5),
     ];
     expect(keys.toSet(), hasLength(keys.length));
-    expect(keys.first, '/b/Game.ttsmod|1700000000|5');
+    expect(keys.first, '2|/b/Game.ttsmod|1700000000|5');
     final counts = {for (final (index, key) in keys.indexed) key: index};
     await (await open()).putAll(counts);
     await Hive.close();

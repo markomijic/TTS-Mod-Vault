@@ -133,6 +133,12 @@ abstract class AppLocalizations {
   /// **'Check for updates'**
   String get checkForUpdates;
 
+  /// No description provided for @couldNotCheckForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check for updates: {reason}'**
+  String couldNotCheckForUpdates(Object reason);
+
   /// No description provided for @noNewUpdatesFound.
   ///
   /// In en, this message translates to:
@@ -1566,7 +1572,7 @@ abstract class AppLocalizations {
   /// No description provided for @afterBackup.
   ///
   /// In en, this message translates to:
-  /// **'After backup:'**
+  /// **'After making a new backup:'**
   String get afterBackup;
 
   /// No description provided for @setAsDefaultBackupFolder.
@@ -1856,6 +1862,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}: not backed up, because the backup with its file name could belong to {other}. That backup was kept and nothing was deleted for this entry. {advice}'**
   String backupCouldBelongTo(Object name, Object other, Object advice);
+
+  /// No description provided for @entryNotInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'{file}, which isn\'t in the library'**
+  String entryNotInLibrary(Object file);
 
   /// No description provided for @detailOtherJson.
   ///
@@ -2989,6 +3001,12 @@ abstract class AppLocalizations {
   /// **'{file}.json is already in the folder'**
   String jsonExistsInFolder(Object file);
 
+  /// No description provided for @imageNotDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Image not deleted: {name}, {reason}'**
+  String imageNotDeleted(Object name, Object reason);
+
   /// No description provided for @imageNotCopied.
   ///
   /// In en, this message translates to:
@@ -3061,6 +3079,12 @@ abstract class AppLocalizations {
   /// **'Not renamed: {name} has no \"SaveName\" to change'**
   String entryHasNoName(Object name);
 
+  /// No description provided for @backupOfOtherNotRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup not renamed: {backup}. It could belong to {other}.'**
+  String backupOfOtherNotRenamed(Object backup, Object other);
+
   /// No description provided for @backupNotRenamed.
   ///
   /// In en, this message translates to:
@@ -3120,6 +3144,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'only {count} of {total} bytes read'**
   String bytesRead(Object count, Object total);
+
+  /// No description provided for @backupFoldersNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Some subfolders of the backup folder can\'t be read'**
+  String get backupFoldersNotRead;
 
   /// No description provided for @linkLeadsNowhere.
   ///
@@ -3444,6 +3474,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name'**
   String get name;
+
+  /// No description provided for @renameFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes the name of the JSON file and its image, because that is the name of a saved object in the game.'**
+  String get renameFileHint;
 
   /// No description provided for @renameBackupToo.
   ///
@@ -4248,6 +4284,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Font size of asset URLs'**
   String get assetUrlFontSize;
+
+  /// No description provided for @assetUrlFontSizeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a font size between 1 and 99'**
+  String get assetUrlFontSizeInvalid;
 
   /// No description provided for @fontSizeHelp.
   ///

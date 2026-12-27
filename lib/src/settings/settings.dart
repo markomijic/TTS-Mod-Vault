@@ -42,6 +42,8 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
         newState.showSavedObjects != state.showSavedObjects ||
         !setEquals(newState.ignoredSubfolders.toSet(),
             state.ignoredSubfolders.toSet());
+    final hasOtherBackupNames =
+        newState.forceBackupJsonFilename != state.forceBackupJsonFilename;
     await ref
         .read(storageProvider)
         .saveSettings(newState, directories: changes);
@@ -55,6 +57,8 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     final dirs = ref.read(directoriesProvider);
     if (refresh && dirs.modsDir.isNotEmpty && dirs.savesDir.isNotEmpty) {
       await ref.read(modsProvider.notifier).loadModsData();
+    } else if (hasOtherBackupNames) {
+      ref.read(modsProvider.notifier).matchBackupsAgain();
     }
   }
 

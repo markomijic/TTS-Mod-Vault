@@ -575,7 +575,7 @@ void main() {
     expect(byPath(file).invalidUrls, ['https://example.org/Before.png']);
   });
 
-  test('a bulk URL change that fails reloads and ends', () async {
+  test('a bulk URL change goes on after an entry that fails', () async {
     final file = await fixture('Saves', 'Before');
     final other = await fixture('Saves', 'Other', 'Other');
     final library = container.read(modsProvider.notifier);
@@ -591,7 +591,11 @@ void main() {
             .where((entry) => entry.level == LogLevel.error)
             .single
             .message,
-        startsWith('Bulk URL update stopped at Before: '));
+        startsWith('URLs not updated: Before, '));
+    expect(await other.readAsString(), contains('https://example.net/Other.png'));
+    expect(
+        container.read(logProvider).entries.map((entry) => entry.message),
+        contains('Bulk URL update finished: 1 of 2 mods changed, 1 mod failed'));
     expect(container.read(actionInProgressProvider), isFalse);
     expect(library.getAllMods().single.jsonFilePath, other.path);
     expect(

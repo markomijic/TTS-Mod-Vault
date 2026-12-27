@@ -670,6 +670,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
             modName: mod.saveName,
             invalidUrls: r.cancelled ? const [] : r.invalidUrls,
             unreachableDomains: r.cancelled ? const [] : r.unreachableDomains,
+            uncheckedUrls: r.cancelled ? const [] : r.uncheckedUrls,
             cancelled: r.cancelled,
           ),
         );
@@ -683,7 +684,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       final withProblems = checked
           .where((result) =>
               result.invalidUrls.isNotEmpty ||
-              result.unreachableDomains.isNotEmpty)
+              result.unreachableDomains.isNotEmpty ||
+              result.uncheckedUrls.isNotEmpty)
           .length;
       _logEnd(appText.bulkUrlCheck, [
         appText.checkedOf(checked.length, appText.modCount(mods.length)),
@@ -1090,6 +1092,8 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   }
 
   Future<void> _cancelUpdateModsAll() async {
+    ref.read(downloadProvider.notifier).cancelAllDownloads();
+
     state = state.copyWith(
       cancelledBulkAction: true,
       statusMessage: appText.cancellingUpdatingMods,

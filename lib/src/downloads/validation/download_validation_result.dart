@@ -13,12 +13,18 @@ class DownloadValidationResult {
   final List<String> unreachableDomains;
   final List<String> invalidUrls;
 
+  /// The server couldn't say whether these exist.
+  final List<String> uncheckedUrls;
+
   const DownloadValidationResult({
     required this.modName,
     this.unreachableDomains = const [],
     this.invalidUrls = const [],
+    this.uncheckedUrls = const [],
   });
 
   bool get hasIssues =>
-      unreachableDomains.isNotEmpty || invalidUrls.isNotEmpty;
+      unreachableDomains.isNotEmpty ||
+      invalidUrls.isNotEmpty ||
+      uncheckedUrls.isNotEmpty;
 }

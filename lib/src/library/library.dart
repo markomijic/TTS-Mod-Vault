@@ -837,7 +837,11 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     return updatedMod;
   }
 
-  Future<void> updateModInvalidUrls(Mod mod, List<String> invalidUrls) async {
+  /// Stores the result of a check. Without invalid URLs, one that isn't
+  /// [isComplete] would look as if everything were fine, so it isn't kept.
+  Future<void> updateModInvalidUrls(Mod mod, List<String> found,
+      {bool isComplete = true}) async {
+    final invalidUrls = isComplete || found.isNotEmpty ? found : null;
     final updatedMod = Mod(
       modType: mod.modType,
       jsonFilePath: mod.jsonFilePath,
@@ -858,8 +862,12 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       invalidUrls: invalidUrls,
     );
     updateMod(updatedMod);
-    await ref
-        .read(storageProvider)
+    final storage = ref.read(storageProvider);
+    if (invalidUrls == null) {
+      await storage.deleteModInvalidUrls(mod.entryKey);
+      return;
+    }
+    await storage
         .saveModInvalidUrls(
           mod.entryKey,
           mod.lastModifiedTimestamp,

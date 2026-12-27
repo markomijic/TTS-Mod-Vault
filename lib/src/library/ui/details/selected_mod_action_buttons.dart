@@ -58,7 +58,8 @@ class SelectedModActionButtons extends HookConsumerWidget {
     // Keep this widget mounted while its controls switch to progress bars.
     final downloadState = ref.watch(downloadProvider);
     if (downloadState.isCheckingUrls) return const UrlCheckProgressBar();
-    if (downloadState.isDownloading || downloadState.cancelledDownloads) {
+    if (downloadState.isDownloading ||
+        downloadState.cancelledDownloads && !downloadState.isDownloadingMods) {
       return const DownloadProgressBar();
     }
     if (ref.watch(backupProvider).status != BackupStatusEnum.idle) {

@@ -40,6 +40,8 @@ class _DownloadValidationResultsDialog extends StatelessWidget {
         .toList();
     final invalid =
         results.where((result) => result.invalidUrls.isNotEmpty).toList();
+    final unchecked =
+        results.where((result) => result.uncheckedUrls.isNotEmpty).toList();
 
     return AlertDialog(
       title: Text(appText.downloadCheckResults),
@@ -77,6 +79,22 @@ class _DownloadValidationResultsDialog extends StatelessWidget {
                 (result) => _GroupedResult(
                   title: result.modName,
                   values: result.invalidUrls,
+                ),
+              ),
+            ],
+            if (unchecked.isNotEmpty) ...[
+              if (unreachable.isNotEmpty || invalid.isNotEmpty)
+                const Divider(height: 32),
+              _ResultHeading(
+                icon: Icons.sync_problem,
+                color: Colors.orange,
+                title: appText.uncheckedUrls,
+                description: appText.uncheckedUrlsHelp,
+              ),
+              ...unchecked.map(
+                (result) => _GroupedResult(
+                  title: result.modName,
+                  values: result.uncheckedUrls,
                 ),
               ),
             ],

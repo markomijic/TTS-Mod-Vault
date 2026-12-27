@@ -1,17 +1,27 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate' show Isolate;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:bson/bson.dart' show BsonBinary, BsonCodec;
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:dio/dio.dart' show Dio, Headers, Options, ResponseType;
+import 'package:dio/dio.dart'
+    show
+        CancelToken,
+        Dio,
+        DioException,
+        DioExceptionType,
+        Headers,
+        Options;
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/downloads/transfer.dart'
+    show downloadToMemory, withRetries;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/workshop/workshop_file.dart';
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
-enum InstallStatus { installed, current, needsReindex, failed }
+enum InstallStatus { installed, current, needsReindex, failed, cancelled }
 
 class InstallResult {
   final InstallStatus status;
@@ -25,6 +35,7 @@ final _detailsUrl = Uri.parse(
 );
 
 /// A null local epoch means an explicit download or forced update.
+/// [cancelToken] has no effect anymore once the JSON file is being replaced.
 Future<InstallResult> installWorkshopItem({
   required Dio dio,
   required String id,
@@ -33,21 +44,31 @@ Future<InstallResult> installWorkshopItem({
   required Future<void> Function(String) savePreview,
   required Future<String?> Function(String) index,
   required void Function(double) progress,
+  CancelToken? cancelToken,
 }) async {
   final target = File(p.join(directory, '$id.json'));
+  final token = cancelToken ?? CancelToken();
   try {
     if (!RegExp(r'^[0-9]+$').hasMatch(id)) {
       throw FormatException(appText.invalidWorkshopId);
     }
     progress(0.25);
-    final response = await dio.postUri<String>(
-      _detailsUrl,
-      data: {'itemcount': '1', 'publishedfileids[0]': id},
-      options: Options(
-        contentType: Headers.formUrlEncodedContentType,
-        receiveTimeout: const Duration(seconds: 15),
-        validateStatus: (_) => true,
+    final response = await withRetries(
+      () => dio.postUri<String>(
+        _detailsUrl,
+        cancelToken: token,
+        data: {'itemcount': '1', 'publishedfileids[0]': id},
+        options: Options(
+          contentType: Headers.formUrlEncodedContentType,
+          receiveTimeout: const Duration(seconds: 15),
+          validateStatus: (status) => status != null && status < 500,
+        ),
       ),
+      cancelToken: token,
+    ).onError<DioException>(
+      (error, _) => throw HttpException(
+          appText.workshopHttpError('${error.response!.statusCode}')),
+      test: (error) => error.type == DioExceptionType.badResponse,
     );
     if (response.statusCode != 200) {
       throw HttpException(appText.workshopHttpError('${response.statusCode}'));
@@ -73,9 +94,14 @@ Future<InstallResult> installWorkshopItem({
       if (fileUrl is! String || fileUrl.isEmpty) {
         throw FormatException(appText.workshopFileUnavailable);
       }
+      final bytes = await _download(
+          dio, fileUrl, token, (fraction) => progress(0.5 + fraction / 4));
       final content =
-          await _convert(dio, fileUrl, epoch, details['title'] as String?);
-      await replaceWorkshopJson(target, content);
+          await _convertInWorker(bytes, epoch, details['title'] as String?);
+      if (token.isCancelled) {
+        return const InstallResult(InstallStatus.cancelled);
+      }
+      await _replaceInWorker(target, content);
       progress(0.75);
       if (details['preview_url'] case final String preview) {
         try {
@@ -87,6 +113,10 @@ Future<InstallResult> installWorkshopItem({
     } else {
       throw FormatException(appText.notOnWorkshop);
     }
+  } on DioException catch (error) {
+    return error.type == DioExceptionType.cancel
+        ? const InstallResult(InstallStatus.cancelled)
+        : InstallResult(InstallStatus.failed, error: failureReason(error));
   } catch (error) {
     return InstallResult(InstallStatus.failed, error: failureReason(error));
   }
@@ -101,20 +131,27 @@ Future<InstallResult> installWorkshopItem({
       error: appText.savedRefreshToFinish);
 }
 
-Future<String> _convert(
-    Dio dio, String fileUrl, int timeUpdated, String? title) async {
-  final response = await dio.get<Uint8List>(
-    fileUrl,
-    options: Options(
-      responseType: ResponseType.bytes,
-      receiveTimeout: const Duration(seconds: 60),
-      validateStatus: (_) => true,
-    ),
-  );
-  final bytes = response.data;
-  if (response.statusCode != 200 || bytes == null) {
+Future<Uint8List> _download(Dio dio, String fileUrl, CancelToken cancelToken,
+    void Function(double) onProgress) async {
+  try {
+    return await downloadToMemory(dio, fileUrl,
+        cancelToken: cancelToken, onProgress: onProgress);
+  } on DioException catch (error) {
+    if (error.type != DioExceptionType.badResponse) rethrow;
     throw HttpException(appText.bsonDownloadFailed(fileUrl));
   }
+}
+
+// Large mods take seconds, in which the window couldn't react. These are
+// functions of their own because a closure would also send the HTTP client.
+Future<String> _convertInWorker(
+        Uint8List bytes, int timeUpdated, String? title) =>
+    Isolate.run(() => convertWorkshopData(bytes, timeUpdated, title));
+
+Future<void> _replaceInWorker(File target, String content) =>
+    Isolate.run(() => replaceWorkshopJson(target, content));
+
+String convertWorkshopData(Uint8List bytes, int timeUpdated, String? title) {
   final decodedData = BsonCodec.deserialize(BsonBinary.from(bytes));
   decodedData.removeWhere((key, value) => value is BsonBinary);
   if (decodedData.isEmpty) throw FormatException(appText.emptyWorkshopData);
@@ -129,7 +166,8 @@ Future<String> _convert(
   };
   return JsonEncoder.withIndent('  ', (object) {
     if (object is Int64) return object.toString();
-    if (object is double && object.isInfinite) return 'Infinity';
+    // JSON has no numbers for these: NaN, Infinity and -Infinity.
+    if (object is double && !object.isFinite) return '$object';
     return object;
   }).convert(ordered);
 }

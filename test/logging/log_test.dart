@@ -97,16 +97,18 @@ void main() {
       InterceptorsWrapper(onRequest: (options, handler) {
         final path = options.uri.path;
         final isGone = path.startsWith('/gone');
+        final headers = {
+          if (path.startsWith('/page')) 'content-type': ['text/html'],
+        };
         final response = Response<dynamic>(
           requestOptions: options,
           statusCode: isGone ? 404 : 200,
-          headers: Headers.fromMap({
-            if (path.startsWith('/page')) 'content-type': ['text/html'],
-          }),
+          headers: Headers.fromMap(headers),
           data: ResponseBody.fromBytes(
-              path.startsWith('/page') ? '<html>'.codeUnits : [1, 2, 3], 200),
+              path.startsWith('/page') ? '<html>'.codeUnits : [1, 2, 3], 200,
+              headers: headers),
         );
-        if (isGone && options.responseType == ResponseType.stream) {
+        if (isGone && !options.validateStatus(404)) {
           handler.reject(DioException.badResponse(
             statusCode: 404,
             requestOptions: options,

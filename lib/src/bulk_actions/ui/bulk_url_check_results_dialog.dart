@@ -27,7 +27,10 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
         .toList();
     final modsWithIssues = results
         .where(
-          (r) => r.invalidUrls.isNotEmpty || r.unreachableDomains.isNotEmpty,
+          (r) =>
+              r.invalidUrls.isNotEmpty ||
+              r.unreachableDomains.isNotEmpty ||
+              r.uncheckedUrls.isNotEmpty,
         )
         .toList();
     final totalInvalid = modsWithInvalid.fold<int>(
@@ -38,6 +41,11 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
       0,
       (acc, r) => acc + r.unreachableDomains.length,
     );
+    final totalUnchecked = results.fold<int>(
+      0,
+      (acc, r) => acc + r.uncheckedUrls.length,
+    );
+    final hasUnchecked = totalUnchecked > 0;
     final checkedCount = results.where((r) => !r.cancelled).length;
     final hasUnreachableDomains = totalUnreachable > 0;
 
@@ -51,8 +59,10 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
                   ? Icons.warning_amber_rounded
                   : hasUnreachableDomains
                   ? Icons.cloud_off
+                  : hasUnchecked
+                  ? Icons.sync_problem
                   : Icons.check_circle,
-              color: wasCancelled || hasUnreachableDomains
+              color: wasCancelled || hasUnreachableDomains || hasUnchecked
                   ? Colors.orange
                   : Colors.green,
             ),
@@ -62,6 +72,8 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
                   ? appText.urlCheckCancelled
                   : hasUnreachableDomains
                   ? appText.urlCheckIncomplete
+                  : hasUnchecked
+                  ? appText.urlCheckUnanswered
                   : appText.urlCheckComplete,
             )),
           ],
@@ -76,6 +88,7 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
                 modsWithInvalid.length,
                 totalInvalid,
                 totalUnreachable,
+                totalUnchecked,
                 checkedCount,
               ),
               const SizedBox(height: 16),
@@ -125,6 +138,7 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
     int modsWithInvalidCount,
     int totalInvalidCount,
     int totalUnreachableCount,
+    int totalUncheckedCount,
     int checkedCount,
   ) {
     return Container(
@@ -154,6 +168,12 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
             totalUnreachableCount,
             totalUnreachableCount > 0 ? Colors.orange : Colors.green,
           ),
+          if (totalUncheckedCount > 0)
+            _buildSummaryItem(
+              appText.uncheckedUrls,
+              totalUncheckedCount,
+              Colors.orange,
+            ),
           _buildSummaryItem(appText.modsChecked, checkedCount, Colors.blue),
         ],
       ),
@@ -208,18 +228,26 @@ class _ModSection extends HookConsumerWidget {
                 ),
                 const SizedBox(width: 4),
                 Icon(
-                  hasInvalid ? Icons.error : Icons.cloud_off,
+                  hasInvalid
+                      ? Icons.error
+                      : result.unreachableDomains.isNotEmpty
+                      ? Icons.cloud_off
+                      : Icons.sync_problem,
                   color: issueColor,
                   size: 20,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    appText.invalidAndUnreachable(
-                      result.modName,
-                      result.invalidUrls.length,
-                      result.unreachableDomains.length,
-                    ),
+                    [
+                      appText.invalidAndUnreachable(
+                        result.modName,
+                        result.invalidUrls.length,
+                        result.unreachableDomains.length,
+                      ),
+                      if (result.uncheckedUrls.isNotEmpty)
+                        appText.uncheckedUrlCount(result.uncheckedUrls.length),
+                    ].join(', '),
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -244,6 +272,17 @@ class _ModSection extends HookConsumerWidget {
             ...result.unreachableDomains.map(
               (domain) => SelectableText(domain),
             ),
+            const SizedBox(height: 8),
+          ],
+          if (result.uncheckedUrls.isNotEmpty) ...[
+            Text(
+              appText.uncheckedUrls,
+              style: TextStyle(
+                color: Colors.orange,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            ...result.uncheckedUrls.map((url) => SelectableText(url)),
             const SizedBox(height: 8),
           ],
           if (result.invalidUrls.isNotEmpty)

@@ -19,6 +19,7 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show deleteAssetsProvider;
+import 'package:tts_mod_vault/src/downloads/download_rules.dart' show UrlStatus;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
@@ -198,13 +199,19 @@ class ImagesViewerGridCard extends HookConsumerWidget {
             case ContextMenuActionEnum.checkUrl:
               if (!context.mounted) break;
 
-              final isLive = await ref
+              final status = await ref
                   .read(downloadProvider.notifier)
-                  .isUrlLive(asset.url);
+                  .checkUrl(asset.url);
 
               if (!context.mounted) break;
               showSnackBar(
-                  context, isLive ? appText.urlIsValid : appText.urlIsNotValid);
+                context,
+                switch (status) {
+                  UrlStatus.live => appText.urlIsValid,
+                  UrlStatus.invalid => appText.urlIsNotValid,
+                  UrlStatus.unknown => appText.urlIsUnchecked,
+                },
+              );
               break;
 
             case ContextMenuActionEnum.checkShared:

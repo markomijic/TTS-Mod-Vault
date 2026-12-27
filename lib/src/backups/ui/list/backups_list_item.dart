@@ -7,6 +7,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
 import 'package:path/path.dart' as p;
 
+import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
+    show CoverImage;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
@@ -168,8 +170,8 @@ class BackupsListItem extends HookConsumerWidget {
 
 // BoxFit.cover needs the shorter edge at display resolution. Let the codec
 // derive the other dimension so the crop retains the original proportions.
-class _BackupCover extends FileImage {
-  const _BackupCover(super.file, this.side);
+class _BackupCover extends CoverImage {
+  _BackupCover(super.file, this.side);
 
   final int side;
 

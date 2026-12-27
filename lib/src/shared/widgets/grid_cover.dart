@@ -1,6 +1,8 @@
 import 'dart:io' show File;
 
 import 'package:flutter/widgets.dart';
+import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
+    show CoverImage;
 
 class GridCover extends StatelessWidget {
   const GridCover(this.path, {super.key});
@@ -18,7 +20,7 @@ class GridCover extends StatelessWidget {
         final limit = (side * 2 / 64).ceil().clamp(1, 64) * 64;
         return Image(
           image: ResizeImage(
-            FileImage(File(path)),
+            CoverImage(File(path)),
             width: limit,
             height: limit,
             policy: ResizeImagePolicy.fit,

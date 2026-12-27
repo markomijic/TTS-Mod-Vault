@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:bson/bson.dart' show BsonCodec;
 import 'package:flutter_test/flutter_test.dart';
@@ -11,10 +13,16 @@ import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/workshop/workshop_install.dart';
 import 'package:tts_mod_vault/src/workshop/workshop_file.dart';
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
+import 'package:tts_mod_vault/src/downloads/transfer.dart' show pauseUnit;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
@@ -39,6 +47,8 @@ void main() {
   late int fileStatus;
   late bool timeout;
   List<int>? previewBytes;
+  List<int>? fileBytes;
+  Stream<Uint8List>? endless;
 
   ResponseBody steam(RequestOptions req, List<int> body) {
     if (req.method == 'POST') {
@@ -75,8 +85,9 @@ void main() {
         timeout: const Duration(seconds: 60),
       );
     }
+    if (endless case final body?) return ResponseBody(body, 200);
     return ResponseBody.fromBytes(
-      BsonCodec.serialize({
+      fileBytes ?? BsonCodec.serialize({
         'SaveName': 'Old',
         'ObjectStates': [],
         'Description': 'Žuti 🎲',
@@ -86,11 +97,14 @@ void main() {
   }
 
   setUp(() async {
+    pauseUnit = const Duration(milliseconds: 10);
     requests.clear();
     metadataStatus = 200;
     fileStatus = 200;
     timeout = false;
     previewBytes = null;
+    fileBytes = null;
+    endless = null;
     root = await Directory.systemTemp.createTemp('vault-workshop-');
     workshop = await Directory(p.join(root.path, 'Mods', 'Workshop'))
         .create(recursive: true);
@@ -153,16 +167,182 @@ void main() {
     },
   );
 
-  test('occupied stage cannot damage original or unrelated file', () async {
+  test('an update works after one that was interrupted', () async {
     await mod('3').writeAsString(original);
-    final stage = File('${mod('3').path}.vault-stage');
-    await stage.writeAsString('occupied');
-    final message = await container
-        .read(downloadProvider.notifier)
-        .downloadModsByIds(modIds: ['3'], targetDirectory: workshop.path);
+    // The app stopped while it wrote the new file, or, on Windows, before it
+    // removed the version before.
+    for (final (name, content) in [
+      ('vault-stage', '{"SaveNa'),
+      ('vault-previous', '{"SaveName":"Older"}'),
+    ]) {
+      final left = File('${mod('3').path}.$name');
+      await left.writeAsString(content);
+      final message = await container
+          .read(downloadProvider.notifier)
+          .downloadModsByIds(modIds: ['3'], targetDirectory: workshop.path);
+      expect(message, contains('Mod downloaded'), reason: name);
+      expect(await left.exists(), isFalse, reason: name);
+      expect(jsonDecode(await mod('3').readAsString())['SaveName'], 'New 3');
+    }
+  });
+
+  test('the version before stays while the current file is broken', () async {
+    await mod('3').writeAsString('{"SaveNa');
+    final previous = File('${mod('3').path}.vault-previous');
+    await previous.writeAsString(original);
+    await expectLater(
+      replaceWorkshopJson(mod('3'), '{"SaveName":"New"}'),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(await previous.readAsString(), original);
+    expect(await mod('3').readAsString(), '{"SaveNa');
+  });
+
+  test('anything but a file in place of the stage stays', () async {
+    final stage = Directory('${mod('3').path}.vault-stage');
+    await stage.create();
+    await mod('3').writeAsString(original);
+    await expectLater(
+      replaceWorkshopJson(mod('3'), '{"SaveName":"New"}'),
+      throwsA(isA<FileSystemException>()),
+    );
     expect(await mod('3').readAsString(), original);
-    expect(await stage.readAsString(), 'occupied');
-    expect(message, isNot(contains('Mod downloaded')));
+    expect(await stage.exists(), isTrue);
+  });
+
+  test('numbers that JSON does not have become text', () {
+    final bytes = BsonCodec.serialize({
+      'SaveName': 'Old',
+      'ObjectStates': [
+        {'x': double.nan, 'y': double.infinity, 'z': double.negativeInfinity},
+      ],
+    }).byteList;
+    final content = jsonDecode(convertWorkshopData(bytes, 5, null)) as Map;
+    expect(content['ObjectStates'], [
+      {'x': 'NaN', 'y': 'Infinity', 'z': '-Infinity'},
+    ]);
+    expect(content['EpochTime'], 5);
+  });
+
+  test('the window can react while a large mod is converted', () async {
+    fileBytes = BsonCodec.serialize({
+      'SaveName': 'Old',
+      'ObjectStates': [
+        for (var i = 0; i < 60000; i++)
+          {'GUID': '$i', 'Transform': {'posX': i * 0.1, 'posY': 1.5}},
+      ],
+    }).byteList;
+    var last = DateTime.now();
+    var longest = Duration.zero;
+    final stopwatch = Stopwatch()..start();
+    final timer = Timer.periodic(const Duration(milliseconds: 1), (_) {
+      final now = DateTime.now();
+      final gap = now.difference(last);
+      if (gap > longest) longest = gap;
+      last = now;
+    });
+    final result = await installWorkshopItem(
+      dio: dio,
+      id: '3',
+      directory: workshop.path,
+      progress: (_) {},
+      savePreview: (_) async {},
+      index: (_) async => 'New 3',
+    );
+    stopwatch.stop();
+    timer.cancel();
+    expect(result.status, InstallStatus.installed);
+    // Half of it at once would mean that the work is not in the background.
+    expect(longest, lessThan(stopwatch.elapsed ~/ 2));
+  });
+
+  group('while a download runs', () {
+    late Future<void> started;
+    setUp(() {
+      final begun = Completer<void>();
+      started = begun.future;
+      final body = StreamController<Uint8List>(onListen: begun.complete);
+      endless = body.stream;
+    });
+
+    test('mods by ID keep the app busy, and Cancel stops them', () async {
+      final library = container.read(modsProvider.notifier);
+      await library.loadModsData();
+      final download = container.read(downloadProvider.notifier);
+      final running = download.downloadModsByIds(
+        modIds: ['3', '4'],
+        targetDirectory: workshop.path,
+      );
+      await started;
+      expect(container.read(actionInProgressProvider), isTrue);
+      // The bar in the details is not for them.
+      expect(container.read(downloadProvider).isDownloading, isFalse);
+      expect(
+        await download.downloadModsByIds(
+            modIds: ['5'], targetDirectory: workshop.path),
+        contains('current action'),
+      );
+      await download.cancelAllDownloads();
+      expect(await running, isEmpty);
+      expect(requests, ['/3']);
+      expect(await workshop.list().length, 0);
+      expect(container.read(actionInProgressProvider), isFalse);
+      expect(container.read(downloadProvider).cancelledDownloads, isFalse);
+      expect(container.read(logProvider).entries.last.message,
+          'Workshop download cancelled: 0 of 2 mods downloaded');
+    });
+
+    test('Cancel stops the update of a single mod', () async {
+      await mod('3').writeAsString(original);
+      final library = container.read(modsProvider.notifier);
+      await library.loadModsData();
+      final download = container.read(downloadProvider.notifier);
+      final running = download.downloadModUpdates(mods: library.getAllMods());
+      await started;
+      await download.cancelAllDownloads();
+      final result = await running;
+      expect(result.results, isEmpty);
+      expect(result.failCount, 0);
+      expect(await mod('3').readAsString(), original);
+      expect(container.read(actionInProgressProvider), isFalse);
+      expect(container.read(logProvider).entries.last.message,
+          'Mod update cancelled: Old');
+    });
+
+    test('Cancel between two attempts is no failure', () async {
+      endless = null;
+      timeout = true;
+      pauseUnit = const Duration(minutes: 1);
+      final download = container.read(downloadProvider.notifier);
+      await mod('3').writeAsString(original);
+      final library = container.read(modsProvider.notifier);
+      await library.loadModsData();
+      final running = download.downloadModUpdates(mods: library.getAllMods());
+      while (requests.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await download.cancelAllDownloads();
+      final result = await running;
+      expect(result.failCount, 0);
+      expect(result.results, isEmpty);
+      expect(container.read(logProvider).entries.last.message,
+          'Mod update cancelled: Old');
+    });
+
+    test('Cancel in a bulk update stops the running one too', () async {
+      await mod('3').writeAsString(original);
+      final library = container.read(modsProvider.notifier);
+      await library.loadModsData();
+      final bulk = container.read(bulkActionsProvider.notifier);
+      final running = bulk.updateModsAll(library.getAllMods(), false);
+      await started;
+      await bulk.cancelBulkAction();
+      final result = await running;
+      expect(result.wasCancelled, isTrue);
+      expect(result.results, isEmpty);
+      expect(await mod('3').readAsString(), original);
+    });
   });
 
   test(
@@ -287,7 +467,7 @@ void main() {
         .read(downloadProvider.notifier)
         .downloadModsByIds(modIds: ['3'], targetDirectory: workshop.path);
     expect(message, contains('HTTP 503'));
-    expect(adapter.requests.single.method, 'POST');
+    expect(adapter.requests.map((r) => r.method), ['POST', 'POST', 'POST']);
     expect(await mod('3').readAsString(), original);
   });
 
@@ -302,7 +482,8 @@ void main() {
             .read(downloadProvider.notifier)
             .downloadModsByIds(modIds: ['3'], targetDirectory: workshop.path);
         expect(result, isNot(contains('Mod downloaded')));
-        expect(requests, ['/3']);
+        // Only a timeout can go away.
+        expect(requests, List.filled(timeout ? 3 : 1, '/3'));
         expect(await mod('3').readAsString(), original);
         expect(container.read(downloadProvider).isDownloading, isFalse);
       },

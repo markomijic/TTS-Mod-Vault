@@ -17,6 +17,8 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
 import 'package:tts_mod_vault/src/backups/restore/backup_restore.dart';
 import 'package:tts_mod_vault/src/backups/restore/import_backup_state.dart'
     show ImportBackupState;
+import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
+    show coverChanged;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 export 'package:tts_mod_vault/src/backups/restore/backup_restore.dart' show JsonConflictChoice, JsonImportConflict;
@@ -50,6 +52,7 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
           final jsonBaseName = p.basenameWithoutExtension(targetPath);
           final pngTargetPath = p.join(destinationFolder, '$jsonBaseName.png');
           await File(pngSourcePath).copy(pngTargetPath);
+          coverChanged(pngTargetPath);
         } catch (e) {
           // PNG failure doesn't prevent JSON import from succeeding
           log.warning(appText.imageNotImported(failureReason(e)),

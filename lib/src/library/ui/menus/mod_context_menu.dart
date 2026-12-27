@@ -318,6 +318,7 @@ void showModContextMenu(
               showWarning: true,
               warningText: appText.workshopUpdateWarning,
               onConfirm: (forceUpdate) async {
+                if (ref.read(actionInProgressProvider)) return;
                 await ref
                     .read(downloadProvider.notifier)
                     .downloadModUpdates(mods: [mod], forceUpdate: forceUpdate);

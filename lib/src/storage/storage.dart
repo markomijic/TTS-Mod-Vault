@@ -251,6 +251,9 @@ class Storage {
     );
   }
 
+  Future<void> deleteModInvalidUrls(String modName) =>
+      _metadataBox.delete('$modName$invalidUrlsSuffix');
+
   Map<String, InvalidUrlResult> getAllModInvalidUrlResults() {
     final results = <String, InvalidUrlResult>{};
 

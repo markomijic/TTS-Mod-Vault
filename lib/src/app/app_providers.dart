@@ -21,7 +21,8 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
 final actionInProgressProvider = Provider<bool>((ref) {
   final modsAsyncValue = ref.watch(modsProvider);
   final downloadBusy = ref.watch(
-    downloadProvider.select((s) => s.isDownloading || s.isCheckingUrls),
+    downloadProvider.select(
+        (s) => s.isDownloading || s.isDownloadingMods || s.isCheckingUrls),
   );
   final bulkActionStatus = ref.watch(bulkActionsProvider).status;
   final cleanUpStatus = ref.watch(cleanupProvider).status;

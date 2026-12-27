@@ -685,6 +685,12 @@ abstract class AppLocalizations {
   /// **'URL is invalid'**
   String get urlIsNotValid;
 
+  /// No description provided for @urlIsUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'The server can\'t check this URL now, try again later'**
+  String get urlIsUnchecked;
+
   /// No description provided for @assetNotShared.
   ///
   /// In en, this message translates to:
@@ -2297,6 +2303,12 @@ abstract class AppLocalizations {
   /// **'URL check finished, some domains can\'t be reached'**
   String get urlCheckIncomplete;
 
+  /// No description provided for @urlCheckUnanswered.
+  ///
+  /// In en, this message translates to:
+  /// **'URL check finished, some URLs couldn\'t be checked'**
+  String get urlCheckUnanswered;
+
   /// No description provided for @urlCheckComplete.
   ///
   /// In en, this message translates to:
@@ -2417,6 +2429,12 @@ abstract class AppLocalizations {
   /// **'the server sent a web page instead of the file'**
   String get serverSentWebPage;
 
+  /// No description provided for @serverSentEmptyFile.
+  ///
+  /// In en, this message translates to:
+  /// **'the server sent an empty file'**
+  String get serverSentEmptyFile;
+
   /// No description provided for @checkedDomainsNone.
   ///
   /// In en, this message translates to:
@@ -2477,6 +2495,12 @@ abstract class AppLocalizations {
   /// **'Not reached'**
   String get detailUnreachable;
 
+  /// No description provided for @detailUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked'**
+  String get detailUnchecked;
+
   /// No description provided for @urlCheckOfEntryFinished.
   ///
   /// In en, this message translates to:
@@ -2488,6 +2512,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mod update started: {mods}'**
   String modUpdateStarted(Object mods);
+
+  /// No description provided for @modUpdateCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Mod update cancelled: {mods}'**
+  String modUpdateCancelled(Object mods);
 
   /// No description provided for @updatingMod.
   ///
@@ -2585,6 +2615,18 @@ abstract class AppLocalizations {
   /// **'Downloading mods {current}/{total}'**
   String downloadingModsProgress(Object current, Object total);
 
+  /// No description provided for @workshopDownloadCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Workshop download cancelled: {count} of {mods} downloaded'**
+  String workshopDownloadCancelled(Object count, Object mods);
+
+  /// No description provided for @anotherActionRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until the current action is done'**
+  String get anotherActionRunning;
+
   /// No description provided for @workshopDownloadFinished.
   ///
   /// In en, this message translates to:
@@ -2650,6 +2692,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The domains can be reached, but these URLs don\'t work.'**
   String get invalidResourcesHelp;
+
+  /// No description provided for @uncheckedUrls.
+  ///
+  /// In en, this message translates to:
+  /// **'URLs that couldn\'t be checked'**
+  String get uncheckedUrls;
+
+  /// No description provided for @uncheckedUrlsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The servers had a problem or didn\'t answer in time. These URLs were not marked as invalid. Try again later.'**
+  String get uncheckedUrlsHelp;
 
   /// No description provided for @domainReachabilityResults.
   ///
@@ -2732,6 +2786,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No invalid URLs on the domains that can be reached'**
   String get noInvalidUrlsReachable;
+
+  /// No description provided for @noInvalidUrlsAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'No invalid URLs among those that could be checked'**
+  String get noInvalidUrlsAnswered;
+
+  /// No description provided for @uncheckedUrlsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'URLs that couldn\'t be checked: {count}'**
+  String uncheckedUrlsOf(Object count);
 
   /// No description provided for @noInvalidUrlsCancelled.
   ///
@@ -4152,7 +4218,7 @@ abstract class AppLocalizations {
   /// No description provided for @excludedDomainsHint.
   ///
   /// In en, this message translates to:
-  /// **'No asset files are downloaded from these domains.\nExample: imgur.com\nUpper and lower case matter.'**
+  /// **'No asset files are downloaded from these domains.\nExample: imgur.com, which also excludes i.imgur.com'**
   String get excludedDomainsHint;
 
   /// No description provided for @addDomainName.
@@ -4448,6 +4514,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 invalid URL} other{{count} invalid URLs}}'**
   String invalidUrlCount(int count);
+
+  /// No description provided for @uncheckedUrlCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 URL not checked} other{{count} URLs not checked}}'**
+  String uncheckedUrlCount(int count);
 
   /// No description provided for @unreachableDomainCount.
   ///

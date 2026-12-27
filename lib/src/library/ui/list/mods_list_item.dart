@@ -7,6 +7,8 @@ import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
+import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
+    show CoverImage;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
@@ -122,11 +124,14 @@ class ModsListItem extends HookConsumerWidget {
                     child: imageExists
                         ? ClipRRect(
                             borderRadius: BorderRadius.circular(4),
-                            child: Image.file(
-                              File(mod.imageFilePath!),
+                            child: Image(
+                              image: ResizeImage(
+                                CoverImage(File(mod.imageFilePath!)),
+                                height: (64 *
+                                        MediaQuery.devicePixelRatioOf(context))
+                                    .ceil(),
+                              ),
                               fit: BoxFit.fitHeight,
-                              cacheHeight: (64 * MediaQuery.devicePixelRatioOf(context))
-                                  .ceil(),
                             ),
                           )
                         : Container(

@@ -373,6 +373,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get urlIsNotValid => 'URL is invalid';
 
   @override
+  String get urlIsUnchecked =>
+      'The server can\'t check this URL now, try again later';
+
+  @override
   String get assetNotShared => 'No other mod uses this asset';
 
   @override
@@ -1462,6 +1466,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'URL check finished, some domains can\'t be reached';
 
   @override
+  String get urlCheckUnanswered =>
+      'URL check finished, some URLs couldn\'t be checked';
+
+  @override
   String get urlCheckComplete => 'URL check finished';
 
   @override
@@ -1554,6 +1562,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'the server sent a web page instead of the file';
 
   @override
+  String get serverSentEmptyFile => 'the server sent an empty file';
+
+  @override
   String checkedDomainsNone(Object total) {
     return 'Checked 0/$total domains';
   }
@@ -1600,6 +1611,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailUnreachable => 'Not reached';
 
   @override
+  String get detailUnchecked => 'Not checked';
+
+  @override
   String urlCheckOfEntryFinished(Object name) {
     return 'URL check finished: $name, no invalid URLs';
   }
@@ -1607,6 +1621,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String modUpdateStarted(Object mods) {
     return 'Mod update started: $mods';
+  }
+
+  @override
+  String modUpdateCancelled(Object mods) {
+    return 'Mod update cancelled: $mods';
   }
 
   @override
@@ -1686,6 +1705,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String workshopDownloadCancelled(Object count, Object mods) {
+    return 'Workshop download cancelled: $count of $mods downloaded';
+  }
+
+  @override
+  String get anotherActionRunning => 'Wait until the current action is done';
+
+  @override
   String workshopDownloadFinished(Object count, Object mods) {
     return 'Workshop download finished: $count of $mods downloaded';
   }
@@ -1725,6 +1752,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get invalidResourcesHelp =>
       'The domains can be reached, but these URLs don\'t work.';
+
+  @override
+  String get uncheckedUrls => 'URLs that couldn\'t be checked';
+
+  @override
+  String get uncheckedUrlsHelp =>
+      'The servers had a problem or didn\'t answer in time. These URLs were not marked as invalid. Try again later.';
 
   @override
   String get domainReachabilityResults => 'Domain check';
@@ -1776,6 +1810,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noInvalidUrlsReachable =>
       'No invalid URLs on the domains that can be reached';
+
+  @override
+  String get noInvalidUrlsAnswered =>
+      'No invalid URLs among those that could be checked';
+
+  @override
+  String uncheckedUrlsOf(Object count) {
+    return 'URLs that couldn\'t be checked: $count';
+  }
 
   @override
   String get noInvalidUrlsCancelled =>
@@ -2661,7 +2704,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get excludedDomainsHint =>
-      'No asset files are downloaded from these domains.\nExample: imgur.com\nUpper and lower case matter.';
+      'No asset files are downloaded from these domains.\nExample: imgur.com, which also excludes i.imgur.com';
 
   @override
   String get addDomainName => 'Add domain name';
@@ -2920,6 +2963,17 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count invalid URLs',
       one: '1 invalid URL',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String uncheckedUrlCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count URLs not checked',
+      one: '1 URL not checked',
     );
     return '$_temp0';
   }

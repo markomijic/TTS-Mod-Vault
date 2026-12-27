@@ -221,6 +221,7 @@
   "replaceUrl": "Replace URL",
   "urlIsValid": "URL is valid",
   "urlIsNotValid": "URL is invalid",
+  "urlIsUnchecked": "The server can't check this URL now, try again later",
   "assetNotShared": "No other mod uses this asset",
   "deleteSharedAssetFile": "Delete shared asset file",
   "deleteAnywayConfirm": "{summary}\n\nDelete anyway?",
@@ -1107,6 +1108,7 @@
   "upToDateSummary": "Up to date",
   "urlCheckCancelled": "URL check cancelled",
   "urlCheckIncomplete": "URL check finished, some domains can't be reached",
+  "urlCheckUnanswered": "URL check finished, some URLs couldn't be checked",
   "urlCheckComplete": "URL check finished",
   "noIssuesInCompletedChecks": "No problems in the mods that were fully checked.",
   "allUrlsAreValid": "All URLs are valid",
@@ -1185,6 +1187,7 @@
     }
   },
   "serverSentWebPage": "the server sent a web page instead of the file",
+  "serverSentEmptyFile": "the server sent an empty file",
   "checkedDomainsNone": "Checked 0/{total} domains",
   "@checkedDomainsNone": {
     "placeholders": {
@@ -1238,6 +1241,7 @@
   },
   "detailInvalid": "Invalid",
   "detailUnreachable": "Not reached",
+  "detailUnchecked": "Not checked",
   "urlCheckOfEntryFinished": "URL check finished: {name}, no invalid URLs",
   "@urlCheckOfEntryFinished": {
     "placeholders": {
@@ -1246,6 +1250,12 @@
   },
   "modUpdateStarted": "Mod update started: {mods}",
   "@modUpdateStarted": {
+    "placeholders": {
+      "mods": {}
+    }
+  },
+  "modUpdateCancelled": "Mod update cancelled: {mods}",
+  "@modUpdateCancelled": {
     "placeholders": {
       "mods": {}
     }
@@ -1328,6 +1338,14 @@
       "total": {}
     }
   },
+  "workshopDownloadCancelled": "Workshop download cancelled: {count} of {mods} downloaded",
+  "@workshopDownloadCancelled": {
+    "placeholders": {
+      "count": {},
+      "mods": {}
+    }
+  },
+  "anotherActionRunning": "Wait until the current action is done",
   "workshopDownloadFinished": "Workshop download finished: {count} of {mods} downloaded",
   "@workshopDownloadFinished": {
     "placeholders": {
@@ -1355,6 +1373,8 @@
   "domainsUnreachableHelp": "These domains can't be reached from your network now. Their URLs were not marked as invalid.",
   "invalidResources": "Invalid URLs",
   "invalidResourcesHelp": "The domains can be reached, but these URLs don't work.",
+  "uncheckedUrls": "URLs that couldn't be checked",
+  "uncheckedUrlsHelp": "The servers had a problem or didn't answer in time. These URLs were not marked as invalid. Try again later.",
   "domainReachabilityResults": "Domain check",
   "noDomainsFound": "No domains found in your mods and saves.",
   "reachabilitySummary": "{reachable} reached, {unreachable} not reached ({total} in total)",
@@ -1386,6 +1406,13 @@
     }
   },
   "noInvalidUrlsReachable": "No invalid URLs on the domains that can be reached",
+  "noInvalidUrlsAnswered": "No invalid URLs among those that could be checked",
+  "uncheckedUrlsOf": "URLs that couldn't be checked: {count}",
+  "@uncheckedUrlsOf": {
+    "placeholders": {
+      "count": {}
+    }
+  },
   "noInvalidUrlsCancelled": "No invalid URLs found before you cancelled",
   "domainsUnreachableOf": "Domains that can't be reached: {count}",
   "@domainsUnreachableOf": {
@@ -1939,7 +1966,7 @@
   "checkAllDomains": "Check all domains",
   "checkAllDomainsHint": "Checks every domain that your mods and saves use, including excluded ones. A domain counts as reached when it answers at all.",
   "excludedDomains": "Excluded domains",
-  "excludedDomainsHint": "No asset files are downloaded from these domains.\nExample: imgur.com\nUpper and lower case matter.",
+  "excludedDomainsHint": "No asset files are downloaded from these domains.\nExample: imgur.com, which also excludes i.imgur.com",
   "addDomainName": "Add domain name",
   "addPresetTitle": "Add preset",
   "editPreset": "Edit preset",
@@ -2106,6 +2133,14 @@
   },
   "invalidUrlCount": "{count, plural, =1{1 invalid URL} other{{count} invalid URLs}}",
   "@invalidUrlCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uncheckedUrlCount": "{count, plural, =1{1 URL not checked} other{{count} URLs not checked}}",
+  "@uncheckedUrlCount": {
     "placeholders": {
       "count": {
         "type": "int"

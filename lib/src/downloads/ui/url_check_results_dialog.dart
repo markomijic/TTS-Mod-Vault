@@ -49,6 +49,7 @@ Future<void> runUrlCheckThenShowResults(
       mod: mod,
       invalidUrls: r.invalidUrls,
       unreachableDomains: r.unreachableDomains,
+      uncheckedUrls: r.uncheckedUrls,
       wasCancelled: r.cancelled,
     ),
   );
@@ -58,6 +59,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
   final Mod mod;
   final List<String> invalidUrls;
   final List<String> unreachableDomains;
+  final List<String> uncheckedUrls;
   final bool wasCancelled;
 
   const UrlCheckResultsDialog({
@@ -65,6 +67,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
     required this.mod,
     required this.invalidUrls,
     this.unreachableDomains = const [],
+    this.uncheckedUrls = const [],
     this.wasCancelled = false,
   });
 
@@ -75,6 +78,8 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
       headingText = appText.invalidUrlsOf(invalidUrls.length);
     } else if (unreachableDomains.isNotEmpty) {
       headingText = appText.noInvalidUrlsReachable;
+    } else if (uncheckedUrls.isNotEmpty) {
+      headingText = appText.noInvalidUrlsAnswered;
     } else if (wasCancelled) {
       headingText = appText.noInvalidUrlsCancelled;
     } else {
@@ -120,6 +125,17 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
                   style: const TextStyle(color: Colors.orange, fontSize: 16),
                 ),
                 SelectableText(unreachableDomains.join('\n')),
+              ],
+              if (uncheckedUrls.isNotEmpty) ...[
+                Text(
+                  appText.uncheckedUrlsOf(uncheckedUrls.length),
+                  style: const TextStyle(color: Colors.orange, fontSize: 16),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: SelectableText(uncheckedUrls.join('\n')),
+                  ),
+                ),
               ],
               if (invalidUrls.isNotEmpty)
                 Flexible(

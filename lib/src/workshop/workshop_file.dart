@@ -23,6 +23,11 @@ Future<File?> recoverWorkshopJson(File previous) async {
 Future<void> replaceWorkshopJson(File target, String content) async {
   final stage = File('${target.path}.vault-stage');
   final previous = File('${target.path}.vault-previous');
+  // Left from an update that was interrupted. The original is still in place.
+  if (await FileSystemEntity.type(stage.path, followLinks: false) ==
+      FileSystemEntityType.file) {
+    await stage.delete();
+  }
   await stage.create(exclusive: true);
   try {
     await stage.writeAsString(content, flush: true);
@@ -37,9 +42,12 @@ Future<void> replaceWorkshopJson(File target, String content) async {
     }
     if (await FileSystemEntity.type(previous.path, followLinks: false) !=
         FileSystemEntityType.notFound) {
-      throw FileSystemException(
-          appText.workshopInstallUnresolved,
-          previous.path);
+      // With a complete file in place, this is only the version before it.
+      if (!await _isComplete(target)) {
+        throw FileSystemException(
+            appText.workshopInstallUnresolved, previous.path);
+      }
+      await previous.delete();
     }
     if (!Platform.isWindows || type == FileSystemEntityType.notFound) {
       await stage.rename(target.path);
@@ -54,6 +62,16 @@ Future<void> replaceWorkshopJson(File target, String content) async {
   } catch (_) {
     await _discard(stage);
     rethrow;
+  }
+}
+
+Future<bool> _isComplete(File file) async {
+  try {
+    return jsonDecode(await file.readAsString()) is Map;
+  } on FormatException {
+    return false;
+  } on FileSystemException {
+    return false;
   }
 }
 

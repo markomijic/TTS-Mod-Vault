@@ -71,7 +71,7 @@ void main() {
           modAssetListUrls: ['https://example.invalid/${entry.key}'],
           type: AssetTypeEnum.image);
       final files = await images.list().toList();
-      if (entry.key == 'short' || entry.key == 'inside') {
+      if (const ['short', 'inside', 'empty'].contains(entry.key)) {
         expect(result.filenames, isEmpty);
         expect(files, isEmpty);
       } else {

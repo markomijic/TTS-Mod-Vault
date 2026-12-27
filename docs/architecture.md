@@ -238,12 +238,35 @@ The [Dio provider](../lib/src/shared/dio_provider.dart) shares one client
 across release checks, Workshop installation and asset downloads. Riverpod
 closes the client when the provider is disposed. The connection timeout is
 15 seconds. Release checks and Steam metadata use a 15-second receive
-timeout. BSON and preview transfers use 60 seconds. Asset cancellation
-and retries stay local to the download operation.
+timeout. Assets, BSON and previews use 60 seconds. A receive timeout is the
+longest pause between two parts of a file, not a limit for the whole file. A slow
+download may take hours as long as data arrives, so never add a limit for its total
+time.
+
+[Transfers](../lib/src/downloads/transfer.dart) of assets and Workshop files continue
+after a lost connection where they stopped. They ask for the rest with `Range` and
+`If-Range`, and start over if the server sends the whole file, another version or
+another part, or never gave a strong ETag or a date. Compressed answers also start over.
+Without a part to continue from, a download has three attempts. With one, it only gives
+up after about a minute without new data, because the part can be hours of work. Once a
+server doesn't continue, every failure counts, so that a file can't start over forever.
+The Workshop details have three attempts too, a preview only one.
 
 Asset downloads read up to 100 bytes of the completed temporary file for
-HTML rejection and MIME detection. The handle closes before cleanup or
+HTML rejection and the file extension. The handle closes before cleanup or
 rename. Keep the HTML window at 100 bytes if MIME signatures ever need more.
+Web pages and empty files count as failures and are never kept.
+[Extensions](../lib/src/assets/asset_extension.dart) follow the content. Files are found by
+their name without the extension, so those from earlier versions with another one still count.
+
+[Download rules](../lib/src/downloads/download_rules.dart) say what a web page is,
+which failures are tried again, which domains are excluded and what an answer means for
+a URL. Only a clear answer, such as 404 or endless redirects, makes a URL invalid. Server errors, 408, 425,
+429, timeouts, untrusted certificates and lost connections leave it unchecked, because an entry whose missing
+files are all invalid counts as complete. A check that found nothing invalid but left
+URLs unchecked isn't stored. Downloads and checks both try Steam links again with a
+final slash. Links with the same file name share one worker, because they also share
+the temporary file. They only count as failures if none of them gives the file.
 
 [Downloads](../lib/src/downloads/download.dart) return a status and may return
 an updated entry and validation information. Check busy and cancelled outcomes
@@ -251,7 +274,15 @@ before continuing. For [single actions](../lib/src/library/ui/details/selected_m
 use the returned entry and ask before backing up after cancellation, including
 any pending cleanup in the decision. [Bulk actions](../lib/src/bulk_actions/bulk_actions.dart)
 stop on cancellation. Keep in-flight probes and transfers accounted for until
-they finish. Workshop installation has its own [file replacement logic](../lib/src/workshop/workshop_install.dart).
+they finish. Workshop installation has its own [file replacement logic](../lib/src/workshop/workshop_file.dart).
+An interrupted update can leave a `.vault-stage` file, or on Windows the version before
+as `.vault-previous`. The next update removes them, the second one only if the current
+file is complete. Conversion, replacement and the preview run in a worker, so the window
+can react. Cancel works until the replacement starts; the cover still
+follows, because later updates wouldn't bring it. Mods by ID have their own state,
+`isDownloadingMods`, which keeps the app busy without the progress bar in the details.
+After writing a cover, call [`coverChanged`](../lib/src/shared/widgets/cover_image.dart),
+because Flutter keeps decoded images by path.
 Workshop previews are optional. The downloader decodes the preview once,
 center-crops and resizes it in memory, then writes only the final 256 × 256
 PNG. A missing or undecodable preview still allows the mod to be indexed.

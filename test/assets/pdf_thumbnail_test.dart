@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
 import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/assets/ui/pdf_thumbnail.dart';
@@ -249,5 +251,39 @@ void main() {
     expect(bytes, isNotNull);
     final image = img.decodePng(bytes!)!;
     expect((image.width, image.height), (72, 36));
+  });
+
+  testWidgets('the menu stays closed while the app is busy', (tester) async {
+    for (final isBusy in [true, false]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: ValueKey(isBusy),
+          overrides: [actionInProgressProvider.overrideWithValue(isBusy)],
+          child: MaterialApp(
+            // The test font is wider than a real one.
+            builder: (context, child) => MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 0.5,
+              child: child!,
+            ),
+            home: Center(
+              child: PdfThumbnail(
+                asset: Asset(
+                  url: 'https://example.test/a.pdf',
+                  fileExists: false,
+                  type: AssetTypeEnum.pdf,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(PdfThumbnail));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(
+        find.byWidgetPredicate((widget) => widget is PopupMenuEntry),
+        isBusy ? findsNothing : findsWidgets,
+      );
+    }
   });
 }

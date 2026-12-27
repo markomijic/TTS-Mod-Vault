@@ -11,11 +11,6 @@ import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart';
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
-final _types = {
-  for (final type in AssetTypeEnum.values)
-    for (final subtype in type.subtypes) subtype: type,
-};
-
 /// Use the type and original path throughout confirmation. A stem alone can
 /// resolve to a different file in a different TTS directory.
 ScanResult planAssetDeletion(
@@ -29,15 +24,11 @@ ScanResult planAssetDeletion(
     owners[(asset.type, assetUrlKey(asset.url))] = {};
   }
   for (final entry in references.entries) {
-    for (final reference in entry.value!.entries) {
-      final key = assetUrlKey(reference.key);
-      final type = _types[reference.value];
-      if (type == null) {
-        // Older caches may lack a known subtype. Retain possible owners.
-        for (final candidate in AssetTypeEnum.values) {
-          owners[(candidate, key)]?.add(entry.key);
-        }
-      } else {
+    for (final url in entry.value!.keys) {
+      // For every type. An entry can use a URL in two roles, such as model and
+      // image, but only one of them is known.
+      final key = assetUrlKey(url);
+      for (final type in AssetTypeEnum.values) {
         owners[(type, key)]?.add(entry.key);
       }
     }

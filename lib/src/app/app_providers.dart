@@ -16,7 +16,10 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider, refreshingSharedAssetsProvider;
+    show
+        changingEntriesProvider,
+        modsProvider,
+        refreshingSharedAssetsProvider;
 
 final actionInProgressProvider = Provider<bool>((ref) {
   final modsAsyncValue = ref.watch(modsProvider);
@@ -30,6 +33,7 @@ final actionInProgressProvider = Provider<bool>((ref) {
   final backupStatus = ref.watch(backupProvider).status;
   final deletingBackup = ref.watch(existingBackupsProvider).deletingBackup;
   final refreshingSharedAssets = ref.watch(refreshingSharedAssetsProvider);
+  final isChangingEntry = ref.watch(changingEntriesProvider) > 0;
 
   return deleteAssetsStatus != DeleteAssetsStatusEnum.idle ||
       cleanUpStatus != CleanUpStatusEnum.idle ||
@@ -38,5 +42,6 @@ final actionInProgressProvider = Provider<bool>((ref) {
       downloadBusy ||
       modsAsyncValue is AsyncLoading ||
       deletingBackup ||
-      refreshingSharedAssets;
+      refreshingSharedAssets ||
+      isChangingEntry;
 });

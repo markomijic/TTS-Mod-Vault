@@ -43,7 +43,9 @@ import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
         buildAssetListsFromUrls,
         updateUrlPrefixesFilesIsolate;
 import 'package:tts_mod_vault/src/shared/platform/json_file.dart'
-    show replaceJsonFile;
+    show copyFile, replaceJsonFile;
+import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
+    show coverChanged;
 import 'package:tts_mod_vault/src/library/asset_users.dart' show AssetUsers;
 import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
@@ -52,6 +54,7 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider, existingBackupsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show
+        changingEntriesProvider,
         hiddenEntriesProvider,
         libraryUrlsProvider,
         loadingMessageProvider,
@@ -436,9 +439,12 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         details: {appText.detailFolder: targetFolder},
         mod: save);
     try {
-      // Strip any user-typed extension to avoid e.g. ".json.json"
-      final baseName = p.basenameWithoutExtension(fileName.trim());
-      if (baseName.isEmpty) {
+      // Strip a typed .json, but nothing else, as in "Game v1.5".
+      final typed = p.basename(fileName.trim());
+      final baseName = p.extension(typed).toLowerCase() == '.json'
+          ? p.withoutExtension(typed)
+          : typed;
+      if (baseName.isEmpty || typed.toLowerCase() == '.json') {
         logFailure(appText.fileNameInvalid);
         return;
       }
@@ -451,18 +457,26 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         return;
       }
 
+      final imagePath = p.join(targetFolder, '$baseName.png');
+      if ((save.imageFilePath ?? '').isNotEmpty &&
+          File(imagePath).existsSync()) {
+        logFailure(appText.imageExistsInFolder(baseName));
+        return;
+      }
+
       // Ensure the target folder exists
       await Directory(targetFolder).create(recursive: true);
 
       // Copy the JSON file
-      await File(save.jsonFilePath).copy(targetPath);
+      await copyFile(File(save.jsonFilePath), targetPath);
 
       // Copy the sibling image if present (failure does not abort the operation)
       if (save.imageFilePath != null && save.imageFilePath!.isNotEmpty) {
         try {
           final imageSource = File(save.imageFilePath!);
           if (imageSource.existsSync()) {
-            await imageSource.copy(p.join(targetFolder, '$baseName.png'));
+            await copyFile(imageSource, imagePath);
+            coverChanged(imagePath);
           }
         } catch (e) {
           log.warning(
@@ -1146,13 +1160,35 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         mod: mod,
       );
 
+  /// The app is busy until [change] ends, so that no backup or deletion starts
+  /// meanwhile.
+  Future<T> _whileChanging<T>(Future<T> Function() change) async {
+    final running = ref.read(changingEntriesProvider.notifier);
+    running.state++;
+    try {
+      return await change();
+    } finally {
+      if (running.mounted) running.state--;
+    }
+  }
+
   Future<void> updateModAsset({
     required Mod selectedMod,
     required Asset oldAsset,
     required AssetTypeEnum assetType,
     required String newAssetUrl,
     required bool renameFile,
-  }) async {
+  }) =>
+      _whileChanging(() => _updateModAsset(
+          selectedMod, oldAsset, assetType, newAssetUrl, renameFile));
+
+  Future<void> _updateModAsset(
+    Mod selectedMod,
+    Asset oldAsset,
+    AssetTypeEnum assetType,
+    String newAssetUrl,
+    bool renameFile,
+  ) async {
     try {
       if (!_isLoaded) {
         return;
@@ -1232,7 +1268,11 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     Mod mod,
     String newSaveName, {
     bool renameBackup = false,
-  }) async {
+  }) =>
+      _whileChanging(() => _renameMod(mod, newSaveName, renameBackup));
+
+  Future<bool> _renameMod(
+      Mod mod, String newSaveName, bool renameBackup) async {
     final log = ref.read(logProvider.notifier);
     try {
       final trimmedName = newSaveName.trim();
@@ -1337,6 +1377,15 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   }
 
   Future<void> updateUrlPrefixes(
+    Mod mod,
+    List<String> oldPrefixes,
+    String newPrefix,
+    bool renameFile,
+  ) =>
+      _whileChanging(
+          () => _updateUrlPrefixes(mod, oldPrefixes, newPrefix, renameFile));
+
+  Future<void> _updateUrlPrefixes(
     Mod mod,
     List<String> oldPrefixes,
     String newPrefix,

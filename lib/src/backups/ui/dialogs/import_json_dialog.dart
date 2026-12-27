@@ -75,13 +75,14 @@ class ImportJsonDialog extends HookConsumerWidget {
                   }
 
                   final filePath = jsonFile.value!;
+                  // First, because the import can open a dialog itself.
+                  Navigator.pop(context);
                   onConfirm.call(
                     filePath,
                     folderPath.value,
                     modType.value,
                     pngFile.value,
                   );
-                  Navigator.pop(context);
                 },
                 icon: const Icon(Icons.upload_file),
                 label: Text(appText.importButton),

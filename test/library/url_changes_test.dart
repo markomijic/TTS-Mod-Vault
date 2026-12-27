@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
     show bulkActionsProvider;
@@ -346,6 +349,57 @@ void main() {
     expect(await FileSystemEntity.isLink(link.path), isTrue);
     expect(await json.readAsString(), contains('"New"'));
   }, skip: Platform.isWindows ? 'Links need special rights' : false);
+
+  test('the app is busy while an entry changes', () async {
+    await fixture.entry('Saves/Game.json', [old]);
+    final mod = (await fixture.load())['Game']!;
+    bool isBusy() => fixture.container.read(actionInProgressProvider);
+    for (final change in [
+      () => fixture.library.renameMod(mod, 'New'),
+      () => fixture.library.updateUrlPrefixes(mod, [from], to, true),
+      () => fixture.library.updateModAsset(
+          selectedMod: mod,
+          oldAsset: mod.getAllAssets().single,
+          assetType: AssetTypeEnum.image,
+          newAssetUrl: old,
+          renameFile: true),
+    ]) {
+      final running = change();
+      expect(isBusy(), isTrue);
+      await running;
+      expect(isBusy(), isFalse);
+    }
+  });
+
+  group('"Save as mod"', () {
+    test('keeps dots in the name', () async {
+      await fixture.entry('Saves/Game.json', [old]);
+      final save = (await fixture.load())['Game']!;
+      final folder = p.join(fixture.root.path, 'Mods', 'Workshop');
+      for (final (typed, file) in [
+        ('Game v1.5', 'Game v1.5.json'),
+        ('Game v1.6.JSON', 'Game v1.6.json'),
+        ('Plain', 'Plain.json'),
+      ]) {
+        await fixture.library.saveAsMod(save, folder, typed);
+        expect(File(p.join(folder, file)).existsSync(), isTrue, reason: typed);
+      }
+      await fixture.library.saveAsMod(save, folder, '.json');
+      expect(fixture.log.last.message, contains('file name is invalid'));
+    });
+
+    test('never replaces an image', () async {
+      await fixture.entry('Saves/Game.json', [old]);
+      await fixture.file('Saves/Game.png').writeAsString('mine');
+      final save = (await fixture.load())['Game']!;
+      final other =
+          await fixture.file('Mods/Workshop/New.png').writeAsString('other');
+      await fixture.library.saveAsMod(save, other.parent.path, 'New');
+      expect(await other.readAsString(), 'other');
+      expect(await fixture.file('Mods/Workshop/New.json').exists(), isFalse);
+      expect(fixture.log.last.message, contains('New.png'));
+    });
+  });
 
   test('the folder filter works on saved objects', () async {
     await fixture.set({'showSavedObjects': true});

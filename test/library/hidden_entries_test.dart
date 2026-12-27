@@ -105,6 +105,86 @@ void main() {
     expect(await json.exists(), isTrue);
   });
 
+  test('an entry behind a link to a missing drive counts as unknown', () async {
+    await fixture.entry('Mods/Workshop/1.json', [shown]);
+    await fixture.addImage(unused);
+    final link = Link(fixture.file('Mods/Workshop/Elsewhere').path);
+    await link.create(p.join(fixture.root.path, 'missing'));
+    final loaded = await fixture.library.loadModsData();
+    expect(loaded.requireValue.scanIncomplete, isTrue);
+    expect(loaded.requireValue.loadWarnings.single, contains(link.path));
+    expect(await cleanup(), isEmpty);
+    // An excluded one is only a problem for cleanup.
+    await fixture.set({
+      'ignoredSubfolders': ['Elsewhere']
+    });
+    expect((await fixture.library.loadModsData()).requireValue.loadWarnings,
+        isEmpty);
+    expect(await cleanup(), isEmpty);
+    expect(fixture.log.last.message, contains('Mods/Workshop'));
+    await link.delete();
+    expect(await cleanup(), hasLength(1));
+  }, skip: Platform.isWindows ? 'Links need special rights' : false);
+
+  test('a link to a folder that contains it does no harm', () async {
+    await fixture.entry('Mods/Workshop/1.json', [shown]);
+    await fixture.addImage(unused);
+    final workshop = p.join(fixture.root.path, 'Mods', 'Workshop');
+    await Link(p.join(workshop, 'loop')).create(workshop);
+    final loaded = (await fixture.library.loadModsData()).requireValue;
+    expect(loaded.loadWarnings, isEmpty);
+    expect(await cleanup(), hasLength(1));
+  }, skip: Platform.isWindows ? 'Links need special rights' : false);
+
+  test('a Workshop folder that is a link to a missing drive is no empty one',
+      () async {
+    await fixture.entry('Saves/Game.json', [shown]);
+    await fixture.addImage(unused);
+    final workshop = Directory(p.join(fixture.root.path, 'Mods', 'Workshop'));
+    await workshop.delete();
+    await Link(workshop.path).create(p.join(fixture.root.path, 'missing'));
+    expect((await fixture.library.loadModsData()).requireValue.scanIncomplete,
+        isTrue);
+    expect(await cleanup(), isEmpty);
+  }, skip: Platform.isWindows ? 'Links need special rights' : false);
+
+  test('the library loads without an asset folder that cannot be read',
+      () async {
+    await fixture.entry('Mods/Workshop/1.json', [shown]);
+    final models = await Directory(p.join(fixture.root.path, 'Mods', 'Models'))
+        .create();
+    await Process.run('chmod', ['000', models.path]);
+    addTearDown(() => Process.run('chmod', ['700', models.path]));
+    try {
+      models.listSync();
+      return markTestSkipped('This user can read every folder');
+    } on FileSystemException {
+      // As intended
+    }
+    final loaded = (await fixture.library.loadModsData()).requireValue;
+    expect(loaded.mods, hasLength(1));
+    expect(loaded.loadWarnings.single, contains('Models'));
+    expect(loaded.scanIncomplete, isTrue);
+  }, skip: Platform.isWindows);
+
+  test('a file in two roles counts in both', () async {
+    // The model of A is an image in B, where a later role hides the first.
+    await fixture.file('Saves/A.json').writeAsString(
+        '{"SaveName":"A","EpochTime":1,"MeshURL":"$shown"}');
+    await fixture.file('Saves/B.json').writeAsString(
+        '{"SaveName":"B","EpochTime":1,"MeshURL":"$shown","DiffuseURL":"$shown"}');
+    final model = fixture.file('Mods/Models/httpsexampleorgshown.obj');
+    await model.create(recursive: true);
+    final mods = await fixture.load();
+    expect(
+        await fixture.container
+            .read(deleteAssetsProvider.notifier)
+            .deleteModAssets(
+                mods['A']!, PostBackupDeletionEnum.deleteNonSharedAssets),
+        isEmpty);
+    expect(await model.exists(), isTrue);
+  });
+
   test('nothing is deleted while the URLs of an entry change', () async {
     await fixture.entry('Saves/A.json', [hidden]);
     await fixture.entry('Saves/B.json', [shown]);

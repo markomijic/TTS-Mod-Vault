@@ -6,6 +6,8 @@ import 'package:flutter_hooks/flutter_hooks.dart'
     show useEffect, useFuture, useMemoized, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
 import 'package:tts_mod_vault/src/assets/ui/asset_context_menu.dart'
     show showAssetContextMenu;
 import 'package:tts_mod_vault/src/assets/asset.dart'
@@ -100,15 +102,18 @@ class PdfThumbnail extends HookConsumerWidget {
       );
     }
 
+    void showMenu(Offset position) {
+      if (ref.read(actionInProgressProvider)) return;
+      showAssetContextMenu(context, ref, position, asset, AssetTypeEnum.pdf);
+    }
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => isHovered.value = true,
       onExit: (_) => isHovered.value = false,
       child: GestureDetector(
-        onTapUp: (details) => showAssetContextMenu(
-            context, ref, details.globalPosition, asset, AssetTypeEnum.pdf),
-        onSecondaryTapUp: (details) => showAssetContextMenu(
-            context, ref, details.globalPosition, asset, AssetTypeEnum.pdf),
+        onTapUp: (details) => showMenu(details.globalPosition),
+        onSecondaryTapUp: (details) => showMenu(details.globalPosition),
         onDoubleTap: () {
           if (hasFile) openFile(asset.filePath!);
         },

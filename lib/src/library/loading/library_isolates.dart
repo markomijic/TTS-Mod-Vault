@@ -1,12 +1,12 @@
-import 'dart:convert' show LineSplitter, jsonEncode, utf8;
+import 'dart:convert' show LineSplitter, jsonDecode, jsonEncode, utf8;
 import 'dart:typed_data' show Uint8List;
 import 'dart:io'
-    show Directory, File, FileSystemEntity, FileSystemEntityType, FileSystemException, Platform, RandomAccessFile;
+    show Directory, File, FileSystemEntity, FileSystemEntityType, FileSystemException, Link, Platform, RandomAccessFile;
 
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
     show failureReason;
 import 'package:tts_mod_vault/src/shared/platform/json_file.dart'
-    show isDisplacedJson, recoverJsonFile, replaceJsonFile;
+    show copyFile, isDisplacedJson, recoverJsonFile, replaceJsonFile;
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:path/path.dart' as path;
@@ -46,6 +46,9 @@ final urlRegex = RegExp(
 );
 final nicknameRegex = RegExp(r'"Nickname"\s*:\s*"([^"]*)"');
 final saveNameRegex = RegExp(r'"SaveName"\s*:\s*"([^"]*)"');
+
+final _wholeNicknameRegex =
+    RegExp(r'"Nickname"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"');
 
 // With escaped quotes, such as in "The \"Big\" Game". For changing the name, the
 // whole value counts.
@@ -105,6 +108,26 @@ class RenameModParams {
   final String newSaveName;
 
   RenameModParams(this.jsonFilePath, this.newSaveName);
+}
+
+/// The name in a definition, or null. A saved object usually has no name of its
+/// own, so the first object with one counts.
+String? gameNameIn(String json) {
+  for (final pattern in [_wholeSaveNameRegex, _wholeNicknameRegex]) {
+    for (final match in pattern.allMatches(json)) {
+      final name = _decoded(match[1]!).trim();
+      if (name.isNotEmpty) return name;
+    }
+  }
+  return null;
+}
+
+String _decoded(String text) {
+  try {
+    return jsonDecode('"$text"') as String;
+  } on FormatException {
+    return text;
+  }
 }
 
 /// Replaces the top-level "SaveName" value in the mod's JSON file with
@@ -620,7 +643,7 @@ class AssetRenamer {
       if (taken.contains(newKey)) return null;
 
       if (_used?.contains(oldKey) ?? true) {
-        await _copy(file, target);
+        await copyFile(file, target);
       } else {
         await file.rename(target);
       }
@@ -628,21 +651,6 @@ class AssetRenamer {
       return null;
     } catch (e) {
       return failureReason(e);
-    }
-  }
-
-  /// Only a complete copy gets the name.
-  static Future<void> _copy(File file, String target) async {
-    final temp = await file.parent.createTemp('.vault-copy-');
-    try {
-      final part = await file.copy(path.join(temp.path, 'part'));
-      await part.rename(target);
-    } finally {
-      try {
-        await temp.delete(recursive: true);
-      } on FileSystemException {
-        // The copy is what counts.
-      }
     }
   }
 }
@@ -933,10 +941,28 @@ Future<JsonScan> getJsonFilesInDirectory({
     final directory = Directory(directoryPath);
 
     if (optional && !await directory.exists()) {
+      if (await FileSystemEntity.isLink(directoryPath)) {
+        warnings.add(appText.linkLeadsNowhere(directoryPath));
+      }
       return (paths: jsonFilePaths, withPreview: const <String>{}, warnings: warnings);
     }
 
     await for (final entity in directory.list(recursive: true)) {
+      if (entity is Link) {
+        // A folder that contains this link was listed already.
+        if (await FileSystemEntity.type(entity.path) !=
+            FileSystemEntityType.notFound) {
+          continue;
+        }
+        // Its target is missing, for example on a drive that isn't connected. It
+        // can be a folder full of entries.
+        final parts = path.split(path.relative(entity.path, from: directoryPath));
+        if (!entity.path.toLowerCase().endsWith('.png') &&
+            !ignoredSubfolders.any(parts.contains)) {
+          warnings.add(appText.linkLeadsNowhere(entity.path));
+        }
+        continue;
+      }
       if (entity is File && entity.path.endsWith('.png')) {
         previews.add(path.normalize(entity.path));
         continue;

@@ -7,7 +7,7 @@ import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Shown when an imported backup's JSON is OLDER than the local (already
-/// imported) JSON file. Lets the user choose which file to keep.
+/// imported) JSON file, or has another name. Lets the user choose which file to keep.
 Future<JsonConflictChoice> showJsonConflictDialog(
   BuildContext context,
   JsonImportConflict conflict,
@@ -19,13 +19,22 @@ Future<JsonConflictChoice> showJsonConflictDialog(
       return BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
         child: AlertDialog(
-          title: Text(appText.conflictTitle),
+          scrollable: true,
+          title: Text(conflict.hasOtherName
+              ? appText.conflictOtherTitle
+              : appText.conflictTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                appText.conflictQuestion(conflict.jsonFileName),
+                conflict.hasOtherName
+                    ? appText.conflictOtherQuestion(
+                        conflict.jsonFileName,
+                        conflict.localName ?? appText.notAvailable,
+                        conflict.backupName ?? appText.notAvailable,
+                      )
+                    : appText.conflictQuestion(conflict.jsonFileName),
                 style: const TextStyle(fontSize: 16),
               ),
               const SizedBox(height: 16),

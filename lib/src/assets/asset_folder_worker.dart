@@ -1,4 +1,5 @@
 import 'dart:async' show Completer;
+import 'dart:io' show FileSystemException;
 import 'dart:isolate';
 import 'dart:typed_data' show Int32List;
 
@@ -10,6 +11,8 @@ import 'package:tts_mod_vault/src/assets/asset_urls.dart'
 import 'package:tts_mod_vault/src/assets/folder_listing.dart'
     show listFileNames;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 
 /// The files of one asset folder, and what each entry uses of them.
 typedef AssetFolderResult = ({
@@ -20,6 +23,9 @@ typedef AssetFolderResult = ({
 
   /// How many of those have a file.
   Int32List existing,
+
+  /// Why the folder couldn't be listed. Then no file is known.
+  String? failure,
 });
 
 /// A worker that lists one asset folder, and then looks for the assets of the
@@ -97,7 +103,14 @@ Future<void> _work((SendPort, AssetTypeEnum, String) start) async {
   final (replies, type, folder) = start;
   final inbox = ReceivePort();
   replies.send(inbox.sendPort);
-  final files = AssetFileMap.of(await listFileNames(folder));
+  var files = AssetFileMap.empty();
+  String? failure;
+  try {
+    files = AssetFileMap.of(await listFileNames(folder));
+  } on FileSystemException catch (error) {
+    // The library is still of use without this folder.
+    failure = failureReason(error);
+  }
   final used = <int>[], existing = <int>[];
   await for (final entries in inbox) {
     if (entries == null) break;
@@ -111,6 +124,7 @@ Future<void> _work((SendPort, AssetTypeEnum, String) start) async {
     files: files,
     used: Int32List.fromList(used),
     existing: Int32List.fromList(existing),
+    failure: failure,
   );
   Isolate.exit(replies, result);
 }

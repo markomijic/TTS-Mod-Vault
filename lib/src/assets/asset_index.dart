@@ -15,6 +15,8 @@ import 'package:tts_mod_vault/src/assets/asset_index_state.dart'
     show ExistingAssetsListsState;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
 
@@ -26,6 +28,10 @@ class AssetSummary {
 
   /// In the order of [AssetTypeEnum].
   final List<AssetFolderResult> _byType;
+
+  /// Folders that couldn't be listed, with the reason.
+  List<String> get failures =>
+      [for (final result in _byType) ?result.failure];
 
   ({int count, int existing, bool hasAudio, int filledTypes}) of(
     int entry, {
@@ -93,8 +99,15 @@ class ExistingAssetsNotifier extends StateNotifier<ExistingAssetsListsState> {
 
   ExistingAssetsNotifier(this.ref) : super(ExistingAssetsListsState.empty());
 
-  /// Lists all asset folders.
-  Future<void> loadExistingAssetsLists() => startLoading().finish();
+  /// Lists all asset folders. The log says which ones can't be read.
+  Future<void> loadExistingAssetsLists() async {
+    final summary = await startLoading().finish();
+    for (final reason in summary.failures) {
+      ref
+          .read(logProvider.notifier)
+          .warning(appText.assetFolderUnreadable(reason));
+    }
+  }
 
   /// Starts to list all asset folders in workers.
   AssetFoldersScan startLoading() {

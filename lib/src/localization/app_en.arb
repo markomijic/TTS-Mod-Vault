@@ -584,6 +584,28 @@
       "folder": {}
     }
   },
+  "conflictOtherTitle": "Your file has another name",
+  "conflictOtherQuestion": "You already have a file called \"{file}\", but the name of the game in it is different.\n\nYours: {localName}\nIn the backup: {backupName}\n\nWhich one do you want to keep?",
+  "@conflictOtherQuestion": {
+    "placeholders": {
+      "file": {},
+      "localName": {},
+      "backupName": {}
+    }
+  },
+  "importReplaceConfirm": "The folder already has:\n{files}\n\nDo you want to replace it?",
+  "@importReplaceConfirm": {
+    "placeholders": {
+      "files": {}
+    }
+  },
+  "replaceButton": "Replace",
+  "alreadyInFolder": "already in the folder: {files}",
+  "@alreadyInFolder": {
+    "placeholders": {
+      "files": {}
+    }
+  },
   "conflictTitle": "The backup is older than your file",
   "conflictQuestion": "The backup of \"{file}\" has an older version of the file than you have now.\n\nWhich one do you want to keep?",
   "@conflictQuestion": {
@@ -610,7 +632,7 @@
       }
     }
   },
-  "conflictAssetsNote": "This is only about the JSON file. The asset files are imported either way.",
+  "conflictAssetsNote": "This is only about the JSON file and its image. The asset files are imported either way.",
   "useBackupJsonFile": "Use the backup's file",
   "keepCurrentJsonFile": "Keep my file",
   "backupStateHint": "Without a backup folder in Settings, the backup state is gone after a restart or refresh.\nTurn off the backup state in Settings to hide this warning.",
@@ -1484,6 +1506,12 @@
   },
   "detailFolder": "Folder",
   "fileNameInvalid": "the file name is invalid",
+  "imageExistsInFolder": "{file}.png is already in the folder",
+  "@imageExistsInFolder": {
+    "placeholders": {
+      "file": {}
+    }
+  },
   "jsonExistsInFolder": "{file}.json is already in the folder",
   "@jsonExistsInFolder": {
     "placeholders": {
@@ -1606,6 +1634,18 @@
     "placeholders": {
       "count": {},
       "total": {}
+    }
+  },
+  "linkLeadsNowhere": "The target of this link is missing: {path}",
+  "@linkLeadsNowhere": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "assetFolderUnreadable": "Could not read an asset folder: {reason}",
+  "@assetFolderUnreadable": {
+    "placeholders": {
+      "reason": {}
     }
   },
   "couldNotRecoverWorkshopFile": "Could not restore a file after an interrupted change: {error}",

@@ -17,14 +17,12 @@ import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show cleanupProvider;
-import 'package:tts_mod_vault/src/backups/backup_providers.dart'
-    show importBackupProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/backups/ui/backup_actions.dart'
-    show importBackupFiles;
+    show importBackupFiles, importJsonFile;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show showConfirmDialog, showConfirmDialogWithCheckbox;
 import 'package:tts_mod_vault/src/app/help/help_dialog.dart'
@@ -153,12 +151,8 @@ class Sidebar extends HookConsumerWidget {
                     builder: (context) => ImportJsonDialog(
                       onConfirm: (jsonFilePath, destinationFolder, modType,
                           pngFilePath) {
-                        ref.read(importBackupProvider.notifier).importJson(
-                              jsonFilePath,
-                              destinationFolder,
-                              modType,
-                              pngFilePath,
-                            );
+                        importJsonFile(context, jsonFilePath,
+                            destinationFolder, modType, pngFilePath);
                       },
                     ),
                   ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,8 @@ import 'package:tts_mod_vault/src/downloads/download_providers.dart'
 import 'package:tts_mod_vault/src/downloads/download_state.dart';
 import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart';
 import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart';
+import 'package:tts_mod_vault/src/settings/ui/settings_dialog.dart'
+    show SettingsNetworkColumn;
 import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
 import 'package:tts_mod_vault/src/workshop/ui/download_mod_by_id_dialog.dart';
 
@@ -16,6 +20,11 @@ class _Downloads extends DownloadNotifier {
   _Downloads(super.ref, super.dio);
 
   var cancels = 0;
+  final check = Completer<List<DomainReachabilityResult>>();
+
+  @override
+  Future<List<DomainReachabilityResult>> checkAllModAndSaveDomains() =>
+      check.future;
 
   void show(DownloadState shown) => state = shown;
 
@@ -95,5 +104,49 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.byType(DownloadModsDialog), findsNothing);
+  });
+
+  testWidgets('leaving the settings page ends the domain check',
+      (tester) async {
+    late _Downloads downloads;
+    final page = ValueNotifier(true);
+    final text = TextEditingController(), focus = FocusNode();
+    final number = ValueNotifier(5), domains = ValueNotifier(<String>[]);
+    for (final item in [page, text, focus, number, domains]) {
+      addTearDown(item.dispose);
+    }
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        downloadProvider.overrideWith(
+            (ref) => downloads = _Downloads(ref, ref.watch(dioProvider))),
+      ],
+      child: MaterialApp(
+        home: Scaffold(
+          body: ValueListenableBuilder(
+            valueListenable: page,
+            builder: (_, isShown, _) => isShown
+                ? SettingsNetworkColumn(
+                    textFieldController: text,
+                    textFieldFocusNode: focus,
+                    numberValue: number,
+                    ignoredDomains: domains,
+                  )
+                : const SizedBox(),
+          ),
+        ),
+      ),
+    ));
+    final button = find.byIcon(Icons.travel_explore);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    page.value = false;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 10));
+    expect(downloads.cancels, 1);
+    expect(tester.takeException(), isNull);
+    downloads.check.complete([]);
+    await tester.pump();
   });
 }

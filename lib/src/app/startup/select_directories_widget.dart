@@ -103,7 +103,6 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
                       showSnackBar(context, appText.failedToOpenFilePicker);
-                      Navigator.pop(context);
                     }
                     return;
                   }
@@ -141,7 +140,6 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
                       showSnackBar(context, appText.failedToOpenFilePicker);
-                      Navigator.pop(context);
                     }
                     return;
                   }
@@ -170,7 +168,6 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
                       showSnackBar(context, appText.failedToOpenFilePicker);
-                      Navigator.pop(context);
                     }
                     return;
                   }

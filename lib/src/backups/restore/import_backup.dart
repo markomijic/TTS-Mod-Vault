@@ -17,6 +17,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
 import 'package:tts_mod_vault/src/backups/restore/backup_restore.dart';
 import 'package:tts_mod_vault/src/backups/restore/import_backup_state.dart'
     show ImportBackupState;
+import 'package:tts_mod_vault/src/shared/platform/json_file.dart' show copyFile;
 import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
     show coverChanged;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
@@ -28,12 +29,39 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
 
   ImportBackupNotifier(this.ref) : super(const ImportBackupState());
 
+  /// The names of files in [folder] that [importJson] would replace.
+  List<String> filesToReplace(
+      String sourcePath, String folder, String? pngSourcePath) {
+    final json = p.join(folder, p.basename(sourcePath));
+    final image = '${p.withoutExtension(json)}.png';
+    return [
+      if (!_isSame(sourcePath, json) && File(json).existsSync())
+        p.basename(json),
+      if (pngSourcePath != null &&
+          pngSourcePath.isNotEmpty &&
+          !_isSame(pngSourcePath, image) &&
+          File(image).existsSync())
+        p.basename(image),
+    ];
+  }
+
+  static bool _isSame(String path, String other) {
+    if (p.equals(path, other)) return true;
+    try {
+      return FileSystemEntity.identicalSync(path, other);
+    } on FileSystemException {
+      return false; // One of them is missing.
+    }
+  }
+
+  /// Without [replace], this fails if the folder has such files already.
   Future<void> importJson(
     String sourcePath,
     String destinationFolder,
     ModTypeEnum modType,
-    String? pngSourcePath,
-  ) async {
+    String? pngSourcePath, {
+    bool replace = false,
+  }) async {
     final log = ref.read(logProvider.notifier);
     log.info(appText.jsonImportStarted(p.basename(sourcePath)));
     try {
@@ -42,16 +70,28 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
       // Get the filename from the source path
       final fileName = p.basename(sourcePath);
 
+      // Also fails if the file is gone, before anything changes.
+      await File(sourcePath).length();
+      final existing =
+          filesToReplace(sourcePath, destinationFolder, pngSourcePath);
+      if (existing.isNotEmpty && !replace) {
+        throw FormatException(appText.alreadyInFolder(existing.join(', ')));
+      }
+
       // Copy the JSON file to the selected directory
       final targetPath = p.join(destinationFolder, fileName);
-      await File(sourcePath).copy(targetPath);
+      if (!_isSame(sourcePath, targetPath)) {
+        await copyFile(File(sourcePath), targetPath);
+      }
 
       // Copy PNG if provided
       if (pngSourcePath != null && pngSourcePath.isNotEmpty) {
         try {
           final jsonBaseName = p.basenameWithoutExtension(targetPath);
           final pngTargetPath = p.join(destinationFolder, '$jsonBaseName.png');
-          await File(pngSourcePath).copy(pngTargetPath);
+          if (!_isSame(pngSourcePath, pngTargetPath)) {
+            await copyFile(File(pngSourcePath), pngTargetPath);
+          }
           coverChanged(pngTargetPath);
         } catch (e) {
           // PNG failure doesn't prevent JSON import from succeeding
@@ -138,6 +178,7 @@ class ImportBackupNotifier extends StateNotifier<ImportBackupState> {
               );
         }
       }
+      coverChanged('${p.withoutExtension(result.jsonPath)}.png');
       await _indexImport(result.jsonPath, result.kind);
       return result.assets.values.expand((values) => values.keys).toSet();
     } catch (error) {

@@ -103,6 +103,21 @@ Future<void> _copyMode(File from, File to) async {
   }
 }
 
+/// Copies [source] to [target], which only appears when it is complete.
+Future<void> copyFile(File source, String target) async {
+  final temp = await Directory(p.dirname(target)).createTemp('.vault-copy-');
+  try {
+    final part = await source.copy(p.join(temp.path, 'part'));
+    await part.rename(target);
+  } finally {
+    try {
+      await temp.delete(recursive: true);
+    } on FileSystemException {
+      // The copy is what counts.
+    }
+  }
+}
+
 Future<bool> _isComplete(File file) async {
   try {
     return jsonDecode(await file.readAsString()) is Map;

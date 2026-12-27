@@ -114,7 +114,7 @@ void main() {
     expect(summary.of(0, ignoreAudio: false).existing, 2);
   });
 
-  test('a folder that cannot be listed is an error, not an empty folder',
+  test('a folder that cannot be listed is a failure, not an empty folder',
       () async {
     final unreadable = folder(AssetTypeEnum.image);
     await Process.run('chmod', ['000', unreadable]);
@@ -127,9 +127,10 @@ void main() {
       readable = false;
     }
     if (readable) return markTestSkipped('This user can read every folder');
-    await expectLater(
-        AssetFolderWorker(AssetTypeEnum.image, unreadable).find([]),
-        throwsA(anything));
+    final result =
+        await AssetFolderWorker(AssetTypeEnum.image, unreadable).find([]);
+    expect(result.files, isEmpty);
+    expect(result.failure, contains(unreadable));
   }, skip: Platform.isWindows);
 
   test('a file in place of a folder has no files', () async {
@@ -137,6 +138,7 @@ void main() {
     final result =
         await AssetFolderWorker(AssetTypeEnum.image, file.path).find([]);
     expect(result.files, isEmpty);
+    expect(result.failure, isNull);
   });
 
   test('a cancelled worker fails instead of waiting', () async {

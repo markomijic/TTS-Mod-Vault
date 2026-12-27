@@ -82,6 +82,9 @@ final sortAndFilterProvider =
 
 final refreshingSharedAssetsProvider = StateProvider<bool>((ref) => false);
 
+/// How many changes to the definition of a single entry are running.
+final changingEntriesProvider = StateProvider<int>((ref) => 0);
+
 final filteredModsProvider = Provider<List<Mod>>((ref) {
   final order = ref.watch(_modOrderProvider);
   final query = ref.watch(modsSearchQueryProvider).toLowerCase();

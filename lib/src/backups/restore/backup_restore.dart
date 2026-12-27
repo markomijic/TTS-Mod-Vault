@@ -12,7 +12,7 @@ import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
-    show extractDateTimeStampFromString;
+    show extractDateTimeStampFromString, gameNameIn;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum JsonConflictChoice { keepCurrent, useBackup, cancel }
@@ -24,12 +24,23 @@ class JsonImportConflict {
   final int existingAssetCount;
   final int backupAssetCount;
 
+  /// The names of the games. They can be null, as in the file.
+  final String? localName;
+  final String? backupName;
+
+  /// Whether the two files may not be the same game, although their file names
+  /// are equal. The game gives each user the same ones, such as TS_Save_1.
+  final bool hasOtherName;
+
   const JsonImportConflict({
     required this.jsonFileName,
     required this.localDateTimeStamp,
     required this.backupDateTimeStamp,
     required this.existingAssetCount,
     required this.backupAssetCount,
+    this.localName,
+    this.backupName,
+    this.hasOtherName = false,
   });
 }
 
@@ -289,14 +300,23 @@ Future<RestoreResult?> _restore(
   final json = plan.first;
   final local = File(json.path);
   var kept = false;
+  var isOtherGame = false;
   if (ask && await local.exists()) {
-    final backupDate = extractDateTimeStampFromString(
-        utf8.decode(json.file.content, allowMalformed: true));
-    final localDate =
-        extractDateTimeStampFromString(await local.readAsString());
+    final backupText = utf8.decode(json.file.content, allowMalformed: true);
+    final localText =
+        utf8.decode(await local.readAsBytes(), allowMalformed: true);
+    final backupDate = extractDateTimeStampFromString(backupText);
+    final localDate = extractDateTimeStampFromString(localText);
+    final backupName = gameNameIn(backupText);
+    final localName = gameNameIn(localText);
+    // A number is the Workshop ID, so that is the same mod.
+    final hasOtherName = backupName != localName &&
+        !(json.kind == ModTypeEnum.mod &&
+            RegExp(r'^\d+$').hasMatch(p.basenameWithoutExtension(json.path)));
     final oldTime = int.tryParse(backupDate ?? '');
     final currentTime = int.tryParse(localDate ?? '');
-    if (oldTime != null && currentTime != null && currentTime > oldTime) {
+    if (hasOtherName ||
+        oldTime != null && currentTime != null && currentTime > oldTime) {
       final existing =
           library.where((m) => p.equals(m.jsonFilePath, json.path)).firstOrNull;
       final choice = await _ask(
@@ -307,17 +327,26 @@ Future<RestoreResult?> _restore(
           backupDateTimeStamp: backupDate,
           existingAssetCount: existing?.existingAssetCount ?? 0,
           backupAssetCount: plan.where((e) => e.asset != null).length,
+          localName: localName,
+          backupName: backupName,
+          hasOtherName: hasOtherName,
         ),
       );
       if (choice == JsonConflictChoice.cancel) return null;
       kept = choice == JsonConflictChoice.keepCurrent;
+      isOtherGame = hasOtherName;
     }
   }
 
   final assets = <AssetTypeEnum, Map<String, String>>{};
   final failed = <String, String>{};
+  final cover = '${p.withoutExtension(json.path)}.png';
   for (final (index, entry) in plan.indexed) {
-    if (index == 0 && kept) {
+    // The image next to the JSON file belongs to it.
+    final isKept = index == 0 ||
+        p.equals(entry.path, cover) &&
+            (isOtherGame || File(cover).existsSync());
+    if (kept && isKept) {
       entry.file.clear();
       continue;
     }

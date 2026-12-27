@@ -60,7 +60,9 @@ the remainder of the same handle through the ten-line parser, preserving
 Date fallback and split UTF-8 characters.
 Entries are split among workers by the byte size from the header's file stat.
 These read the whole definition and report missing or truncated files, which
-make the scan incomplete. Empty definitions do too.
+make the scan incomplete. Empty definitions do too, and links whose target is missing,
+because it can be a folder on a drive that isn't connected. An asset folder that can't be
+read has the same effect, but the library still loads.
 [Worker code](../lib/src/library/loading/library_isolates.dart) handles file
 processing.
 A missing configured root is a load error. A partial scan can produce warnings
@@ -237,7 +239,10 @@ Only successful writes belong in the index. Preserve the
 
 [Several backups](../lib/src/backups/ui/backup_actions.dart) are imported from the oldest file
 to the newest, so the newest backup of an entry has the last word. The user chooses once what
-happens to newer local JSON files. "Skip backups that are already imported" skips each backup
+happens to newer local JSON files. A local file with another game name in it is asked about
+each time, because the game gives everybody the same names, such as `TS_Save_1`. Workshop IDs
+are the same mod under any name.
+"Import JSON" asks before it replaces files. "Skip backups that are already imported" skips each backup
 that an entry uses, also when several entries fit. It skips older backups with the same name
 only if the name ends with a Workshop ID, because other names can belong to several entries.
 

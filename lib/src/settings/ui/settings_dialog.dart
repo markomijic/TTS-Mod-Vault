@@ -5,7 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart'
     show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;
 import 'package:flutter_hooks/flutter_hooks.dart'
-    show HookWidget, useFocusNode, useState, useTextEditingController;
+    show
+        HookWidget,
+        useEffect,
+        useFocusNode,
+        useRef,
+        useState,
+        useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
@@ -1035,6 +1041,16 @@ class SettingsNetworkColumn extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isCheckingDomains = useState(false);
+    // Nothing else shows the check, so it ends with this page. Later, because
+    // providers can't change while widgets go away.
+    final downloads = ref.read(downloadProvider.notifier);
+    final isChecking = useRef(false);
+    useEffect(
+      () => () {
+        if (isChecking.value) Future(downloads.cancelAllDownloads);
+      },
+      const [],
+    );
 
     return SingleChildScrollView(
       child: Column(
@@ -1103,6 +1119,7 @@ class SettingsNetworkColumn extends HookConsumerWidget {
                   ? null
                   : () async {
                       isCheckingDomains.value = true;
+                      isChecking.value = true;
                       try {
                         final results = await ref
                             .read(downloadProvider.notifier)
@@ -1114,6 +1131,7 @@ class SettingsNetworkColumn extends HookConsumerWidget {
                           );
                         }
                       } finally {
+                        isChecking.value = false;
                         if (context.mounted) isCheckingDomains.value = false;
                       }
                     },

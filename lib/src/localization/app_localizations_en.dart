@@ -860,6 +860,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get conflictOtherTitle => 'Your file has another name';
+
+  @override
+  String conflictOtherQuestion(
+    Object file,
+    Object localName,
+    Object backupName,
+  ) {
+    return 'You already have a file called \"$file\", but the name of the game in it is different.\n\nYours: $localName\nIn the backup: $backupName\n\nWhich one do you want to keep?';
+  }
+
+  @override
+  String importReplaceConfirm(Object files) {
+    return 'The folder already has:\n$files\n\nDo you want to replace it?';
+  }
+
+  @override
+  String get replaceButton => 'Replace';
+
+  @override
+  String alreadyInFolder(Object files) {
+    return 'already in the folder: $files';
+  }
+
+  @override
   String get conflictTitle => 'The backup is older than your file';
 
   @override
@@ -894,7 +919,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get conflictAssetsNote =>
-      'This is only about the JSON file. The asset files are imported either way.';
+      'This is only about the JSON file and its image. The asset files are imported either way.';
 
   @override
   String get useBackupJsonFile => 'Use the backup\'s file';
@@ -1914,6 +1939,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fileNameInvalid => 'the file name is invalid';
 
   @override
+  String imageExistsInFolder(Object file) {
+    return '$file.png is already in the folder';
+  }
+
+  @override
   String jsonExistsInFolder(Object file) {
     return '$file.json is already in the folder';
   }
@@ -2019,6 +2049,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String bytesRead(Object count, Object total) {
     return 'only $count of $total bytes read';
+  }
+
+  @override
+  String linkLeadsNowhere(Object path) {
+    return 'The target of this link is missing: $path';
+  }
+
+  @override
+  String assetFolderUnreadable(Object reason) {
+    return 'Could not read an asset folder: $reason';
   }
 
   @override

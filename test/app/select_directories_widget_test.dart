@@ -65,6 +65,18 @@ class _Picker extends FilePickerPlatform {
   }) async => Uri.file(saves);
 }
 
+class _BrokenPicker extends FilePickerPlatform {
+  @override
+  Future<Uri?> pickDirectory({
+    String? dialogTitle,
+    String? initialDirectory,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => throw UnsupportedError('No file dialog');
+}
+
 class _Library extends ModsStateNotifier {
   int loads = 0;
 
@@ -272,6 +284,38 @@ void main() {
     await checkVisible('Choose Saves folder');
     await checkVisible('Exit');
     await checkVisible('Load');
+  });
+
+  testWidgets('a picker that fails leaves the page usable', (tester) async {
+    final previous = FilePickerPlatform.instance;
+    addTearDown(() => FilePickerPlatform.instance = previous);
+    FilePickerPlatform.instance = _BrokenPicker();
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: SelectDirectoriesWidget(
+              initialModsDirExists: false,
+              initialSavesDirExists: false,
+              onLoad: () async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> press(String label) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
+
+    await press('Choose TTS data folder');
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await press('Choose Mods folder');
+    await press('Choose Saves folder');
   });
 
   testWidgets(

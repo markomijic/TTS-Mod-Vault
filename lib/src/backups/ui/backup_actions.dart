@@ -5,11 +5,11 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
-    show existingBackupsProvider;
+    show existingBackupsProvider, importBackupProvider;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
-    show JsonConflictChoice;
+    show JsonConflictChoice, JsonImportConflict;
 import 'package:tts_mod_vault/src/backups/ui/dialogs/import_backups_dialog.dart'
     show ImportBackupsDialog, ImportOptions, NewerFiles;
 import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart'
@@ -175,6 +175,25 @@ Future<void> deleteAllBackups(
   if (confirmed) await _delete(scope, backups);
 }
 
+/// Asks before it replaces a file.
+Future<void> importJsonFile(BuildContext context, String jsonPath,
+    String folder, ModTypeEnum type, String? imagePath) async {
+  final scope = _Scope(context);
+  final importer = scope.container.read(importBackupProvider.notifier);
+  final existing = importer.filesToReplace(jsonPath, folder, imagePath);
+  if (existing.isNotEmpty &&
+      !await askToConfirm(
+        scope.context,
+        appText.importReplaceConfirm(existing.join('\n')),
+        confirmLabel: appText.replaceButton,
+      )) {
+    return;
+  }
+  if (scope.isBusy) return;
+  await importer.importJson(jsonPath, folder, type, imagePath,
+      replace: existing.isNotEmpty);
+}
+
 String get _forGood => appText.deletedForGood;
 
 /// What outlives the menu or button that started the action.
@@ -210,7 +229,8 @@ Future<void> _import(
   await scope.container.read(bulkActionsProvider.notifier).importBackups(
         filePaths: paths,
         targetJsonDirs: folders,
-        onJsonConflict: (conflict) async => switch (newerFiles) {
+        onJsonConflict: (conflict) async => switch (
+            choiceFor(conflict, newerFiles)) {
           NewerFiles.keepMine => JsonConflictChoice.keepCurrent,
           NewerFiles.useBackup => JsonConflictChoice.useBackup,
           NewerFiles.ask => scope.context.mounted
@@ -219,6 +239,11 @@ Future<void> _import(
         },
       );
 }
+
+/// The user [chose] what happens to newer files of the same game. Any other file
+/// needs its own answer.
+NewerFiles choiceFor(JsonImportConflict conflict, NewerFiles chose) =>
+    conflict.hasOtherName ? NewerFiles.ask : chose;
 
 Future<void> _delete(_Scope scope, List<ExistingBackup> backups) async {
   if (scope.isBusy) return;

@@ -1433,6 +1433,40 @@ abstract class AppLocalizations {
   /// **'Import to: {folder}'**
   String importTo(Object folder);
 
+  /// No description provided for @conflictOtherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your file has another name'**
+  String get conflictOtherTitle;
+
+  /// No description provided for @conflictOtherQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a file called \"{file}\", but the name of the game in it is different.\n\nYours: {localName}\nIn the backup: {backupName}\n\nWhich one do you want to keep?'**
+  String conflictOtherQuestion(
+    Object file,
+    Object localName,
+    Object backupName,
+  );
+
+  /// No description provided for @importReplaceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder already has:\n{files}\n\nDo you want to replace it?'**
+  String importReplaceConfirm(Object files);
+
+  /// No description provided for @replaceButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get replaceButton;
+
+  /// No description provided for @alreadyInFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'already in the folder: {files}'**
+  String alreadyInFolder(Object files);
+
   /// No description provided for @conflictTitle.
   ///
   /// In en, this message translates to:
@@ -1466,7 +1500,7 @@ abstract class AppLocalizations {
   /// No description provided for @conflictAssetsNote.
   ///
   /// In en, this message translates to:
-  /// **'This is only about the JSON file. The asset files are imported either way.'**
+  /// **'This is only about the JSON file and its image. The asset files are imported either way.'**
   String get conflictAssetsNote;
 
   /// No description provided for @useBackupJsonFile.
@@ -2943,6 +2977,12 @@ abstract class AppLocalizations {
   /// **'the file name is invalid'**
   String get fileNameInvalid;
 
+  /// No description provided for @imageExistsInFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'{file}.png is already in the folder'**
+  String imageExistsInFolder(Object file);
+
   /// No description provided for @jsonExistsInFolder.
   ///
   /// In en, this message translates to:
@@ -3080,6 +3120,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'only {count} of {total} bytes read'**
   String bytesRead(Object count, Object total);
+
+  /// No description provided for @linkLeadsNowhere.
+  ///
+  /// In en, this message translates to:
+  /// **'The target of this link is missing: {path}'**
+  String linkLeadsNowhere(Object path);
+
+  /// No description provided for @assetFolderUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read an asset folder: {reason}'**
+  String assetFolderUnreadable(Object reason);
 
   /// No description provided for @couldNotRecoverWorkshopFile.
   ///

@@ -10,6 +10,15 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/backups/backup_state.dart';
 import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart';
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart';
+import 'package:material_ui/material_ui.dart' show Builder, MaterialApp, Text, TextButton;
+import 'package:tts_mod_vault/src/backups/ui/backup_actions.dart'
+    show choiceFor, importJsonFile;
+import 'package:tts_mod_vault/src/backups/ui/dialogs/import_backups_dialog.dart'
+    show NewerFiles;
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
+    show gameNameIn;
+import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart'
+    show showJsonConflictDialog;
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
@@ -311,5 +320,222 @@ void main() {
     expect(await image.exists(), isFalse);
     expect(await saves.list().isEmpty, isTrue);
     expect(container.read(importBackupProvider).failedPaths, [archive.path]);
+  });
+
+  group('a backup of another game with the same file name', () {
+    // Newer than the local file, which alone would not ask.
+    const other = '{"SaveName":"The \\"Other\\" Game","EpochTime":1900000000}';
+
+    test('asks, and the answer counts', () async {
+      final json =
+          await File(p.join(saves.path, 'TS_Save_1.json')).writeAsString(newer);
+      await pack({'Saves/TS_Save_1.json': other});
+      for (final (choice, expected) in [
+        (JsonConflictChoice.cancel, newer),
+        (JsonConflictChoice.keepCurrent, newer),
+        (JsonConflictChoice.useBackup, other),
+      ]) {
+        JsonImportConflict? asked;
+        await importer.importBackupFromPath(archive.path,
+            onJsonConflict: (conflict) async {
+          asked = conflict;
+          return choice;
+        });
+        expect(asked!.hasOtherName, isTrue);
+        expect(asked!.localName, 'Later');
+        expect(asked!.backupName, 'The "Other" Game');
+        expect(await json.readAsString(), expected);
+      }
+    });
+
+    test('leaves my image with my file', () async {
+      final json =
+          await File(p.join(saves.path, 'TS_Save_1.json')).writeAsString(newer);
+      final cover = File(p.join(saves.path, 'TS_Save_1.png'));
+      await pack({'Saves/TS_Save_1.json': other, 'Saves/TS_Save_1.png': 'theirs'});
+      Future<void> restore(JsonConflictChoice choice) =>
+          importer.importBackupFromPath(archive.path,
+              onJsonConflict: (_) async => choice);
+      await restore(JsonConflictChoice.keepCurrent);
+      expect(await cover.exists(), isFalse);
+      await cover.writeAsString('mine');
+      await restore(JsonConflictChoice.keepCurrent);
+      expect(await cover.readAsString(), 'mine');
+      // The same game, but older in the backup.
+      await json.writeAsString(newer);
+      await pack({
+        'Saves/TS_Save_1.json': newer.replaceFirst('18', '17'),
+        'Saves/TS_Save_1.png': 'theirs',
+      });
+      await restore(JsonConflictChoice.keepCurrent);
+      expect(await cover.readAsString(), 'mine');
+      await cover.delete();
+      await restore(JsonConflictChoice.keepCurrent);
+      expect(await cover.readAsString(), 'theirs');
+      await cover.writeAsString('mine');
+      await restore(JsonConflictChoice.useBackup);
+      expect(await cover.readAsString(), 'theirs');
+    });
+
+    test('is told apart by the objects if it has no name', () async {
+      const red = '{"SaveName":"","ObjectStates":[{"Nickname":"Red"}]}';
+      const blue = '{"SaveName":"","ObjectStates":[{"Nickname":"Blue"}]}';
+      expect(gameNameIn('{"SaveName":"","ObjectStates":[{"Nickname":""}]}'),
+          isNull);
+      final folder = p.join(saves.path, 'Saved Objects');
+      await Directory(folder).create();
+      final json = await File(p.join(folder, 'Dice.json')).writeAsString(red);
+      await pack({'Saves/Saved Objects/Dice.json': blue});
+      await importer.importBackupFromPath(archive.path,
+          onJsonConflict: (_) async => JsonConflictChoice.keepCurrent);
+      expect(await json.readAsString(), red);
+    });
+
+    test('is asked about whatever the choice for newer files was', () {
+      for (final chose in NewerFiles.values) {
+        for (final isOther in [true, false]) {
+          final conflict = JsonImportConflict(
+            jsonFileName: 'TS_Save_1.json',
+            localDateTimeStamp: null,
+            backupDateTimeStamp: null,
+            existingAssetCount: 0,
+            backupAssetCount: 0,
+            hasOtherName: isOther,
+          );
+          expect(choiceFor(conflict, chose), isOther ? NewerFiles.ask : chose);
+        }
+      }
+    });
+
+    test('is the same mod if the file name is a Workshop ID', () async {
+      final folder = await Directory(p.join(mods.path, 'Workshop')).create();
+      final json = await File(p.join(folder.path, '123.json')).writeAsString(newer);
+      await pack({'Mods/Workshop/123.json': other});
+      await importer.importBackupFromPath(archive.path,
+          onJsonConflict: (_) async => throw StateError('asked'));
+      expect(await json.readAsString(), other);
+    });
+
+    testWidgets('has its own question', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showJsonConflictDialog(
+              context,
+              const JsonImportConflict(
+                jsonFileName: 'TS_Save_1.json',
+                localDateTimeStamp: '1',
+                backupDateTimeStamp: '2',
+                existingAssetCount: 0,
+                backupAssetCount: 0,
+                localName: 'Mine',
+                backupName: 'Theirs',
+                hasOtherName: true,
+              ),
+            ),
+            child: const Text('Show'),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your file has another name'), findsOneWidget);
+      expect(find.textContaining('Yours: Mine'), findsOneWidget);
+      expect(find.textContaining('In the backup: Theirs'), findsOneWidget);
+    });
+  });
+
+  group('"Import JSON"', () {
+    late File source;
+    late File image;
+    setUp(() async {
+      final folder = await Directory(p.join(root.path, 'Downloads')).create();
+      source = await File(p.join(folder.path, 'TS_Save_1.json'))
+          .writeAsString(older);
+      image = await File(p.join(folder.path, 'cover.png')).writeAsString('new');
+    });
+
+    test('only replaces files when told to', () async {
+      final json =
+          await File(p.join(saves.path, 'TS_Save_1.json')).writeAsString(newer);
+      final cover =
+          await File(p.join(saves.path, 'TS_Save_1.png')).writeAsString('mine');
+      expect(importer.filesToReplace(source.path, saves.path, image.path),
+          ['TS_Save_1.json', 'TS_Save_1.png']);
+      expect(importer.filesToReplace(source.path, saves.path, null),
+          ['TS_Save_1.json']);
+      await importer.importJson(
+          source.path, saves.path, ModTypeEnum.save, image.path);
+      expect(await json.readAsString(), newer);
+      expect(await cover.readAsString(), 'mine');
+      await importer.importJson(
+          source.path, saves.path, ModTypeEnum.save, image.path,
+          replace: true);
+      expect(await json.readAsString(), older);
+      expect(await cover.readAsString(), 'new');
+      expect(await saves.list().length, 2);
+    });
+
+    test('a file that is gone since it was chosen is a normal failure',
+        () async {
+      final json =
+          await File(p.join(saves.path, 'TS_Save_1.json')).writeAsString(newer);
+      await source.delete();
+      expect(importer.filesToReplace(source.path, saves.path, null),
+          ['TS_Save_1.json']);
+      await importer.importJson(source.path, saves.path, ModTypeEnum.save, null,
+          replace: true);
+      expect(await json.readAsString(), newer);
+
+      await source.writeAsString(older);
+      await File(p.join(saves.path, 'TS_Save_1.png')).writeAsString('mine');
+      await image.delete();
+      await importer.importJson(
+          source.path, saves.path, ModTypeEnum.save, image.path,
+          replace: true);
+      expect(await json.readAsString(), older);
+    });
+
+    test('takes a file that is in the folder already', () async {
+      final json =
+          await File(p.join(saves.path, 'TS_Save_1.json')).writeAsString(newer);
+      expect(importer.filesToReplace(json.path, saves.path, null), isEmpty);
+      await importer.importJson(json.path, saves.path, ModTypeEnum.save, null);
+      expect(await json.readAsString(), newer);
+    });
+
+    testWidgets('asks before it replaces a file', (tester) async {
+      final json = File(p.join(saves.path, 'TS_Save_1.json'));
+      json.writeAsStringSync(newer);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => importJsonFile(
+                  context, source.path, saves.path, ModTypeEnum.save, null),
+              child: const Text('Import'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Import'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('TS_Save_1.json'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(json.readAsStringSync(), newer);
+
+      await tester.tap(find.text('Import'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Replace'));
+        for (var i = 0; i < 100 && json.readAsStringSync() == newer; i++) {
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      expect(json.readAsStringSync(), older);
+    });
   });
 }

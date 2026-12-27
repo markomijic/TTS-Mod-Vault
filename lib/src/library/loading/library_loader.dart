@@ -129,6 +129,7 @@ Future<ModsState> loadLibrary({
       if (entryUrls.containsKey(entry.entryKey)) entry,
   ];
   final assets = await assetFolders.finish();
+  warnings.addAll(assets.failures.map(appText.assetFolderUnreadable));
 
   final allInvalidUrlResults = storage.getAllModInvalidUrlResults();
   final mods = <Mod>[];
@@ -183,7 +184,9 @@ Future<ModsState> loadLibrary({
       saves: saves,
       savedObjects: savedObjects,
       scanIncomplete:
-          skipped.isNotEmpty || scans.any((scan) => scan.warnings.isNotEmpty),
+          skipped.isNotEmpty ||
+              assets.failures.isNotEmpty ||
+              scans.any((scan) => scan.warnings.isNotEmpty),
       skippedPaths: Map.unmodifiable(skipped),
       loadWarnings: List.unmodifiable(warnings));
 }

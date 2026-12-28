@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart'
     show kPrimaryButton, kSecondaryButton, PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/shared/widgets/grid_card_style.dart'
+    show GridCardTitle, gridCardDecoration;
 import 'package:tts_mod_vault/src/shared/widgets/grid_cover.dart'
     show GridCover;
 import 'package:flutter/services.dart' show HardwareKeyboard;
@@ -113,15 +115,9 @@ class ModsGridCard extends HookConsumerWidget {
         },
         child: AnimatedContainer(
           duration: Duration(milliseconds: 150),
-          decoration: BoxDecoration(
-            border: Border.all(
-              width: 4,
-              color: isSelected
-                  ? Colors.white
-                  : isHovered.value
-                  ? Colors.white70
-                  : Colors.transparent,
-            ),
+          decoration: gridCardDecoration(
+            selected: isSelected,
+            hovered: isHovered.value,
           ),
           child: Stack(
             children: [
@@ -146,24 +142,10 @@ class ModsGridCard extends HookConsumerWidget {
                   child: Icon(Icons.extension_sharp, size: 48),
                 ),
               if (showTitleOnCards || mod.modType == ModTypeEnum.save)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
-                      child: Container(
-                        color: Colors.black.withAlpha(140),
-                        width: double.infinity,
-                        padding: EdgeInsets.all(4),
-                        child: Text(
-                          mod.modType != ModTypeEnum.save
-                              ? mod.saveName
-                              : '${mod.jsonFileName}\n${mod.saveName}',
-                          style: TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ),
-                  ),
+                GridCardTitle(
+                  mod.modType != ModTypeEnum.save
+                      ? mod.saveName
+                      : '${mod.jsonFileName}\n${mod.saveName}',
                 ),
               if (mod.modType != ModTypeEnum.savedObject &&
                   mod.isDownloadComplete)

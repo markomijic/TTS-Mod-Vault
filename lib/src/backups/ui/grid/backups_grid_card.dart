@@ -1,6 +1,7 @@
 import 'dart:io' show File;
-import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/shared/widgets/grid_card_style.dart'
+    show GridCardTitle, gridCardDecoration;
 import 'package:tts_mod_vault/src/shared/widgets/grid_cover.dart'
     show GridCover;
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized, useState;
@@ -62,15 +63,9 @@ class BackupsGridCard extends HookConsumerWidget {
         onPointerDown: (event) =>
             onBackupPointerDown(context, ref, event, backup),
         child: Container(
-          decoration: BoxDecoration(
-            border: Border.all(
-              width: 4,
-              color: isSelected
-                  ? Colors.white
-                  : isHovered.value
-                  ? Colors.white70
-                  : Colors.transparent,
-            ),
+          decoration: gridCardDecoration(
+            selected: isSelected,
+            hovered: isHovered.value,
           ),
           child: ClipRect(
             child: Stack(
@@ -154,29 +149,7 @@ class BackupsGridCard extends HookConsumerWidget {
                     ),
                   ),
                 ),
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
-                      child: Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withAlpha(140),
-                        ),
-                        child: Text(
-                          backupFilename,
-                          maxLines: 5,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                GridCardTitle(backupFilename, maxLines: 5),
               ],
             ),
           ),

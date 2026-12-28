@@ -19,6 +19,12 @@ feature can stay flat.
 | `shared/` | Reused widgets, dialogs, formatting, desktop integration and the shared Dio client |
 | `localization/` | All text that users see, its generated code and `appText` to get it |
 
+The Mods and Backups grids share layout and reveal scrolling through
+[LibraryGrid](../lib/src/library/ui/grid/library_grid.dart). Their cards share
+[border and title styling](../lib/src/shared/widgets/grid_card_style.dart).
+Each feature owns selection, pointer actions, badges and title rules. Only the
+Mods grid pauses badge blur while scrolling.
+
 ## Imports and ownership
 
 - Keep widgets and presentation helpers in the owning feature's `ui/` directory.

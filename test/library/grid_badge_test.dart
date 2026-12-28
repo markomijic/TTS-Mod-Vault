@@ -5,6 +5,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/assets/asset_lists.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
+import 'package:tts_mod_vault/src/backups/ui/grid/backups_grid.dart';
+import 'package:tts_mod_vault/src/backups/ui/select_backup.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/library/reveal_mod.dart';
 import 'package:tts_mod_vault/src/library/ui/grid/mods_grid.dart';
@@ -28,7 +31,69 @@ Mod _save(int i) => Mod(
   hasAudioAssets: false,
 );
 
+ExistingBackup _backup(int i) => ExistingBackup(
+  filename: 'Archive $i.ttsmod',
+  filepath: 'backups/Archive $i.ttsmod',
+  parentFolderName: 'backups',
+  lastModifiedTimestamp: i,
+  totalAssetCount: 1,
+  fileSize: 1024,
+);
+
 void main() {
+  for (final backups in [false, true]) {
+    testWidgets(
+      '${backups ? "Backup" : "Save"} grid resizes and keeps title rules',
+      (tester) async {
+        final grid = backups
+            ? BackupsGrid(backups: List.generate(8, _backup))
+            : ModsGrid(mods: List.generate(8, _save));
+        for (final (width, columns) in [(500.0, 1), (501.0, 2), (700.0, 3)]) {
+          await tester.pumpWidget(
+            ProviderScope(
+              child: MaterialApp(
+                home: Scaffold(
+                  body: SizedBox(width: width, child: grid),
+                ),
+              ),
+            ),
+          );
+          final layout =
+              tester.widget<GridView>(find.byType(GridView)).gridDelegate
+                  as SliverGridDelegateWithFixedCrossAxisCount;
+          expect(layout.crossAxisCount, columns);
+          expect(layout.mainAxisSpacing, 20);
+          expect(layout.crossAxisSpacing, 20);
+          final title = tester.widget<Text>(
+            find.text(backups ? 'Archive 0' : '0.json\nGame 0'),
+          );
+          expect(title.maxLines, backups ? 5 : null);
+          expect(title.overflow, backups ? TextOverflow.ellipsis : null);
+        }
+      },
+    );
+  }
+
+  testWidgets('revealing a backup scrolls to its archive path', (tester) async {
+    final container = ProviderContainer.test();
+    final backups = List.generate(48, _backup);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(body: BackupsGrid(backups: backups)),
+        ),
+      ),
+    );
+    final target = find.text('Archive 47');
+    expect(target, findsNothing);
+    container.read(backupToRevealProvider.notifier).state =
+        backups.last.filepath;
+    await tester.pumpAndSettle();
+    expect(container.read(backupToRevealProvider), isNull);
+    expect(target.hitTestable(), findsOneWidget);
+  });
+
   testWidgets('wheel scrolling pauses only badge blur until the grid settles', (
     tester,
   ) async {

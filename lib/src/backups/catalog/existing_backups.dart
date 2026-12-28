@@ -340,7 +340,9 @@ Future<List<int>> _countAssetsForFiles(List<String> filePaths) async {
 Future<List<File>> _findBackups(
     Directory folder, List<String> unreadable) async {
   final files = <File>[];
-  final folders = [folder];
+  final scanRoot = _listingPath(folder.path);
+  final original = scanRoot == folder.path ? null : path.normalize(folder.path);
+  final folders = [Directory(scanRoot)];
   while (folders.isNotEmpty) {
     final entities = folders
         .removeLast()
@@ -354,11 +356,32 @@ Future<List<File>> _findBackups(
           path.extension(entity.path).toLowerCase() == '.ttsmod' &&
           !isMacCompanion(entity.path) &&
           (entity is File || await FileSystemEntity.isFile(entity.path))) {
-        files.add(File(entity.path));
+        // Keep the configured path for matching, cache keys and display.
+        files.add(File(original == null
+            ? entity.path
+            : entity.path.replaceFirst(scanRoot, original)));
       }
     }
   }
   return files;
+}
+
+// Recursive Windows listings can fail at MAX_PATH even when individual files
+// open normally. Use extended syntax only for ordinary absolute roots.
+String _listingPath(String root) {
+  if (!Platform.isWindows ||
+      !path.isAbsolute(root) ||
+      path.isRootRelative(root)) {
+    return root;
+  }
+  final normalized = path.normalize(root);
+  if (normalized.startsWith(r'\\?\') || normalized.startsWith(r'\\.\')) {
+    return root;
+  }
+  if (normalized.startsWith(r'\\')) {
+    return r'\\?\UNC\' + normalized.substring(2);
+  }
+  return r'\\?\' + normalized;
 }
 
 /// On Windows, Dart also lists some normal folders as links, such as the main

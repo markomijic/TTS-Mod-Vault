@@ -211,7 +211,8 @@ void main() {
       final mod = (await fixture.load())[name]!;
       expect(mod.assetCount, 2);
       expect(mod.existingAssetCount, 1);
-      expect(mod.assetLists.models.single.filePath, model.path);
+      expect(p.normalize(mod.assetLists.models.single.filePath!),
+          p.normalize(model.path));
       expect(mod.assetLists.images.single.fileExists, isFalse);
       // The same after a change to a single entry.
       final updated = await fixture.library.updateSelectedMod(mod);

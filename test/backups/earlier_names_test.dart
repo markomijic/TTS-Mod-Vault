@@ -96,7 +96,7 @@ void main() {
       await fixture.load();
       final first = fixture.library
           .getAllMods()
-          .singleWhere((mod) => mod.jsonFilePath.contains('A'));
+          .singleWhere((mod) => p.basename(p.dirname(mod.jsonFilePath)) == 'A');
       expect(first.backup, isNotNull);
       expect(await fixture.library.renameMod(first, 'Cube', renameBackup: true),
           isTrue);

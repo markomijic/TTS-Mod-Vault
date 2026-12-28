@@ -104,12 +104,16 @@ void main() {
       await container.read(backupCacheProvider).initialize();
       // Together over 255 characters, with each name short enough for a file
       final folder = await Directory(
-              p.join(root.path, 'Backups', 'Ж' * 100, 'Ж' * 100))
+              p.join(root.path, 'Backups', 'Ж' * 100, 'Ж' * 100, 'Ж' * 60))
           .create(recursive: true);
       final archive = ZipEncoder().encode(Archive()
         ..addFile(ArchiveFile.string('Mods/Images/a.png', 'x')));
-      for (final name in ['Game', 'Ж' * 100]) {
-        await File(p.join(folder.path, '$name.ttsmod')).writeAsBytes(archive);
+      final paths = [
+        for (final name in ['Game', 'Ж' * 100])
+          p.join(folder.path, '$name.ttsmod'),
+      ];
+      for (final path in paths) {
+        await File(path).writeAsBytes(archive);
       }
       container
           .read(directoriesProvider.notifier)
@@ -119,6 +123,7 @@ void main() {
             .read(existingBackupsProvider.notifier)
             .loadExistingBackups();
         final backups = container.read(existingBackupsProvider).backups;
+        expect(backups.map((b) => b.filepath), unorderedEquals(paths));
         expect(backups.map((b) => b.totalAssetCount), [1, 1]);
       }
     });

@@ -1,4 +1,4 @@
-import 'dart:io' show FileSystemException;
+import 'dart:io' show Directory, FileSystemException;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -14,7 +14,7 @@ class _Folder extends Fake implements DataFolder {
   int tries = 0;
 
   @override
-  String get path => '/nowhere';
+  String get path => Directory.systemTemp.absolute.path;
   @override
   Future<String?> Function() get earlier => () async => null;
   @override

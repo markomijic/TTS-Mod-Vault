@@ -62,3 +62,9 @@ and over the display's refresh interval, respectively.
 Memory columns in MiB follow empty, loaded, ready, searched, scrolled down,
 returned and disposed. See [desktop results](../docs/desktop-profile.md)
 for scope and limitations.
+
+On `faster-load`, the grid and list own their reveal controllers. The
+harness drives the vertical scroll position attached to the content and
+leaves disposal to the widgets. See the [grid comparison](../docs/grid-scroll.md)
+for the branch-specific samples. The Backups section uses its own widgets
+and is outside this benchmark.

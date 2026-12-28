@@ -59,10 +59,13 @@ Future<void> memory(String phase) async {
   }
 }
 
-T findState<T extends State>() {
+T findState<T extends State>([bool Function(T)? matches]) {
   T? result;
   void visit(Element e) {
-    if (e is StatefulElement && e.state is T) result = e.state as T;
+    if (e is StatefulElement && e.state is T) {
+      final state = e.state as T;
+      if (matches == null || matches(state)) result = state;
+    }
     e.visitChildren(visit);
   }
 
@@ -120,7 +123,7 @@ Future<void> run() async {
   );
   await c.read(modsProvider.future);
   await memory('loaded');
-  final scroll = ScrollController();
+
   final resultFrames = <String, int>{};
   runApp(
     UncontrolledProviderScope(
@@ -133,22 +136,17 @@ Future<void> run() async {
               children: [
                 Search(searchQueryProvider: modsSearchQueryProvider),
                 Expanded(
-                  child: PrimaryScrollController(
-                    controller: scroll,
-                    automaticallyInheritForPlatforms: TargetPlatform.values
-                        .toSet(),
-                    child: Consumer(
-                      builder: (context, ref, _) {
-                        final items = ref.watch(filteredModsProvider);
-                        resultFrames.putIfAbsent(
-                          ref.watch(modsSearchQueryProvider),
-                          () => frame,
-                        );
-                        return grid
-                            ? ModsGrid(mods: items)
-                            : ModsList(mods: items);
-                      },
-                    ),
+                  child: Consumer(
+                    builder: (context, ref, _) {
+                      final items = ref.watch(filteredModsProvider);
+                      resultFrames.putIfAbsent(
+                        ref.watch(modsSearchQueryProvider),
+                        () => frame,
+                      );
+                      return grid
+                          ? ModsGrid(mods: items)
+                          : ModsList(mods: items);
+                    },
                   ),
                 ),
               ],
@@ -229,6 +227,9 @@ Future<void> run() async {
   frames.clear();
   edits.clear();
   await memory('searched');
+  final scroll = findState<ScrollableState>(
+    (state) => state.widget.axisDirection == AxisDirection.down,
+  ).position;
   for (int pass = 0; pass < 2; pass++) {
     final first = frame;
     await scroll.animateTo(
@@ -242,7 +243,7 @@ Future<void> run() async {
         .where((t) => t.frameNumber > first && t.frameNumber <= last)
         .map(metrics)
         .toList();
-    if (batch.length < 10 || scroll.offset != (pass == 0 ? 12000 : 0)) {
+    if (batch.length < 10 || scroll.pixels != (pass == 0 ? 12000 : 0)) {
       throw StateError('Invalid scroll');
     }
     emit({'pass': pass, 'frames': batch});
@@ -255,7 +256,7 @@ Future<void> run() async {
   runApp(const MaterialApp(home: Scaffold()));
   await binding.endOfFrame;
   c.dispose();
-  scroll.dispose();
+
   PaintingBinding.instance.imageCache.clear();
   await Future<void>.delayed(const Duration(seconds: 1));
 }

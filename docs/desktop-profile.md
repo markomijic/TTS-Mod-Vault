@@ -1,5 +1,8 @@
 # Windows desktop profile for dev3
 
+This historical baseline predates the unified library. See the
+[faster-load measurements](grid-scroll.md) for the updated grid.
+
 This is a baseline for [the Mods search and scrolling workload](../benchmark/README.md#windows-desktop-ui-profile).
 [Raw samples](../benchmark/desktop.jsonl) cover the production Search field,
 filteredModsProvider, ModsGrid and ModsList. No application behavior changed.

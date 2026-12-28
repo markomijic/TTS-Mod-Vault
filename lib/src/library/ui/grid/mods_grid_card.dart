@@ -1,6 +1,7 @@
 import 'dart:io' show File;
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart'
     show kPrimaryButton, kSecondaryButton, PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
@@ -29,8 +30,9 @@ import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ModsGridCard extends HookConsumerWidget {
   final Mod mod;
+  final ValueListenable<bool> badgeBlur;
 
-  const ModsGridCard({super.key, required this.mod});
+  const ModsGridCard({super.key, required this.mod, required this.badgeBlur});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -194,8 +196,13 @@ class ModsGridCard extends HookConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(4),
                   child: ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 2.0, sigmaY: 2.0),
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: badgeBlur,
+                      builder: (context, enabled, child) => BackdropFilter(
+                        enabled: enabled,
+                        filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                        child: child,
+                      ),
                       child: Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.all(Radius.circular(4)),

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter_hooks/flutter_hooks.dart' show useEffect, useValueNotifier;
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
@@ -35,9 +38,35 @@ class _Grid extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scroll = useRevealScroll(
+        ref, modToRevealProvider, mods, (mod) => mod.jsonFilePath, crossAxisCount);
+    final badgeBlur = useValueNotifier(true);
+    useEffect(() {
+      Timer? restore;
+      void onScroll() {
+        // A wheel tick can start and stop in one frame. Keep the blur off
+        // between ticks, including on cards built as they enter the viewport.
+        if (restore == null) {
+          scheduleMicrotask(() {
+            if (context.mounted) badgeBlur.value = false;
+          });
+        }
+        restore?.cancel();
+        restore = Timer(const Duration(milliseconds: 120), () {
+          restore = null;
+          badgeBlur.value = true;
+        });
+      }
+
+      scroll.addListener(onScroll);
+      return () {
+        scroll.removeListener(onScroll);
+        restore?.cancel();
+      };
+    }, [scroll]);
+
     return GridView.builder(
-      controller: useRevealScroll(
-          ref, modToRevealProvider, mods, (mod) => mod.jsonFilePath, crossAxisCount),
+      controller: scroll,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         mainAxisSpacing: 20,
         crossAxisSpacing: 20,
@@ -45,7 +74,7 @@ class _Grid extends HookConsumerWidget {
       ),
       itemCount: mods.length,
       itemBuilder: (context, index) {
-        return ModsGridCard(mod: mods[index]);
+        return ModsGridCard(mod: mods[index], badgeBlur: badgeBlur);
       },
     );
   }

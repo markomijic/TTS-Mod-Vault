@@ -68,3 +68,23 @@ harness drives the vertical scroll position attached to the content and
 leaves disposal to the widgets. See the [grid comparison](../docs/grid-scroll.md)
 for the branch-specific samples. The Backups section uses its own widgets
 and is outside this benchmark.
+
+### Grid cost comparison
+
+Run the following from the same environment to compare the Mods and Backups
+grids with titles on. The default command above still runs the original matrix.
+
+```powershell
+./benchmark/desktop.ps1 -GridCosts
+python benchmark/desktop_summary.py "<run>/samples.log"
+python -B benchmark/desktop_summary_test.py
+```
+
+This switch patches only the disposable copy. It requires the exact source
+expressions in both cards, the shared title, settings and the harness. Check
+those patches after source changes. The six processes alternate Mods and
+Backups for each of `base`, `noCheck` and `noBlur`. The latter two each
+change one operation relative to base. The summary adds both scroll passes
+pooled by frame, showing frame count, median/p95 build, raster and span
+in milliseconds, then the number over the display interval in either stage.
+See [grid cost results](../docs/grid-costs.md) for interpretation.

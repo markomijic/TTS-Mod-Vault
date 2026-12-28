@@ -14,6 +14,10 @@ import 'package:tts_mod_vault/src/library/ui/grid/mods_grid.dart';
 import 'package:tts_mod_vault/src/library/ui/list/mods_list.dart';
 import 'package:tts_mod_vault/src/library/ui/search.dart';
 
+import 'package:tts_mod_vault/src/backups/backup_providers.dart';
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
+import 'package:tts_mod_vault/src/backups/ui/grid/backups_grid.dart';
+
 import 'search.dart' as fixture;
 
 final binding = WidgetsFlutterBinding.ensureInitialized();
@@ -93,7 +97,9 @@ Future<void> run() async {
   final parts = File('scenario').readAsStringSync().trim().split(' ');
   final size = int.parse(parts.first);
   final grid = parts[1] == 'grid';
-  final covers = parts.last == 'covers';
+  final backups = parts[1] == 'backups';
+  final query = backups ? backupsSearchQueryProvider : modsSearchQueryProvider;
+  final covers = parts[2] == 'covers';
   final corpus = size == 4220 ? fixture.Corpus.repeated : fixture.Corpus.mixed;
   await Service.controlWebServer(enable: true);
   runApp(const MaterialApp(home: Scaffold()));
@@ -118,6 +124,22 @@ Future<void> run() async {
   final c = ProviderContainer(
     overrides: [
       modsProvider.overrideWith(() => fixture.SyntheticLibrary(mods)),
+      if (backups)
+        matchedBackupsProvider.overrideWithValue([
+          for (final m in mods)
+            ExistingBackup(
+              filename: '${m.saveName} (${m.jsonFileName}).ttsmod',
+              filepath: 'archives/${m.jsonFileName}.ttsmod',
+              parentFolderName: 'archives',
+              lastModifiedTimestamp: m.lastModifiedTimestamp,
+              totalAssetCount: m.assetCount,
+              fileSize: 1024,
+              matchingModFilepath: m.imageFilePath?.replaceFirst(
+                '.png',
+                '.json',
+              ),
+            ),
+        ]),
       actionInProgressProvider.overrideWithValue(false),
     ],
   );
@@ -134,15 +156,17 @@ Future<void> run() async {
             widthFactor: 2 / 3,
             child: Column(
               children: [
-                Search(searchQueryProvider: modsSearchQueryProvider),
+                Search(searchQueryProvider: query),
                 Expanded(
                   child: Consumer(
                     builder: (context, ref, _) {
+                      resultFrames.putIfAbsent(ref.watch(query), () => frame);
+                      if (backups) {
+                        return BackupsGrid(
+                          backups: ref.watch(filteredBackupsProvider),
+                        );
+                      }
                       final items = ref.watch(filteredModsProvider);
-                      resultFrames.putIfAbsent(
-                        ref.watch(modsSearchQueryProvider),
-                        () => frame,
-                      );
                       return grid
                           ? ModsGrid(mods: items)
                           : ModsList(mods: items);
@@ -181,7 +205,7 @@ Future<void> run() async {
         ),
       );
       final published = Completer<int>();
-      final sub = c.listen(modsSearchQueryProvider, (_, value) {
+      final sub = c.listen(query, (_, value) {
         if (value == text) published.complete(now);
       });
       final changed = await published.future.timeout(
@@ -189,7 +213,9 @@ Future<void> run() async {
       );
       sub.close();
       await binding.endOfFrame;
-      final count = c.read(filteredModsProvider).length;
+      final count = backups
+          ? c.read(filteredBackupsProvider).length
+          : c.read(filteredModsProvider).length;
       if (text.isEmpty ? count != size : count == 0 || count >= size) {
         throw StateError('Bad result $count');
       }

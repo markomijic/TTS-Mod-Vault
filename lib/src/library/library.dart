@@ -871,10 +871,11 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     return updatedMod;
   }
 
-  /// Stores the result of a check. Without invalid URLs, one that isn't
-  /// [isComplete] would look as if everything were fine, so it isn't kept.
-  Future<void> updateModInvalidUrls(Mod mod, List<String> found,
-      {bool isComplete = true}) async {
+  /// Keeps the result of a check until the app closes. Without invalid URLs,
+  /// one that isn't [isComplete] would look as if everything were fine, so it
+  /// isn't kept.
+  void updateModInvalidUrls(Mod mod, List<String> found,
+      {bool isComplete = true}) {
     final invalidUrls = isComplete || found.isNotEmpty ? found : null;
     final updatedMod = Mod(
       modType: mod.modType,
@@ -898,16 +899,15 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     updateMod(updatedMod);
     final storage = ref.read(storageProvider);
     if (invalidUrls == null) {
-      await storage.deleteModInvalidUrls(mod.entryKey);
+      storage.deleteModInvalidUrls(mod.entryKey);
       return;
     }
-    await storage
-        .saveModInvalidUrls(
-          mod.entryKey,
-          mod.lastModifiedTimestamp,
-          invalidUrls,
-          revision: ref.read(libraryUrlsProvider)[mod.entryKey]?.revision ?? '',
-        );
+    storage.saveModInvalidUrls(
+      mod.entryKey,
+      mod.lastModifiedTimestamp,
+      invalidUrls,
+      revision: ref.read(libraryUrlsProvider)[mod.entryKey]?.revision ?? '',
+    );
   }
 
   Future<void> setAudioVisibility(
@@ -1472,11 +1472,11 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       // Also without a choice, because an earlier file can have left one.
       await storage.setModAudioPreference(key, mod.audioVisibility);
       if (mod.invalidUrls case final invalid?) {
-        await storage.saveModInvalidUrls(
+        storage.saveModInvalidUrls(
             key, mod.lastModifiedTimestamp, invalid,
             revision: urls?.revision ?? '');
       } else {
-        await storage.deleteModInvalidUrls(key);
+        storage.deleteModInvalidUrls(key);
       }
       if (renameBackup && mod.backup != null) {
         final filename = getBackupFilename(

@@ -1,3 +1,4 @@
+import 'dart:collection' show UnmodifiableMapView;
 import 'dart:convert' show json, jsonDecode;
 import 'dart:io';
 
@@ -15,7 +16,7 @@ import 'package:tts_mod_vault/src/settings/settings_state.dart'
     show SettingsState;
 
 /// The outcome of a URL check. The revision is that of the checked file, if it
-/// was known. Earlier releases only stored the time.
+/// was known.
 typedef InvalidUrlResult = ({
   int lastModifiedTimestamp,
   List<String> invalidUrls,
@@ -32,12 +33,17 @@ class Storage {
   late Box<String> _metadataBox;
   late Box<String> _appDataBox;
 
+  /// Only kept until the app closes, because a file can be uploaded again under
+  /// the same URL.
+  final _urlChecks = <String, InvalidUrlResult>{};
+
   // Boxes
   // Rebuild derived data without pruning boxes used by earlier releases.
   /// Earlier versions keep asset URLs here, in their own folder: releases up to
   /// 2.1 in the first, and 2.2 development versions in the second. They stay for those who go back to
   /// one, until the Vault cache is cleared. Those versions can make them again.
   static const List<String> _previousUrlsBoxes = ['ModUrls', 'ModUrlsV2'];
+  /// Only has data of earlier versions.
   static const String metadataBox = 'ModMetadataV2';
   static const String appDataBox = 'AppData';
 
@@ -46,7 +52,7 @@ class Storage {
   static const String showAudioAssetsSuffix = '_ShowAudioAssets';
   static const String _audioMigrationKey = 'AudioPreferencesMigratedV1';
   static const String _entryMigrationKey = 'AudioPreferencesBoundV2';
-  static const String invalidUrlsSuffix = '_InvalidUrls';
+  static const String _earlierUrlChecksSuffix = '_InvalidUrls';
   static const String modsDirKey = 'ModsDir';
   static const String savesDirKey = 'SavesDir';
   static const String backupsDirKey = 'BackupsDir';
@@ -60,6 +66,7 @@ class Storage {
       _metadataBox = await Hive.openBox<String>(metadataBox);
       _appDataBox = await Hive.openBox<String>(appDataBox);
       await _migrateAudioPreferences();
+      await _deleteEarlierUrlChecks();
 
       _initialized = true;
     }
@@ -208,6 +215,19 @@ class Storage {
     await _appDataBox.put(_entryMigrationKey, '1');
   }
 
+  /// Earlier versions stored the results of URL checks. Nothing reads them, so
+  /// if they can't be deleted, the next start tries again.
+  Future<void> _deleteEarlierUrlChecks() async {
+    try {
+      await _metadataBox.deleteAll([
+        for (final key in _metadataBox.keys.whereType<String>())
+          if (key.endsWith(_earlierUrlChecksSuffix)) key,
+      ]);
+    } catch (error) {
+      debugPrint('Failed to delete earlier URL checks: $error');
+    }
+  }
+
   AudioAssetVisibility getModAudioPreference(String modName) =>
       switch (_appDataBox.get('$modName$showAudioAssetsSuffix')) {
         'alwaysShow' => AudioAssetVisibility.alwaysShow,
@@ -235,60 +255,31 @@ class Storage {
     }
   }
 
-  Future<void> saveModInvalidUrls(
+  // URL CHECKS
+  void saveModInvalidUrls(
     String modName,
     int lastModifiedTimestamp,
     List<String> invalidUrls, {
     String revision = '',
-  }) async {
-    await _metadataBox.put(
-      '$modName$invalidUrlsSuffix',
-      json.encode({
-        'lastModifiedTimestamp': lastModifiedTimestamp,
-        'invalidUrls': invalidUrls,
-        if (revision.isNotEmpty) 'revision': revision,
-      }),
+  }) {
+    _urlChecks[modName] = (
+      lastModifiedTimestamp: lastModifiedTimestamp,
+      invalidUrls: invalidUrls,
+      revision: revision.isEmpty ? null : revision,
     );
   }
 
-  Future<void> deleteModInvalidUrls(String modName) =>
-      _metadataBox.delete('$modName$invalidUrlsSuffix');
+  void deleteModInvalidUrls(String modName) => _urlChecks.remove(modName);
 
-  Map<String, InvalidUrlResult> getAllModInvalidUrlResults() {
-    final results = <String, InvalidUrlResult>{};
-
-    for (final entry in _metadataBox.toMap().entries) {
-      final key = entry.key.toString();
-      if (!key.endsWith(invalidUrlsSuffix)) continue;
-
-      try {
-        final decoded = jsonDecode(entry.value);
-        if (decoded is! Map) continue;
-
-        final timestamp = decoded['lastModifiedTimestamp'];
-        final urls = decoded['invalidUrls'];
-        if (timestamp is! int || urls is! List) continue;
-
-        final modName = key.substring(0, key.length - invalidUrlsSuffix.length);
-        results[modName] = (
-          lastModifiedTimestamp: timestamp,
-          invalidUrls: urls.map((url) => url.toString()).toList(),
-          revision: decoded['revision']?.toString(),
-        );
-      } catch (e) {
-        debugPrint('Failed to read cached invalid URLs for $key: $e');
-      }
-    }
-
-    return results;
-  }
+  Map<String, InvalidUrlResult> getAllModInvalidUrlResults() =>
+      UnmodifiableMapView(_urlChecks);
 
   Future<void> deleteMod(String modName) async {
+    deleteModInvalidUrls(modName);
     await Future.wait([
       _metadataBox.delete('$modName$_revisionSuffix'),
       _metadataBox.delete('$modName$showAudioAssetsSuffix'),
       _appDataBox.delete('$modName$showAudioAssetsSuffix'),
-      _metadataBox.delete('$modName$invalidUrlsSuffix'),
     ]);
   }
 
@@ -304,6 +295,7 @@ class Storage {
   }
 
   Future<void> clearAllModData() async {
+    _urlChecks.clear();
     await _metadataBox.clear();
     final earlier = await earlierFolder?.call();
     if (earlier == null) return;
@@ -313,6 +305,7 @@ class Storage {
   }
 
   Future<void> pruneOrphanedModData(Set<String> validEntryKeys) async {
+    _urlChecks.removeWhere((key, _) => !validEntryKeys.contains(key));
     // Extract base entryKey from suffixed keys
     final metaKeysToDelete = <String>[];
     for (final key in _metadataBox.keys) {
@@ -322,8 +315,6 @@ class Storage {
         baseName = k.substring(0, k.length - _revisionSuffix.length);
       } else if (k.endsWith(showAudioAssetsSuffix)) {
         baseName = k.substring(0, k.length - showAudioAssetsSuffix.length);
-      } else if (k.endsWith(invalidUrlsSuffix)) {
-        baseName = k.substring(0, k.length - invalidUrlsSuffix.length);
       } else {
         baseName = k;
       }

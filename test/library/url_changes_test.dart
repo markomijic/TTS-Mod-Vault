@@ -258,7 +258,7 @@ void main() {
           .setAudioVisibility(cube.path, AudioAssetVisibility.alwaysHide);
       await cube.delete();
       final mod = (await fixture.load())['Dice']!;
-      await fixture.library.updateModInvalidUrls(mod, [old]);
+      fixture.library.updateModInvalidUrls(mod, [old]);
       await fixture.library.renameMod(
           fixture.library.getAllMods().single, 'Cube');
       final renamed = (await fixture.load())['Cube']!;

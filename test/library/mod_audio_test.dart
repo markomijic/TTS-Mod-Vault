@@ -50,7 +50,7 @@ void main() {
     await mods.addSingleMod(file.path, ModTypeEnum.mod);
     final path = entry().jsonFilePath;
     const invalid = ['https://example.org/card.png'];
-    await mods.updateModInvalidUrls(entry(), invalid);
+    mods.updateModInvalidUrls(entry(), invalid);
     await mods.setAudioVisibility(path, AudioAssetVisibility.alwaysShow);
     expect(entry().assetCount, 2);
     expect(

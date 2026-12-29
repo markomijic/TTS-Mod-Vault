@@ -96,6 +96,7 @@ class SettingsDialog extends HookConsumerWidget {
     final useModsListViewBox = useState(settings.useModsListView);
     final useBackupsListViewBox = useState(settings.useBackupsListView);
     final showTitleOnCardsBox = useState(settings.showTitleOnCards);
+    final showCompleteTick = useState(settings.showCompleteTick);
     final showPdfThumbnails = useState(settings.showPdfThumbnails);
     final defaultSortOption = useState(settings.defaultSortOption);
     final defaultBackupSortOption = useState(settings.defaultBackupSortOption);
@@ -180,6 +181,7 @@ class SettingsDialog extends HookConsumerWidget {
         useModsListView: useModsListViewBox.value,
         useBackupsListView: useBackupsListViewBox.value,
         showTitleOnCards: showTitleOnCardsBox.value,
+        showCompleteTick: showCompleteTick.value,
         checkForUpdatesOnStart: checkForUpdatesOnStartBox.value,
         concurrentDownloads: concurrentDownloads,
         showSavedObjects: showSavedObjects.value,
@@ -273,6 +275,7 @@ class SettingsDialog extends HookConsumerWidget {
                                   useModsListViewBox: useModsListViewBox,
                                   useBackupsListViewBox: useBackupsListViewBox,
                                   showTitleOnCardsBox: showTitleOnCardsBox,
+                                  showCompleteTick: showCompleteTick,
                                   showPdfThumbnails: showPdfThumbnails,
                                   defaultSortOption: defaultSortOption,
                                   defaultBackupSortOption:
@@ -820,6 +823,7 @@ class SettingsInterfaceColumn extends StatelessWidget {
     required this.useModsListViewBox,
     required this.useBackupsListViewBox,
     required this.showTitleOnCardsBox,
+    required this.showCompleteTick,
     required this.showPdfThumbnails,
     required this.defaultSortOption,
     required this.defaultBackupSortOption,
@@ -831,6 +835,7 @@ class SettingsInterfaceColumn extends StatelessWidget {
   final ValueNotifier<bool> useModsListViewBox;
   final ValueNotifier<bool> useBackupsListViewBox;
   final ValueNotifier<bool> showTitleOnCardsBox;
+  final ValueNotifier<bool> showCompleteTick;
   final ValueNotifier<bool> showPdfThumbnails;
   final ValueNotifier<SortOptionEnum> defaultSortOption;
   final ValueNotifier<BackupSortOptionEnum> defaultBackupSortOption;
@@ -873,6 +878,25 @@ class SettingsInterfaceColumn extends StatelessWidget {
             contentPadding: EdgeInsets.all(0),
             onChanged: (value) {
               showTitleOnCardsBox.value = value ?? showTitleOnCardsBox.value;
+            },
+          ),
+          CheckboxListTile(
+            title: Row(
+              spacing: 4,
+              children: [
+                Text(appText.showCompleteTick),
+                CustomTooltip(
+                  message: appText.showCompleteTickHint,
+                  child: Icon(Icons.info_outline),
+                ),
+              ],
+            ),
+            value: showCompleteTick.value,
+            checkColor: Colors.black,
+            activeColor: Colors.white,
+            contentPadding: EdgeInsets.all(0),
+            onChanged: (value) {
+              showCompleteTick.value = value ?? showCompleteTick.value;
             },
           ),
           CheckboxListTile(

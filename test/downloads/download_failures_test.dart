@@ -17,8 +17,11 @@ import 'package:tts_mod_vault/src/downloads/download_rules.dart' show UrlStatus;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/downloads/transfer.dart' show pauseUnit;
+import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
+    show FilterAssetsEnum;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider;
+    show filteredModsProvider, modsProvider, sortAndFilterProvider;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
@@ -314,14 +317,14 @@ void main() {
     expect(asked(), isEmpty);
   });
 
-  test('a download leaves the saved invalid URLs alone', () async {
+  test('a download leaves the known invalid URLs alone', () async {
     const url = 'https://example.org/a.png';
     await addMod([url]);
     final library = container.read(modsProvider.notifier);
     respond = (_) => reply([1, 2, 3]);
     await download.downloadAllFiles(library.getAllMods().single);
     expect(library.getAllMods().single.missingAssetCount, 0);
-    await library.updateModInvalidUrls(library.getAllMods().single, [url]);
+    library.updateModInvalidUrls(library.getAllMods().single, [url]);
     adapter.requests.clear();
 
     final result =
@@ -337,12 +340,36 @@ void main() {
     const url = 'https://example.org/a.png';
     await addMod([url]);
     final library = container.read(modsProvider.notifier);
-    await library.updateModInvalidUrls(library.getAllMods().single, [url]);
-    expect(library.getAllMods().single.isDownloadComplete, isTrue);
+    library.updateModInvalidUrls(library.getAllMods().single, [url]);
+    expect(library.getAllMods().single.invalidUrls, [url]);
     respond = (_) => reply('', status: 503);
     await download.checkModUrlsLive(library.getAllMods().single);
-    expect(library.getAllMods().single.isDownloadComplete, isFalse);
+    expect(library.getAllMods().single.invalidUrls, isNull);
     await library.loadModsData();
     expect(library.getAllMods().single.invalidUrls, isNull);
+  });
+
+  test('an entry with a missing file is not complete, also if its URL is invalid',
+      () async {
+    const url = 'https://example.org/a.png';
+    await addMod([url]);
+    final library = container.read(modsProvider.notifier);
+    final filters = container.read(sortAndFilterProvider.notifier);
+    List<Mod> shown(FilterAssetsEnum filter) {
+      filters.addFilteredAssets(filter);
+      return container.read(filteredModsProvider);
+    }
+
+    expect(container.read(settingsProvider).showCompleteTick, isFalse);
+    library.updateModInvalidUrls(library.getAllMods().single, [url]);
+    expect(library.getAllMods().single.isDownloadComplete, isFalse);
+    expect(shown(FilterAssetsEnum.missing), hasLength(1));
+    expect(shown(FilterAssetsEnum.complete), isEmpty);
+
+    respond = (_) => reply([1, 2, 3]);
+    await download.downloadAllFiles(library.getAllMods().single);
+    expect(library.getAllMods().single.isDownloadComplete, isTrue);
+    expect(shown(FilterAssetsEnum.missing), isEmpty);
+    expect(shown(FilterAssetsEnum.complete), hasLength(1));
   });
 }

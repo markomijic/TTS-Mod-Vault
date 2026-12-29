@@ -2373,17 +2373,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String assetsDownloadedSomeInvalid(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count invalid URLs',
-      one: '1 invalid URL',
-    );
-    return 'All available assets downloaded\n$_temp0';
-  }
-
-  @override
   String get allAssetsDownloaded => 'All assets downloaded';
 
   @override
@@ -2715,6 +2704,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modNamesOnCards => 'Show mod names in the grid';
+
+  @override
+  String get showCompleteTick => 'Show a green tick on complete mods and saves';
+
+  @override
+  String get showCompleteTickHint => 'Shows it when no file is missing';
 
   @override
   String get pdfThumbnails => 'Show PDF thumbnails instead of URLs';

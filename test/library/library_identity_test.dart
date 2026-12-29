@@ -252,7 +252,7 @@ void main() {
     final storage = container.read(storageProvider);
     await library.loadModsData();
     final key = byPath(file).entryKey;
-    await storage.saveModInvalidUrls(key, 1, []);
+    storage.saveModInvalidUrls(key, 1, []);
 
     await file.writeAsString('');
     final snapshot = (await library.loadModsData()).requireValue;
@@ -384,14 +384,14 @@ void main() {
     final file = await fixture('Saves', 'Before');
     await restart();
     final originalTime = await file.lastModified();
-    await container.read(modsProvider.notifier).updateModInvalidUrls(
+    container.read(modsProvider.notifier).updateModInvalidUrls(
       byPath(file),
       ['https://example.org/Before.png'],
     );
     await fixture('Saves', 'AfterExternalEdit');
     await file.setLastModified(originalTime);
     for (var i = 0; i < 2; i++) {
-      await restart();
+      await container.read(modsProvider.notifier).loadModsData();
       expect(byPath(file).assetLists.images.single.url,
           'https://example.org/AfterExternalEdit.png');
       expect(byPath(file).invalidUrls, isNull);
@@ -490,7 +490,7 @@ void main() {
       newAssetUrl: 'https://example.org/After.png',
       renameFile: false,
     );
-    await library.updateModInvalidUrls(older, []);
+    library.updateModInvalidUrls(older, []);
     expect(images(), ['https://example.org/After.png']);
     await library.deleteMod(byPath(file));
     expect(urls[older.entryKey], isNull);
@@ -563,16 +563,19 @@ void main() {
         container.read(cleanupProvider).errorMessage, contains('before a cleanup'));
   });
 
-  test('a URL check made after renaming survives a restart', () async {
+  test('a URL check made after renaming survives a reload, not a restart', () async {
     final file = await fixture('Saves', 'Before');
     final library = container.read(modsProvider.notifier);
     await library.loadModsData();
     expect(await library.renameMod(byPath(file), 'After'), isTrue);
-    await library.updateModInvalidUrls(
+    library.updateModInvalidUrls(
         byPath(file), ['https://example.org/Before.png']);
-    await restart();
+    await library.loadModsData();
     expect(byPath(file).saveName, 'After');
     expect(byPath(file).invalidUrls, ['https://example.org/Before.png']);
+    await restart();
+    expect(byPath(file).saveName, 'After');
+    expect(byPath(file).invalidUrls, isNull);
   });
 
   test('a bulk URL change goes on after an entry that fails', () async {

@@ -33,8 +33,8 @@ class ModsListItem extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final showBackupState = ref.watch(
-      settingsProvider.select((s) => s.showBackupState),
+    final (showBackupState, showCompleteTick) = ref.watch(
+      settingsProvider.select((s) => (s.showBackupState, s.showCompleteTick)),
     );
     final isSelected = ref.watch(
       multiModsProvider.select((paths) => paths.contains(mod.jsonFilePath)),
@@ -61,10 +61,6 @@ class ModsListItem extends HookConsumerWidget {
       },
       [mod.backupStatus],
     );
-
-    final completionMessage = mod.missingInvalidAssetCount > 0
-        ? appText.assetsDownloadedSomeInvalid(mod.missingInvalidAssetCount)
-        : appText.allAssetsDownloaded;
 
     return Listener(
       onPointerDown: (event) {
@@ -139,14 +135,15 @@ class ModsListItem extends HookConsumerWidget {
                             child: const Icon(Icons.image, size: 64),
                           ),
                   ),
-                  if (mod.modType != ModTypeEnum.savedObject &&
+                  if (showCompleteTick &&
+                      mod.modType != ModTypeEnum.savedObject &&
                       mod.isDownloadComplete)
                     Positioned(
                       left: 3,
                       top: 3,
                       child: CustomTooltip(
                         waitDuration: const Duration(milliseconds: 300),
-                        message: completionMessage,
+                        message: appText.allAssetsDownloaded,
                         child: Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(4),

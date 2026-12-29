@@ -3613,12 +3613,6 @@ abstract class AppLocalizations {
   /// **'Backups ({count})'**
   String backupsActive(Object count);
 
-  /// No description provided for @assetsDownloadedSomeInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'All available assets downloaded\n{count, plural, =1{1 invalid URL} other{{count} invalid URLs}}'**
-  String assetsDownloadedSomeInvalid(int count);
-
   /// No description provided for @allAssetsDownloaded.
   ///
   /// In en, this message translates to:
@@ -4206,6 +4200,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show mod names in the grid'**
   String get modNamesOnCards;
+
+  /// No description provided for @showCompleteTick.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a green tick on complete mods and saves'**
+  String get showCompleteTick;
+
+  /// No description provided for @showCompleteTickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows it when no file is missing'**
+  String get showCompleteTickHint;
 
   /// No description provided for @pdfThumbnails.
   ///

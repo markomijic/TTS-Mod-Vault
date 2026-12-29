@@ -38,8 +38,10 @@ class ModsGridCard extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (showTitleOnCards, showBackupState) = ref.watch(
-      settingsProvider.select((s) => (s.showTitleOnCards, s.showBackupState)),
+    final (showTitleOnCards, showBackupState, showCompleteTick) = ref.watch(
+      settingsProvider.select(
+        (s) => (s.showTitleOnCards, s.showBackupState, s.showCompleteTick),
+      ),
     );
     final isSelected = ref.watch(
       multiModsProvider.select((paths) => paths.contains(mod.jsonFilePath)),
@@ -68,10 +70,6 @@ class ModsGridCard extends HookConsumerWidget {
       },
       [mod.backupStatus],
     );
-
-    final completionMessage = mod.missingInvalidAssetCount > 0
-        ? appText.assetsDownloadedSomeInvalid(mod.missingInvalidAssetCount)
-        : appText.allAssetsDownloaded;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -147,7 +145,8 @@ class ModsGridCard extends HookConsumerWidget {
                       ? mod.saveName
                       : '${mod.jsonFileName}\n${mod.saveName}',
                 ),
-              if (mod.modType != ModTypeEnum.savedObject &&
+              if (showCompleteTick &&
+                  mod.modType != ModTypeEnum.savedObject &&
                   mod.isDownloadComplete)
                 Align(
                   alignment: Alignment.topLeft,
@@ -155,7 +154,7 @@ class ModsGridCard extends HookConsumerWidget {
                     padding: const EdgeInsets.all(4),
                     child: CustomTooltip(
                       waitDuration: const Duration(milliseconds: 300),
-                      message: completionMessage,
+                      message: appText.allAssetsDownloaded,
                       child: Container(
                         decoration: BoxDecoration(
                           borderRadius: const BorderRadius.all(

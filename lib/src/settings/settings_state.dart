@@ -10,6 +10,7 @@ class SettingsState {
   final bool useModsListView;
   final bool useBackupsListView;
   final bool showTitleOnCards;
+  final bool showCompleteTick;
   final bool checkForUpdatesOnStart;
   final int concurrentDownloads;
   final bool showSavedObjects;
@@ -29,6 +30,7 @@ class SettingsState {
     required this.useModsListView,
     required this.useBackupsListView,
     required this.showTitleOnCards,
+    required this.showCompleteTick,
     required this.checkForUpdatesOnStart,
     required this.concurrentDownloads,
     required this.showSavedObjects,
@@ -50,6 +52,7 @@ class SettingsState {
       useModsListView: false,
       useBackupsListView: false,
       showTitleOnCards: false,
+      showCompleteTick: false,
       checkForUpdatesOnStart: true,
       concurrentDownloads: 5,
       showSavedObjects: false,
@@ -72,6 +75,7 @@ class SettingsState {
       'useModsListView': useModsListView,
       'useBackupsListView': useBackupsListView,
       'showTitleOnCards': showTitleOnCards,
+      'showCompleteTick': showCompleteTick,
       'checkForUpdatesOnStart': checkForUpdatesOnStart,
       'concurrentDownloads': concurrentDownloads,
       'showSavedObjects': showSavedObjects,
@@ -95,6 +99,7 @@ class SettingsState {
       useModsListView: _parseBool(json['useModsListView'], false),
       useBackupsListView: _parseBool(json['useBackupsListView'], false),
       showTitleOnCards: _parseBool(json['showTitleOnCards'], false),
+      showCompleteTick: _parseBool(json['showCompleteTick'], false),
       checkForUpdatesOnStart: _parseBool(json['checkForUpdatesOnStart'], true),
       concurrentDownloads: _parseInt(json['concurrentDownloads'], 5),
       showSavedObjects: _parseBool(json['showSavedObjects'], false),

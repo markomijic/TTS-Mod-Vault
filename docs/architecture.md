@@ -41,7 +41,7 @@ flowchart TD
     Catalog --> Index[Scan local asset files]
     Index --> Loader[loadLibrary]
     JSON[Entry JSON files] --> Loader
-    Prefs[Preferences and URL checks] --> Loader
+    Prefs[Preferences] --> Loader
     Loader --> Snapshot[Library snapshot]
     Snapshot --> State[Library state and folder filters]
     State --> Views[Selection and filtered views]
@@ -90,8 +90,10 @@ keep the entry unknown meanwhile, and after an error. After a failed load, the
 entries from before can't be changed until the next one succeeds.
 
 The revision of a definition combines modification time, byte count and embedded
-timestamp. Saved URL checks have the revision of the file they were made for, and
-don't count for another. An edit preserving all three goes unnoticed there.
+timestamp. The results of URL checks have the revision of the file they were made for, and
+don't count for another. An edit preserving all three goes unnoticed there. [Storage](../lib/src/storage/storage.dart) only keeps the results in
+memory until the app closes, because a file can be uploaded again under the same URL. At
+the start it deletes those that earlier versions stored.
 
 After a load, an entry has its counts, but its
 [assets](../lib/src/assets/asset_lists.dart) are only created when read. They
@@ -286,16 +288,16 @@ their name without the extension, so those from earlier versions with another on
 [Download rules](../lib/src/downloads/download_rules.dart) say what a web page is,
 which failures are tried again, which domains are excluded and what an answer means for
 a URL. Only a clear answer, such as 404 or endless redirects, makes a URL invalid. Server errors, 408, 425,
-429, timeouts, untrusted certificates and lost connections leave it unchecked, because an entry whose missing
-files are all invalid counts as complete. A check that found nothing invalid but left
+429, timeouts, untrusted certificates and lost connections leave it unchecked. An entry is
+only complete when no file is missing, also if the URL of a missing one is invalid. A check that found nothing invalid but left
 URLs unchecked isn't stored. Downloads and checks both try Steam links again with a
 final slash. Links with the same file name share one worker, because they also share
 the temporary file. They only count as failures if none of them gives the file.
 
 [Downloads](../lib/src/downloads/download.dart) return a status and may return
 an updated entry and how many files failed. They send no other requests and open no
-results window: the log has a line for each failure, and only a URL check changes the
-saved invalid URLs. Check busy and cancelled outcomes before continuing. For [single actions](../lib/src/library/ui/details/selected_mod_action_buttons.dart),
+results window: the log has a line for each failure, and only a URL check changes which
+URLs are known to be invalid. Check busy and cancelled outcomes before continuing. For [single actions](../lib/src/library/ui/details/selected_mod_action_buttons.dart),
 use the returned entry and ask before backing up after cancellation, including
 any pending cleanup in the decision. [Bulk actions](../lib/src/bulk_actions/bulk_actions.dart)
 stop on cancellation. Keep in-flight probes and transfers accounted for until

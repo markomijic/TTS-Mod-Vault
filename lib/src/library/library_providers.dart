@@ -186,9 +186,7 @@ final _modOrderProvider = Provider<_ModOrder>((ref) {
 
     if (sortAndFilter.filteredAssets.isNotEmpty) {
       final filters = sortAndFilter.filteredAssets;
-      final downloadComplete = mod.modType == ModTypeEnum.savedObject
-          ? mod.missingAssetCount == 0
-          : mod.isDownloadComplete;
+      final downloadComplete = mod.isDownloadComplete;
       if (filters.contains(FilterAssetsEnum.complete) && !downloadComplete) {
         return false;
       }

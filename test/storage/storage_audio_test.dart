@@ -36,15 +36,14 @@ void main() {
     await Hive.close();
 
     final storage = await openStorage();
-    await storage
-        .saveModInvalidUrls('Campaign', 123, ['https://example.org/a']);
+    storage.saveModInvalidUrls('Campaign', 123, ['https://example.org/a']);
     await storage.setModAudioPreference(
         'Music', AudioAssetVisibility.alwaysShow);
     await storage.clearAllModData();
+    expect(storage.getAllModInvalidUrlResults(), isEmpty);
     await Hive.close();
 
     final reopened = await openStorage();
-    expect(reopened.getAllModInvalidUrlResults(), isEmpty);
     expect(reopened.getAllModAudioPreferences(), {
       'Campaign': AudioAssetVisibility.alwaysHide,
       'Music': AudioAssetVisibility.alwaysShow,
@@ -56,11 +55,12 @@ void main() {
     final storage = await openStorage();
     await storage.setModAudioPreference(
         'Hidden', AudioAssetVisibility.alwaysShow);
-    await storage.saveModInvalidUrls('Hidden', 1, []);
+    storage.saveModInvalidUrls('Hidden', 1, []);
+    storage.saveModInvalidUrls('Visible', 1, []);
     await storage.pruneOrphanedModData({'Visible'});
+    expect(storage.getAllModInvalidUrlResults().keys, ['Visible']);
     await Hive.close();
     final reopened = await openStorage();
-    expect(reopened.getAllModInvalidUrlResults(), isEmpty);
     expect(reopened.getModAudioPreference('Hidden'),
         AudioAssetVisibility.alwaysShow);
     await reopened.deleteMod('Hidden');
@@ -165,16 +165,39 @@ void main() {
     expect((await Hive.openBox<int>('BackupCache')).toMap(), {'a|1|2': 3});
   });
 
-  test('URL checks keep the revision of the checked file', () async {
+  test('URL checks keep the revision of the checked file until a restart',
+      () async {
     var storage = await openStorage();
-    await storage.saveModInvalidUrls('a', 1, ['x'], revision: '1:2:3');
-    await storage.saveModInvalidUrls('b', 2, []);
-    await Hive.close();
-    storage = await openStorage();
+    storage.saveModInvalidUrls('a', 1, ['x'], revision: '1:2:3');
+    storage.saveModInvalidUrls('b', 2, []);
     final checks = storage.getAllModInvalidUrlResults();
     expect(checks['a']!.revision, '1:2:3');
     expect(checks['a']!.invalidUrls, ['x']);
     expect(checks['b']!.revision, isNull);
     expect(checks['b']!.lastModifiedTimestamp, 2);
+    await Hive.close();
+    storage = await openStorage();
+    expect(storage.getAllModInvalidUrlResults(), isEmpty);
+  });
+
+  test('URL checks of earlier versions are deleted, and nothing else',
+      () async {
+    Hive.init(root.path);
+    final metadata = await Hive.openBox<String>('ModMetadataV2');
+    await metadata.putAll({
+      'Game_InvalidUrls': '{"lastModifiedTimestamp":1,"invalidUrls":["x"]}',
+      'Broken_InvalidUrls': '{',
+      'Game_Revision': '1:2:3',
+    });
+    final appData = await Hive.openBox<String>('AppData');
+    await appData.putAll({'ModsDir': '/m', 'Game_ShowAudioAssets': 'alwaysHide'});
+    await Hive.close();
+    final storage = await openStorage();
+    expect(storage.getAllModInvalidUrlResults(), isEmpty);
+    expect(Hive.box<String>('ModMetadataV2').toMap(),
+        {'Game_Revision': '1:2:3'});
+    expect(storage.getModsDir(), '/m');
+    expect(storage.getModAudioPreference('Game'),
+        AudioAssetVisibility.alwaysHide);
   });
 }

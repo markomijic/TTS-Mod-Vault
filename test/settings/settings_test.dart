@@ -82,6 +82,15 @@ void main() {
     expect(container.read(modsProvider), same(loaded));
   });
 
+  test('the green tick is off by default and for older settings', () {
+    expect(SettingsState.defaultState().showCompleteTick, isFalse);
+    final older = SettingsState.defaultState().toJson()
+      ..remove('showCompleteTick');
+    expect(SettingsState.fromJson(older).showCompleteTick, isFalse);
+    final on = SettingsState.fromJson({...older, 'showCompleteTick': true});
+    expect(SettingsState.fromJson(on.toJson()).showCompleteTick, isTrue);
+  });
+
   test('stored and compared names stay the same whatever their text', () {
     for (final (key, names) in [
       (

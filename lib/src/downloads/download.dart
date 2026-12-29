@@ -854,7 +854,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
     }
 
     if (unreachableDomains.isEmpty) {
-      await ref
+      ref
           .read(modsProvider.notifier)
           .updateModInvalidUrls(mod, invalidUrls,
               isComplete: uncheckedUrls.isEmpty);

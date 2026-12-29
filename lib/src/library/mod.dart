@@ -140,25 +140,8 @@ class Mod {
 
   int get missingAssetCount => assetCount - existingAssetCount;
 
-  int get missingInvalidAssetCount {
-    if (invalidUrls == null) return 0;
-    final invalid = invalidUrls!.toSet();
-    return getAllAssets()
-        .where((asset) => !asset.fileExists && invalid.contains(asset.url))
-        .map((asset) => asset.url)
-        .toSet()
-        .length;
-  }
-
-  bool get isDownloadComplete {
-    if (missingAssetCount <= 0) return true;
-    if (invalidUrls == null) return false;
-
-    final invalid = invalidUrls!.toSet();
-    return getAllAssets()
-        .where((asset) => !asset.fileExists)
-        .every((asset) => invalid.contains(asset.url));
-  }
+  /// Also a file whose URL is known to be invalid is missing.
+  bool get isDownloadComplete => missingAssetCount <= 0;
 
   List<Asset> getAllAssets() {
     return [

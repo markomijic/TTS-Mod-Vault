@@ -1834,14 +1834,6 @@
       "count": {}
     }
   },
-  "assetsDownloadedSomeInvalid": "All available assets downloaded\n{count, plural, =1{1 invalid URL} other{{count} invalid URLs}}",
-  "@assetsDownloadedSomeInvalid": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "allAssetsDownloaded": "All assets downloaded",
   "audioAlwaysHiddenCard": "Audio is always hidden here",
   "backupCounts": "\n\nAsset files in the backup: {inBackup}\nAsset files you have: {existing}",
@@ -2012,6 +2004,8 @@
   "modsAsList": "Show mods as a list",
   "backupsAsList": "Show backups as a list",
   "modNamesOnCards": "Show mod names in the grid",
+  "showCompleteTick": "Show a green tick on complete mods and saves",
+  "showCompleteTickHint": "Shows it when no file is missing",
   "pdfThumbnails": "Show PDF thumbnails instead of URLs",
   "pdfThumbnailsHint": "How PDFs are shown when you open a mod.\nYou can still switch between URLs and thumbnails there.",
   "defaultModSort": "Default order of mods",

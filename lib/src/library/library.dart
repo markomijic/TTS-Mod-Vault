@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:convert' show utf8;
 import 'dart:io' show Directory, File, FileSystemEntity, FileSystemException;
 import 'dart:isolate' show Isolate;
@@ -70,7 +71,8 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
         selectedModTypeProvider,
         sortAndFilterProvider,
         refreshingSharedAssetsProvider,
-        multiModsProvider;
+        multiModsProvider,
+        urlCacheProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/logging/failure_reason.dart'
@@ -117,14 +119,21 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       }
       final warnings = <String>[];
       if (clearCache) {
-        try {
-          await ref.read(backupCacheProvider).clear();
-          // Last, because a file of an earlier version may be in use.
-          await ref.read(storageProvider).clearAllModData();
-        } catch (error) {
-          warnings.add(appText.couldNotClearTheCache(error));
+        // Each on its own, because a file of one may be in use.
+        for (final clear in [
+          ref.read(backupCacheProvider).clear,
+          ref.read(urlCacheProvider).clear,
+          ref.read(storageProvider).clearAllModData,
+        ]) {
+          try {
+            await clear();
+          } catch (error) {
+            warnings.add(appText.couldNotClearTheCache(error));
+          }
         }
       }
+      // The load waits for it later.
+      unawaited(ref.read(urlCacheProvider).open());
       // Workers list the folders while this isolate goes on.
       assets = ref.read(existingAssetListsProvider.notifier).startLoading();
       try {
@@ -138,6 +147,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         assetFolders: assets,
         storage: ref.read(storageProvider),
         urls: ref.read(libraryUrlsProvider),
+        urlCache: ref.read(urlCacheProvider),
         attachBackup: _getModWithBackup,
         reportProgress: progress,
         initialWarnings: warnings,

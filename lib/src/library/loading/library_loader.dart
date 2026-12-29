@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' show max;
@@ -12,6 +13,7 @@ import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart';
 import 'package:tts_mod_vault/src/library/library_state.dart';
 import 'package:tts_mod_vault/src/library/library_urls.dart';
+import 'package:tts_mod_vault/src/library/loading/url_cache.dart';
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Builds one library snapshot. File-level omissions are recoverable.
@@ -22,6 +24,7 @@ Future<ModsState> loadLibrary({
   required AssetFoldersScan assetFolders,
   required Storage storage,
   required LibraryUrls urls,
+  required UrlCache urlCache,
   required Mod Function(Mod) attachBackup,
   required void Function(String) reportProgress,
   required List<String> initialWarnings,
@@ -96,22 +99,34 @@ Future<ModsState> loadLibrary({
     for (final entry in initialMods)
       if (entry.sizeBytes > 0) entry,
   ];
-  final entryUrls = <String, EntryUrls>{};
+  // The header of each was read, so a definition that can't be opened isn't here.
+  final entryUrls = await urlCache.unchanged(readable);
   // Where the counts for an entry are
   final positions = <String, int>{};
   var added = 0;
+  void lookUpAssets(Map<String, EntryUrls> urls) {
+    for (final key in urls.keys) {
+      positions[key] = added++;
+    }
+    assetFolders.add(urls.values.toList());
+  }
+
+  if (entryUrls.isNotEmpty) lookUpAssets(entryUrls);
+  final unknown = [
+    for (final entry in readable)
+      if (!entryUrls.containsKey(entry.entryKey)) entry,
+  ];
   // In more parts than workers, so that the workers for the asset folders get
   // the first ones early.
-  final parts = splitBySize(readable, _workers * 4).iterator;
+  final parts = splitBySize(unknown, _workers * 4).iterator;
   Future<void> extract() async {
     while (parts.moveNext()) {
       final result = await _extractUrls(parts.current);
       skipped.addAll(result.skippedPaths);
       entryUrls.addAll(result.urls);
-      for (final key in result.urls.keys) {
-        positions[key] = added++;
-      }
-      assetFolders.add(result.urls.values.toList());
+      lookUpAssets(result.urls);
+      // The library doesn't wait for this.
+      unawaited(urlCache.store(result.urls));
     }
   }
 
@@ -175,8 +190,9 @@ Future<ModsState> loadLibrary({
   if (skipped.isEmpty &&
       warnings.isEmpty &&
       await Directory(workshopDir).exists()) {
-    await storage
-        .pruneOrphanedModData(loaded.map((entry) => entry.entryKey).toSet());
+    final keys = loaded.map((entry) => entry.entryKey).toSet();
+    await storage.pruneOrphanedModData(keys);
+    unawaited(urlCache.keepOnly(keys));
   }
   urls.replaceAll(entryUrls, since: started);
   return ModsState(

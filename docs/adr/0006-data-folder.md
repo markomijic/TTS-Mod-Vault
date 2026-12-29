@@ -21,3 +21,8 @@ apart from documents without earlier data.
 The earlier folder stays as it was, for a return to 2.1. Changes made on either
 side after the copy don't reach the other. The link cache of earlier versions
 isn't copied, and clearing the Vault cache deletes it in the earlier folder.
+
+Since 29 December 2026, one file of this version is there again: the
+[URL cache](../../lib/src/library/loading/url_cache.dart), `modurlsv4.hive`. The user
+chose the earlier place for it. It can take over 100 MB, and OneDrive or iCloud may sync it.
+It has nothing that the library doesn't have, and the app works without it.

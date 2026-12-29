@@ -1,3 +1,4 @@
+import 'dart:async' show Completer, TimeoutException;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -199,5 +200,15 @@ void main() {
     expect(storage.getModsDir(), '/m');
     expect(storage.getModAudioPreference('Game'),
         AudioAssetVisibility.alwaysHide);
+  });
+
+  test('clearing does not wait forever for the documents', () async {
+    Hive.init(root.path);
+    final storage = Storage(
+      earlierFolder: () => Completer<String?>().future,
+      patience: const Duration(milliseconds: 20),
+    );
+    await storage.initializeStorage();
+    await expectLater(storage.clearAllModData(), throwsA(isA<TimeoutException>()));
   });
 }

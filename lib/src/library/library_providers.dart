@@ -11,8 +11,11 @@ import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
 import 'package:tts_mod_vault/src/library/hidden_entries.dart'
     show HiddenEntries;
 import 'package:tts_mod_vault/src/library/library_urls.dart' show LibraryUrls;
+import 'package:tts_mod_vault/src/library/loading/url_cache.dart' show UrlCache;
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum, Mod;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+import 'package:tts_mod_vault/src/storage/storage_providers.dart'
+    show dataFolderProvider;
 
 final multiModsProvider = StateProvider<Set<String>>((ref) => {});
 
@@ -60,6 +63,9 @@ final selectedModsListProvider = Provider<List<Mod>>((ref) {
 });
 
 final libraryUrlsProvider = Provider((ref) => LibraryUrls());
+
+final urlCacheProvider = Provider(
+    (ref) => UrlCache(folder: ref.watch(dataFolderProvider)?.earlier));
 
 final hiddenEntriesProvider = Provider(HiddenEntries.new);
 

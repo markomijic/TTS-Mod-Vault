@@ -59,7 +59,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearCacheHint =>
-      'Also forgets what the Vault knows about your backups, and the results of URL checks.\n\nAll backups are read again, which takes longer if you have many.\n\nYour asset files stay as they are.';
+      'Also forgets the links in your mods, what the Vault knows about your backups, and the results of URL checks.\n\nAll mods and backups are read again, which takes longer if you have many.\n\nYour asset files stay as they are.';
 
   @override
   String get clearVaultCache => 'Clear Vault cache';

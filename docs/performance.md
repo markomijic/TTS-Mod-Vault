@@ -3,6 +3,28 @@
 Use this protocol to compare a baseline and a candidate. Historical measurements
 apply only to the recorded fixture and builds. They set no performance budget.
 
+## Stored URLs again, 29 December 2026
+
+Getting the URLs from the definitions took 6.07 of 6.55 s (median of 5 starts, files in the
+system's cache) with a real library: 4,324 mods and 5 saves,
+7.3 GB of JSON (median 0.7 MB, largest 65 MB), 1.09 million assets. The synthetic libraries
+below have 0.3 MB for each entry, which hid that. The URLs are 129 MB in Hive.
+
+Windows 11 Pro, Ryzen 7 5700X3D, SATA SSD, hidden release builds of `4e679a6` with the
+candidate and timers. "Without" is the same build with a cache file that can't be opened.
+Median seconds from starting the process until the library is drawn (min to max, starts):
+
+| Start | Without | With | Change |
+|---|---:|---:|---:|
+| Definitions in the system's cache | 6.34 (6.27 to 6.65, 3) | 1.20 (1.14 to 1.20, 5) | -81% |
+| Definitions and URL cache not in the system's cache | 19.47 (1 start) | 1.41 (1.34 to 1.43, 5) | -93% |
+| First, which stores the URLs | 6.34 (as above) | 6.52 (6.43 to 6.73, 3) | +3% |
+
+For the second row, the files of a copy of the library were dropped from the system's
+cache. A start right after a reboot wasn't measured. The number of assets and of existing
+files was the same in all starts. In a trial with the same data, SQLite took 1.18 s and Hive
+1.22 s with the files in the system's cache (3 starts), and 2.06 s and 1.48 s without (5 starts).
+
 ## Refresh after a download, 29 December 2026
 
 After a download, the other entries that use the same files get new counts, and the
@@ -34,8 +56,9 @@ Run it with `./benchmark/windows.ps1 -SharedRefresh`. See the
 
 ## Loading without cached URLs, 25 December 2026
 
-The stored URLs were removed after the measurements below, so every start now
-reads all definitions. The "Later" rows below don't apply to it. On an M2 Mac,
+The stored URLs were removed after the measurements below, so every start then
+reads all definitions. [They are stored again](#stored-urls-again-29-december-2026) since.
+The "Later" rows below don't apply to that version. On an M2 Mac,
 release builds, files in the system's cache, medians of 10 starts:
 
 | Library | `main` | Stored URLs | Without | Without, asset files looked up during reading |

@@ -51,14 +51,15 @@ flowchart TD
 ```
 
 The [loader](../lib/src/library/loading/library_loader.dart) discovers paths,
-reads headers, binds legacy audio choices and reads the asset URLs of every
-definition. Nothing about them is kept between starts.
+reads headers, binds legacy audio choices and gets the asset URLs of every
+definition. [UrlCache](../lib/src/library/loading/url_cache.dart) keeps those between
+starts, so only new and changed definitions are read whole.
 On every refresh the header isolate reads up to 1 KiB first. A complete
 title (filename for Saved Objects) and terminated numeric EpochTime in
 the first ten lines let it stop there. Otherwise it feeds the prefix and
 the remainder of the same handle through the ten-line parser, preserving
 Date fallback and split UTF-8 characters.
-Entries are split among workers by the byte size from the header's file stat.
+Entries that aren't in the cache are split among workers by the byte size from the header's file stat.
 These read the whole definition and report missing or truncated files, which
 make the scan incomplete. Empty definitions do too, and links whose target is missing,
 because it can be a folder on a drive that isn't connected. An asset folder that can't be
@@ -89,9 +90,20 @@ scan. Wrap changes to the URLs in a definition in `beginEdit` and `endEdit`, whi
 keep the entry unknown meanwhile, and after an error. After a failed load, the
 entries from before can't be changed until the next one succeeds.
 
+`UrlCache` stores the packed URLs with the revision of their file, in the Hive box
+`ModUrlsV4` in the [earlier data folder](adr/0006-data-folder.md) in the documents. Only
+loads use it, and `LibraryUrls` gets the same from it as from the file. Headers are still
+read each time, so a definition that is gone or can't be opened counts as skipped. Every
+part is stored as soon as it's read, without the load waiting for that. Only a complete
+load removes entries. When the folder is missing, can't be written or doesn't answer for
+ten seconds, or the file is in use, everything is read as before. A damaged file is made
+again. When clearing
+fails, the load warns, and what is stored isn't used until the app closes. After a change to the rules for finding URLs, raise the number in `UrlCache`.
+
 The revision of a definition combines modification time, byte count and embedded
 timestamp. The results of URL checks have the revision of the file they were made for, and
-don't count for another. An edit preserving all three goes unnoticed there. [Storage](../lib/src/storage/storage.dart) only keeps the results in
+don't count for another. An edit preserving all three goes unnoticed by them and by `UrlCache`
+until the Vault cache is cleared. [Storage](../lib/src/storage/storage.dart) only keeps the results in
 memory until the app closes, because a file can be uploaded again under the same URL. At
 the start it deletes those that earlier versions stored.
 
@@ -125,14 +137,14 @@ can't set it, so there an edited entry counts as new.
 | Question | Authority | Derived or cached data |
 | --- | --- | --- |
 | Which entry is this? | JSON kind and canonical path, encoded by [libraryEntryKey](../lib/src/library/mod.dart) | Title, stem, selection and filtered position can collide or change |
-| Which assets does it reference? | Entry JSON | Parsed URLs in [LibraryUrls](../lib/src/library/library_urls.dart), only in memory |
+| Which assets does it reference? | Entry JSON | Parsed URLs in [LibraryUrls](../lib/src/library/library_urls.dart), and in [UrlCache](../lib/src/library/loading/url_cache.dart) between starts |
 | What is available locally? | Files on disk | [Asset index](../lib/src/assets/asset_index.dart) and per-entry counts |
 | Which archives exist? | Files in the backup location | [Catalog](../lib/src/backups/catalog/existing_backups.dart) and [count cache](../lib/src/backups/catalog/backup_cache.dart) keyed by path, modification time and size, or by their hash when that is too long for Hive. A damaged cache file is replaced at the start |
 | Which backup applies? | [Filename and precedence rules](../lib/src/backups/catalog/existing_backups_state.dart) | Stored `Mod.backup` and status, plus the reverse association in the backup view |
 | Which preferences survive restart? | Hive AppData through storage | Current settings and directories in Riverpod, including defaults |
 
-Clearing the Vault cache discards rebuildable data, and the URLs that earlier
-versions stored in their own folder, in `ModUrls` (releases up to 2.1) and `ModUrlsV2` (2.2
+Clearing the Vault cache discards rebuildable data, including `UrlCache`, and the URLs that earlier
+versions stored in the same folder, in `ModUrls` (releases up to 2.1) and `ModUrlsV2` (2.2
 development versions). Without that they stay for a return to one. Version 2.1
 only compares the date inside an entry, so after edits made since then it can use
 old URLs, also in its cleanup. Clear the Vault cache before going back, and it

@@ -13,6 +13,7 @@ import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
 import 'package:tts_mod_vault/src/storage/storage.dart';
 import 'package:tts_mod_vault/src/library/library_urls.dart';
+import 'package:tts_mod_vault/src/library/loading/url_cache.dart';
 import 'package:tts_mod_vault/src/library/loading/library_loader.dart';
 
 void main() {
@@ -77,7 +78,7 @@ void main() {
                 base.replaceFirst('Game 0', 'Changed 0 $trial $n'),
               );
             }
-            // Since the URLs aren't cached anymore, every load reads all files.
+            // Without a folder for the URL cache, every load reads all files.
             final updates = n;
             final marks = <String, int>{};
             final watch = Stopwatch();
@@ -99,6 +100,7 @@ void main() {
               ], (_) {}),
               storage: storage,
               urls: LibraryUrls(),
+              urlCache: UrlCache(),
               attachBackup: (m) => m,
               reportProgress: (text) {
                 final mark = switch (text) {

@@ -51,6 +51,7 @@ If you enable asset deletion after a bulk backup, it only applies to entries tha
 - Filter mods by backup asset count mismatch
 - **Search assets** – Search through assets of a selected mod
 - **View Images** – View all downloaded images of a specific mod in one place
+- **Adjustable layout** – Drag the line next to the asset view to change its width. Your choice is kept between starts
 - **Open Files** – Open Audio, Images, and PDF files directly
 
 ### Mod & Asset Management

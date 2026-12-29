@@ -398,6 +398,21 @@ English is the only language. Another one needs its own ARB file, a way to choos
 `appText` that follows the choice and rebuilds the window, the same choice in each worker
 isolate, and dates in its format.
 
+## Page layout
+
+[AssetViewSplit](../lib/src/library/ui/asset_view_split.dart) puts the cards, with the log
+panel below them, next to the asset view. Mods and backups share
+[the asset view's share of the width](../lib/src/library/asset_view_share.dart), which is
+saved in `AppData` at the end of a drag. The cards keep at least 520 pixels and the asset
+view 340. A window without room for both shows the asset view with a third and leaves the
+saved share alone.
+
+While the width changes, the cards get a new size without being built again, and
+[TopRow](../lib/src/library/ui/grid/top_row.dart) corrects the scroll offset during the
+layout, so the top row stays in view when the number of columns changes. Lists that scroll
+on this page use [ScrollbarStrip](../lib/src/shared/widgets/scrollbar_strip.dart), which
+keeps the scrollbar visible and off the items.
+
 ## Riverpod dependencies worth checking during changes
 
 Riverpod 3 uses `AsyncNotifierProvider` for [library state](../lib/src/library/library_providers.dart)

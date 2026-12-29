@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_actions_progress_bar.dart'
     show BulkActionsProgressBar;
 
-/// The buttons above a list, the list and the progress of a bulk action.
+/// The buttons above a list, the list and the progress of a bulk action. The
+/// list keeps its own distance on the right, for its scrollbar.
 class LibraryColumn extends StatelessWidget {
   const LibraryColumn({super.key, required this.toolbar, required this.child});
 
@@ -20,7 +21,7 @@ class LibraryColumn extends StatelessWidget {
         ),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 8, right: 4),
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: child,
           ),
         ),

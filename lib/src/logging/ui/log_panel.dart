@@ -19,6 +19,8 @@ import 'package:tts_mod_vault/src/logging/ui/log_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
     show copyToClipboard;
 import 'package:tts_mod_vault/src/shared/platform/files.dart' show openFile;
+import 'package:tts_mod_vault/src/shared/widgets/resize_handle.dart'
+    show ResizeHandle;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
@@ -74,7 +76,8 @@ class LogPanel extends HookConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isOpen)
-          _ResizeHandle(
+          ResizeHandle(
+            axis: Axis.vertical,
             onDrag: (change) => dragged.value = (dragged.value ?? height) - change,
             onDone: () {
               final wanted = dragged.value;
@@ -110,30 +113,6 @@ class LogPanel extends HookConsumerWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _ResizeHandle extends StatelessWidget {
-  const _ResizeHandle({required this.onDrag, required this.onDone});
-
-  final ValueChanged<double> onDrag;
-  final VoidCallback onDone;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.resizeRow,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onVerticalDragUpdate: (details) => onDrag(details.delta.dy),
-        onVerticalDragEnd: (_) => onDone(),
-        onVerticalDragCancel: onDone,
-        child: const SizedBox(
-          height: 9,
-          child: Center(child: Divider(height: 1, color: Colors.white54)),
-        ),
-      ),
     );
   }
 }

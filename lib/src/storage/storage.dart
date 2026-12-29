@@ -53,6 +53,7 @@ class Storage {
   static const String backupsDirKey = 'BackupsDir';
   static const String settingsKey = 'TTSModVaultSettings';
   static const String logPanelKey = 'LogPanel';
+  static const String assetViewShareKey = 'AssetViewShare';
 
   Future<void> initializeStorage() async {
     debugPrint("initializeStorage");
@@ -110,6 +111,18 @@ class Storage {
       debugPrint('Failed to read the log panel: $error');
     }
     return null;
+  }
+
+  // ASSET VIEW
+  Future<void> saveAssetViewShare(double share) async {
+    if (!_initialized) return;
+    await _appDataBox.put(assetViewShareKey, '$share');
+  }
+
+  /// Null when no number is stored.
+  double? getAssetViewShare() {
+    if (!_initialized) return null;
+    return double.tryParse(_appDataBox.get(assetViewShareKey) ?? '');
   }
 
   // MODS DIR

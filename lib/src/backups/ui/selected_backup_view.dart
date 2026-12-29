@@ -1,7 +1,11 @@
 import 'dart:io' show File;
 
 import 'package:flutter_hooks/flutter_hooks.dart'
-    show useMemoized, useState, useTextEditingController;
+    show
+        useMemoized,
+        useScrollController,
+        useState,
+        useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncValueExtensions, ConsumerWidget, HookConsumerWidget, WidgetRef;
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +34,8 @@ import 'package:tts_mod_vault/src/shared/platform/files.dart'
     show openInFileExplorer;
 import 'package:tts_mod_vault/src/shared/widgets/grid_cover.dart'
     show GridCover;
+import 'package:tts_mod_vault/src/shared/widgets/scrollbar_strip.dart'
+    show ScrollbarStrip;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// The selected backup, or the list of them when there are several.
@@ -71,7 +77,7 @@ class _Title extends StatelessWidget {
   }
 }
 
-class _SeveralBackups extends ConsumerWidget {
+class _SeveralBackups extends HookConsumerWidget {
   const _SeveralBackups({required this.backups});
 
   final List<ExistingBackup> backups;
@@ -79,19 +85,24 @@ class _SeveralBackups extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isBusy = ref.watch(actionInProgressProvider);
+    final scroll = useScrollController();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _Title(appText.countSelected(describeBackups(backups))),
         Expanded(
-          child: ListView.builder(
-            itemCount: backups.length,
-            itemBuilder: (context, index) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                p.basenameWithoutExtension(backups[index].filename),
-                style: const TextStyle(fontSize: 16),
-                overflow: TextOverflow.ellipsis,
+          child: ScrollbarStrip(
+            controller: scroll,
+            child: ListView.builder(
+              controller: scroll,
+              itemCount: backups.length,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  p.basenameWithoutExtension(backups[index].filename),
+                  style: const TextStyle(fontSize: 16),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ),
@@ -131,6 +142,7 @@ class _BackupDetails extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scroll = useScrollController();
     final search = useTextEditingController();
     final query = useState('');
     final onlyType = useState<AssetTypeEnum?>(null);
@@ -162,38 +174,42 @@ class _BackupDetails extends HookConsumerWidget {
       return AssetTypeEnum.values.where(used.contains).toList();
     }, [files]);
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(child: _Summary(backup: backup)),
-        if (contents.hasError)
-          _Message(appText.backupUnreadable(failureReason(contents.error!)))
-        else if (contents.isLoading)
-          _Message(appText.readingTheBackup)
-        else if (files.isEmpty)
-          _Message(appText.backupEmpty)
-        else ...[
-          PinnedHeaderSliver(
-            child: _FileFilters(
-              search: search,
-              onSearch: (text) => query.value = text,
-              types: types,
-              selected: onlyType.value,
-              onSelected: (type) => onlyType.value = type,
+    return ScrollbarStrip(
+      controller: scroll,
+      child: CustomScrollView(
+        controller: scroll,
+        slivers: [
+          SliverToBoxAdapter(child: _Summary(backup: backup)),
+          if (contents.hasError)
+            _Message(appText.backupUnreadable(failureReason(contents.error!)))
+          else if (contents.isLoading)
+            _Message(appText.readingTheBackup)
+          else if (files.isEmpty)
+            _Message(appText.backupEmpty)
+          else ...[
+            PinnedHeaderSliver(
+              child: _FileFilters(
+                search: search,
+                onSearch: (text) => query.value = text,
+                types: types,
+                selected: onlyType.value,
+                onSelected: (type) => onlyType.value = type,
+              ),
             ),
-          ),
-          if (groups.isEmpty) _Message(appText.noFilesMatchTheSearch),
-          for (final (:type, :files) in groups) ...[
-            SliverToBoxAdapter(
-              child: _GroupHeader(type: type, files: files),
-            ),
-            SliverList.builder(
-              itemCount: files.length,
-              itemBuilder: (_, index) => _FileRow(file: files[index]),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 8)),
+            if (groups.isEmpty) _Message(appText.noFilesMatchTheSearch),
+            for (final (:type, :files) in groups) ...[
+              SliverToBoxAdapter(
+                child: _GroupHeader(type: type, files: files),
+              ),
+              SliverList.builder(
+                itemCount: files.length,
+                itemBuilder: (_, index) => _FileRow(file: files[index]),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 8)),
+            ],
           ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -224,7 +240,7 @@ class _Summary extends ConsumerWidget {
       children: [
         _Title(p.basenameWithoutExtension(backup.filename)),
         Padding(
-          padding: const EdgeInsets.only(top: 8, right: 8),
+          padding: const EdgeInsets.only(top: 8),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 12,
@@ -364,7 +380,7 @@ class _FileFilters extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: Theme.of(context).scaffoldBackgroundColor,
-      padding: const EdgeInsets.only(bottom: 8, right: 8),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Wrap(
         spacing: 8,
         runSpacing: 4,
@@ -426,7 +442,6 @@ class _GroupHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = files.fold(0, (sum, file) => sum + file.size);
     return Container(
-      margin: const EdgeInsets.only(right: 8),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: Colors.white, width: 2)),
       ),
@@ -456,7 +471,7 @@ class _FileRow extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onSecondaryTap: () => copyToClipboard(context, file.name),
       child: Padding(
-        padding: const EdgeInsets.only(top: 4, right: 8),
+        padding: const EdgeInsets.only(top: 4),
         child: Row(
           spacing: 8,
           children: [

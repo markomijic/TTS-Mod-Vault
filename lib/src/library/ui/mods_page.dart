@@ -11,6 +11,8 @@ import 'package:tts_mod_vault/src/backups/ui/selected_backup_view.dart'
     show SelectedBackupView;
 import 'package:tts_mod_vault/src/library/library_section.dart'
     show showBackupsProvider;
+import 'package:tts_mod_vault/src/library/ui/asset_view_split.dart'
+    show AssetViewSplit;
 import 'package:tts_mod_vault/src/library/ui/library_column.dart'
     show LibraryColumn;
 import 'package:tts_mod_vault/src/library/ui/details/selected_mod_view.dart'
@@ -80,19 +82,15 @@ class ModsPage extends HookConsumerWidget {
                       )),
             ),
           Expanded(
-              child: Row(children: [
-            Expanded(
-              flex: 2,
-              child: WithLogPanel(
+            child: AssetViewSplit(
+              cards: WithLogPanel(
                 child: isBackups ? const BackupsColumn() : const ModsColumn(),
               ),
-            ),
-            Expanded(
-              child: isBackups
+              assetView: isBackups
                   ? const SelectedBackupView()
                   : const SelectedModView(),
             ),
-          ])),
+          ),
         ]);
       },
       error: (e, st) => Center(

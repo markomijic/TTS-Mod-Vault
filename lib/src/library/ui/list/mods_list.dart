@@ -8,6 +8,8 @@ import 'package:tts_mod_vault/src/library/ui/use_reveal_scroll.dart'
 import 'package:tts_mod_vault/src/library/ui/list/mods_list_item.dart'
     show ModsListItem;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
+import 'package:tts_mod_vault/src/shared/widgets/scrollbar_strip.dart'
+    show ScrollbarStrip;
 
 class ModsList extends HookConsumerWidget {
   final List<Mod> mods;
@@ -16,13 +18,18 @@ class ModsList extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ListView.builder(
-      controller: useRevealScroll(
-          ref, modToRevealProvider, mods, (mod) => mod.jsonFilePath, 1),
-      itemCount: mods.length,
-      itemBuilder: (context, index) {
-        return ModsListItem(mod: mods[index]);
-      },
+    final scroll = useRevealScroll(
+        ref, modToRevealProvider, mods, (mod) => mod.jsonFilePath, 1);
+
+    return ScrollbarStrip(
+      controller: scroll,
+      child: ListView.builder(
+        controller: scroll,
+        itemCount: mods.length,
+        itemBuilder: (context, index) {
+          return ModsListItem(mod: mods[index]);
+        },
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_hooks/flutter_hooks.dart'
         useEffect,
         useFocusNode,
         useMemoized,
+        useScrollController,
         useState,
         useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -22,6 +23,8 @@ import 'package:tts_mod_vault/src/library/ui/multi_select_view.dart'
     show MultiSelectView;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/shared/widgets/scrollbar_strip.dart'
+    show ScrollbarStrip;
 import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
@@ -174,6 +177,8 @@ class _SelectedModViewComponent extends HookConsumerWidget {
     final searchQuery = useState('');
     final searchController = useTextEditingController();
     final searchFocusNode = useFocusNode();
+    // Another entry starts at the top.
+    final scroll = useScrollController(keys: [selectedMod.jsonFileName]);
 
     useEffect(() {
       void onFocusChange() {
@@ -453,119 +458,123 @@ class _SelectedModViewComponent extends HookConsumerWidget {
           ),
         ),
         Expanded(
-          child: ListView.builder(
-            key: ValueKey(selectedMod.jsonFileName),
-            itemCount: listItems.length,
-            itemBuilder: (context, index) {
-              final item = listItems[index];
+          child: ScrollbarStrip(
+            controller: scroll,
+            child: ListView.builder(
+              key: ValueKey(selectedMod.jsonFileName),
+              controller: scroll,
+              itemCount: listItems.length,
+              itemBuilder: (context, index) {
+                final item = listItems[index];
 
-              if (item is _HeaderItem) {
-                // Filter by selected asset type - hide header if not matching
-                if (selectedAssetTypeFilter.value != null &&
-                    item.type != selectedAssetTypeFilter.value) {
-                  return const SizedBox.shrink();
-                }
-
-                // Hide header if search is active and no assets match
-                if (typesWithVisibleAssets != null &&
-                    !typesWithVisibleAssets.contains(item.type)) {
-                  return const SizedBox.shrink();
-                }
-
-                // Check if this is the first visible header
-                final isFirstHeader = !listItems.take(index).any((prevItem) {
-                  if (prevItem is! _HeaderItem) return false;
+                if (item is _HeaderItem) {
+                  // Filter by selected asset type - hide header if not matching
                   if (selectedAssetTypeFilter.value != null &&
-                      prevItem.type != selectedAssetTypeFilter.value) {
-                    return false;
+                      item.type != selectedAssetTypeFilter.value) {
+                    return const SizedBox.shrink();
                   }
+
+                  // Hide header if search is active and no assets match
                   if (typesWithVisibleAssets != null &&
-                      !typesWithVisibleAssets.contains(prevItem.type)) {
-                    return false;
+                      !typesWithVisibleAssets.contains(item.type)) {
+                    return const SizedBox.shrink();
                   }
-                  return true;
-                });
 
-                final header = _buildHeader(
-                  context,
-                  ref,
-                  item,
-                  selectedMod,
-                  isFirstHeader,
-                  showPdfThumbnails,
-                );
+                  // Check if this is the first visible header
+                  final isFirstHeader = !listItems.take(index).any((prevItem) {
+                    if (prevItem is! _HeaderItem) return false;
+                    if (selectedAssetTypeFilter.value != null &&
+                        prevItem.type != selectedAssetTypeFilter.value) {
+                      return false;
+                    }
+                    if (typesWithVisibleAssets != null &&
+                        !typesWithVisibleAssets.contains(prevItem.type)) {
+                      return false;
+                    }
+                    return true;
+                  });
 
-                // For the PDF section in thumbnail mode, render all thumbnails
-                // in a wrapping grid directly under the header.
-                if (item.type == AssetTypeEnum.pdf && showPdfThumbnails.value) {
-                  final visiblePdfs = item.assets
-                      .where(assetPassesFilters)
-                      .toList();
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      header,
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: visiblePdfs
-                              .map((asset) => PdfThumbnail(asset: asset))
-                              .toList(),
+                  final header = _buildHeader(
+                    context,
+                    ref,
+                    item,
+                    selectedMod,
+                    isFirstHeader,
+                    showPdfThumbnails,
+                  );
+
+                  // For the PDF section in thumbnail mode, render all thumbnails
+                  // in a wrapping grid directly under the header.
+                  if (item.type == AssetTypeEnum.pdf && showPdfThumbnails.value) {
+                    final visiblePdfs = item.assets
+                        .where(assetPassesFilters)
+                        .toList();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        header,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: visiblePdfs
+                                .map((asset) => PdfThumbnail(asset: asset))
+                                .toList(),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    );
+                  }
+
+                  return header;
+                } else if (item is _AssetItem) {
+                  // PDF thumbnails are rendered as a wrap under the header.
+                  if (item.type == AssetTypeEnum.pdf && showPdfThumbnails.value) {
+                    return const SizedBox.shrink();
+                  }
+
+                  // Filter by selected asset type
+                  if (selectedAssetTypeFilter.value != null &&
+                      item.type != selectedAssetTypeFilter.value) {
+                    return const SizedBox.shrink();
+                  }
+
+                  // Filter by download status
+                  if (downloadFilter.value == ExistingAssetsFilter.missingOnly &&
+                      item.asset.fileExists) {
+                    return const SizedBox.shrink();
+                  }
+                  if (downloadFilter.value ==
+                          ExistingAssetsFilter.downloadedOnly &&
+                      !item.asset.fileExists) {
+                    return const SizedBox.shrink();
+                  }
+
+                  // Filter by invalid URLs
+                  if (showInvalidOnly.value &&
+                      !(selectedMod.invalidUrls?.contains(item.asset.url) ??
+                          false)) {
+                    return const SizedBox.shrink();
+                  }
+
+                  // Filter by search query
+                  if (searchQuery.value.isNotEmpty &&
+                      !item.asset.url.toLowerCase().contains(
+                        searchQuery.value.toLowerCase(),
+                      )) {
+                    return const SizedBox.shrink();
+                  }
+
+                  return Padding(
+                    padding: EdgeInsets.symmetric(vertical: 2),
+                    child: AssetsUrl(asset: item.asset, type: item.type),
                   );
                 }
 
-                return header;
-              } else if (item is _AssetItem) {
-                // PDF thumbnails are rendered as a wrap under the header.
-                if (item.type == AssetTypeEnum.pdf && showPdfThumbnails.value) {
-                  return const SizedBox.shrink();
-                }
-
-                // Filter by selected asset type
-                if (selectedAssetTypeFilter.value != null &&
-                    item.type != selectedAssetTypeFilter.value) {
-                  return const SizedBox.shrink();
-                }
-
-                // Filter by download status
-                if (downloadFilter.value == ExistingAssetsFilter.missingOnly &&
-                    item.asset.fileExists) {
-                  return const SizedBox.shrink();
-                }
-                if (downloadFilter.value ==
-                        ExistingAssetsFilter.downloadedOnly &&
-                    !item.asset.fileExists) {
-                  return const SizedBox.shrink();
-                }
-
-                // Filter by invalid URLs
-                if (showInvalidOnly.value &&
-                    !(selectedMod.invalidUrls?.contains(item.asset.url) ??
-                        false)) {
-                  return const SizedBox.shrink();
-                }
-
-                // Filter by search query
-                if (searchQuery.value.isNotEmpty &&
-                    !item.asset.url.toLowerCase().contains(
-                      searchQuery.value.toLowerCase(),
-                    )) {
-                  return const SizedBox.shrink();
-                }
-
-                return Padding(
-                  padding: EdgeInsets.symmetric(vertical: 2),
-                  child: AssetsUrl(asset: item.asset, type: item.type),
-                );
-              }
-
-              return const SizedBox.shrink();
-            },
+                return const SizedBox.shrink();
+              },
+            ),
           ),
         ),
         SelectedModActionButtons(

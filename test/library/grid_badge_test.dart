@@ -11,6 +11,8 @@ import 'package:tts_mod_vault/src/backups/ui/select_backup.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/library/reveal_mod.dart';
 import 'package:tts_mod_vault/src/library/ui/grid/mods_grid.dart';
+import 'package:tts_mod_vault/src/shared/widgets/scrollbar_strip.dart'
+    show ScrollbarStrip;
 
 Mod _save(int i) => Mod(
   modType: ModTypeEnum.save,
@@ -53,7 +55,10 @@ void main() {
             ProviderScope(
               child: MaterialApp(
                 home: Scaffold(
-                  body: SizedBox(width: width, child: grid),
+                  body: SizedBox(
+                    width: width + ScrollbarStrip.width,
+                    child: grid,
+                  ),
                 ),
               ),
             ),

@@ -21,6 +21,8 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
     show selectedModsListProvider, selectedModTypeProvider;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show showConfirmDialog, showConfirmDialogWithCheckbox;
+import 'package:tts_mod_vault/src/shared/widgets/scrollbar_strip.dart'
+    show ScrollbarStrip;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class MultiSelectView extends HookConsumerWidget {
@@ -71,21 +73,24 @@ class MultiSelectView extends HookConsumerWidget {
 
         // Scrollable list of selected mod names
         Expanded(
-          child: ListView.builder(
+          child: ScrollbarStrip(
             controller: scrollController,
-            itemCount: selectedMods.length,
-            itemBuilder: (context, index) {
-              final mod = selectedMods.elementAt(index);
+            child: ListView.builder(
+              controller: scrollController,
+              itemCount: selectedMods.length,
+              itemBuilder: (context, index) {
+                final mod = selectedMods.elementAt(index);
 
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(
-                  mod.saveName,
-                  style: const TextStyle(fontSize: 16),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              );
-            },
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    mod.saveName,
+                    style: const TextStyle(fontSize: 16),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                );
+              },
+            ),
           ),
         ),
 

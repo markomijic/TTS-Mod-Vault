@@ -8,8 +8,6 @@ import 'package:tts_mod_vault/src/library/ui/dialogs/replace_url_dialog.dart'
     show showReplaceUrlDialog;
 import 'package:tts_mod_vault/src/assets/ui/shared_asset_helpers.dart'
     show buildSharedAssetSummary, sharingUnknown, showSharedAssetDialog;
-import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
-    show showDownloadValidationResultsDialog;
 import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
     show ContextMenuActionEnum;
 import 'package:tts_mod_vault/src/assets/asset.dart'
@@ -197,18 +195,13 @@ void showAssetContextMenu(
           final selectedMod = ref.read(selectedModProvider);
           if (selectedMod == null) break;
 
-          final downloaded = await ref
+          await ref
               .read(downloadProvider.notifier)
               .downloadFiles(
                 modAssetListUrls: [asset.url],
                 type: type,
                 mod: selectedMod,
               );
-          if (context.mounted && downloaded.validation != null) {
-            await showDownloadValidationResultsDialog(context, [
-              downloaded.validation!,
-            ]);
-          }
           break;
 
         case ContextMenuActionEnum.checkUrl:

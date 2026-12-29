@@ -9,6 +9,9 @@ import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
 import 'package:tts_mod_vault/src/downloads/download.dart';
 import 'package:tts_mod_vault/src/downloads/download_rules.dart' show UrlStatus;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
@@ -240,9 +243,6 @@ void main() {
 
       final result = await download.downloadAllFiles(library.getAllMods().single);
       expect(result.failed, 1);
-      expect(result.validation!.invalidUrls, isEmpty);
-      expect(result.validation!.uncheckedUrls, [down]);
-      expect(result.validation!.hasIssues, isTrue);
       expect(library.getAllMods().single.isDownloadComplete, isFalse);
       // Null, so that "Check URLs" doesn't say that everything is fine.
       expect(library.getAllMods().single.invalidUrls, isNull);
@@ -257,6 +257,81 @@ void main() {
       expect(library.getAllMods().single.invalidUrls, [gone]);
     }, timeout: const Timeout(Duration(seconds: 30)));
   }
+
+  test('a download only sends its own requests', () async {
+    const gone = 'https://example.org/gone.png';
+    await addMod([gone]);
+    final library = container.read(modsProvider.notifier);
+    respond = (_) => reply('', status: 404);
+    final results = [
+      await download.downloadAllFiles(library.getAllMods().single),
+      await download.downloadFiles(
+          modAssetListUrls: [gone],
+          type: AssetTypeEnum.image,
+          mod: library.getAllMods().single),
+    ];
+    expect([for (final result in results) result.failed], [1, 1]);
+    expect(asked(), ['GET $gone', 'GET $gone']);
+    expect(log(), contains(gone));
+    expect(library.getAllMods().single.invalidUrls, isNull);
+    await library.loadModsData();
+    expect(library.getAllMods().single.invalidUrls, isNull);
+  });
+
+  test('bulk downloads only send their own requests', () async {
+    const gone = 'https://example.org/gone.png';
+    await addMod([gone]);
+    final library = container.read(modsProvider.notifier);
+    final bulk = container.read(bulkActionsProvider.notifier);
+    final backups = await Directory(p.join(root.path, 'backups')).create();
+    respond = (_) => reply('', status: 404);
+    await bulk.downloadAllMods(library.getAllMods());
+    expect(asked(), ['GET $gone']);
+    expect(log(), contains('1 of 1 mod'));
+    await bulk.downloadAndBackupAllMods(
+        library.getAllMods(),
+        BulkBackupBehaviorEnum.replace,
+        backups.path,
+        PostBackupDeletionEnum.none,
+        false);
+    expect(asked(), ['GET $gone', 'GET $gone']);
+    expect(await backups.list().length, 1);
+    expect(library.getAllMods().single.invalidUrls, isNull);
+  });
+
+  test('a mod with files on excluded domains sends no request', () async {
+    await addMod(['https://x.com/1.png']);
+    final settings = container.read(settingsProvider.notifier);
+    await settings.saveSettings(SettingsState.fromJson({
+      ...container.read(settingsProvider).toJson(),
+      'ignoredDomains': ['x.com'],
+    }));
+    respond = (_) => reply('', status: 404);
+    final mod = container.read(modsProvider.notifier).getAllMods().single;
+    final result = await download.downloadAllFiles(mod);
+    expect(result.status, DownloadStatus.completed);
+    expect(result.failed, 0);
+    expect(asked(), isEmpty);
+  });
+
+  test('a download leaves the saved invalid URLs alone', () async {
+    const url = 'https://example.org/a.png';
+    await addMod([url]);
+    final library = container.read(modsProvider.notifier);
+    respond = (_) => reply([1, 2, 3]);
+    await download.downloadAllFiles(library.getAllMods().single);
+    expect(library.getAllMods().single.missingAssetCount, 0);
+    await library.updateModInvalidUrls(library.getAllMods().single, [url]);
+    adapter.requests.clear();
+
+    final result =
+        await download.downloadAllFiles(library.getAllMods().single);
+    expect(result.status, DownloadStatus.completed);
+    expect(asked(), isEmpty);
+    expect(library.getAllMods().single.invalidUrls, [url]);
+    await library.loadModsData();
+    expect(library.getAllMods().single.invalidUrls, [url]);
+  });
 
   test('an earlier wrong result goes away', () async {
     const url = 'https://example.org/a.png';

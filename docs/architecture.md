@@ -293,8 +293,9 @@ final slash. Links with the same file name share one worker, because they also s
 the temporary file. They only count as failures if none of them gives the file.
 
 [Downloads](../lib/src/downloads/download.dart) return a status and may return
-an updated entry and validation information. Check busy and cancelled outcomes
-before continuing. For [single actions](../lib/src/library/ui/details/selected_mod_action_buttons.dart),
+an updated entry and how many files failed. They send no other requests and open no
+results window: the log has a line for each failure, and only a URL check changes the
+saved invalid URLs. Check busy and cancelled outcomes before continuing. For [single actions](../lib/src/library/ui/details/selected_mod_action_buttons.dart),
 use the returned entry and ask before backing up after cancellation, including
 any pending cleanup in the decision. [Bulk actions](../lib/src/bulk_actions/bulk_actions.dart)
 stop on cancellation. Keep in-flight probes and transfers accounted for until

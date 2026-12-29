@@ -1615,16 +1615,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String checkedResourcesNone(Object total) {
-    return 'Checked 0/$total URLs';
-  }
-
-  @override
-  String checkedResources(Object current, Object total) {
-    return 'Checked $current/$total URLs';
-  }
-
-  @override
   String urlCheckOfEntryCancelled(Object name) {
     return 'URL check cancelled: $name';
   }
@@ -1777,28 +1767,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copy => 'Copy';
 
   @override
-  String get downloadCheckResults => 'Results of the download check';
-
-  @override
-  String get domainsUnreachable => 'Domains that can\'t be reached';
-
-  @override
-  String get domainsUnreachableHelp =>
-      'These domains can\'t be reached from your network now. Their URLs were not marked as invalid.';
-
-  @override
-  String get invalidResources => 'Invalid URLs';
-
-  @override
-  String get invalidResourcesHelp =>
-      'The domains can be reached, but these URLs don\'t work.';
-
-  @override
   String get uncheckedUrls => 'URLs that couldn\'t be checked';
-
-  @override
-  String get uncheckedUrlsHelp =>
-      'The servers had a problem or didn\'t answer in time. These URLs were not marked as invalid. Try again later.';
 
   @override
   String get domainReachabilityResults => 'Domain check';

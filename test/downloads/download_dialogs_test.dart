@@ -5,12 +5,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart';
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_url_check_results_dialog.dart';
+import 'package:tts_mod_vault/src/downloads/domain_reachability_result.dart';
 import 'package:tts_mod_vault/src/downloads/download.dart' show DownloadNotifier;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/downloads/download_state.dart';
-import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart';
-import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart';
 import 'package:tts_mod_vault/src/settings/ui/settings_dialog.dart'
     show SettingsDialog, SettingsNetworkColumn;
 import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
@@ -93,24 +92,6 @@ void main() {
     await tester.pump();
     expect(find.text('Enter a font size between 1 and 99'), findsOneWidget);
     expect(find.byType(SettingsDialog), findsOneWidget);
-  });
-
-  testWidgets('a download says which URLs could not be checked',
-      (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: Builder(
-        builder: (context) => TextButton(
-          onPressed: () => showDownloadValidationResultsDialog(context, const [
-            DownloadValidationResult(modName: 'Game', uncheckedUrls: [url]),
-          ]),
-          child: const Text('Show'),
-        ),
-      ),
-    ));
-    await tester.tap(find.text('Show'));
-    await tester.pumpAndSettle();
-    expect(find.text("URLs that couldn't be checked"), findsOneWidget);
-    expect(find.text(url), findsOneWidget);
   });
 
   testWidgets('a Workshop download stays open until it ends or is cancelled',

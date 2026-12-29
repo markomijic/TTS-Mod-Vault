@@ -8,8 +8,8 @@ import 'package:tts_mod_vault/src/backups/ui/dialogs/single_mod_backup_dialog.da
     show SingleModBackupDialog;
 import 'package:tts_mod_vault/src/downloads/ui/download_progress_bar.dart'
     show DownloadProgressBar;
-import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
-    show confirmBackupAfterCancellation, showDownloadValidationResultsDialog;
+import 'package:tts_mod_vault/src/downloads/ui/download_dialogs.dart'
+    show confirmBackupAfterCancellation;
 import 'package:tts_mod_vault/src/downloads/ui/url_check_progress_bar.dart'
     show UrlCheckProgressBar;
 import 'package:tts_mod_vault/src/library/ui/details/selected_mod_actions_menu.dart'
@@ -17,8 +17,6 @@ import 'package:tts_mod_vault/src/library/ui/details/selected_mod_actions_menu.d
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
-import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
-    show DownloadValidationResult;
 import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
@@ -80,13 +78,7 @@ class SelectedModActionButtons extends HookConsumerWidget {
                       return;
                     }
 
-                    final result =
-                        await downloadNotifier.downloadAllFiles(selectedMod);
-                    if (context.mounted && result.validation != null) {
-                      await showDownloadValidationResultsDialog(context, [
-                        result.validation!,
-                      ]);
-                    }
+                    await downloadNotifier.downloadAllFiles(selectedMod);
                   }
                 : null,
             label: Text(appText.download),
@@ -120,7 +112,6 @@ class SelectedModActionButtons extends HookConsumerWidget {
 
                     // Use a mutable reference so we always have the fresh mod
                     var currentMod = selectedMod;
-                    DownloadValidationResult? downloadCheckResult;
 
                     // 1. Download if requested
                     if (downloadFirst) {
@@ -131,7 +122,6 @@ class SelectedModActionButtons extends HookConsumerWidget {
                         return;
                       }
                       currentMod = outcome.mod!;
-                      downloadCheckResult = outcome.validation;
                       if (outcome.status == DownloadStatus.cancelled &&
                           !await confirmBackupAfterCancellation(
                               context, currentMod.saveName,
@@ -184,12 +174,6 @@ class SelectedModActionButtons extends HookConsumerWidget {
                       await directoriesRef.setAsDefaultBackupDirAndReload(
                         backupFolder,
                       );
-                    }
-
-                    if (downloadCheckResult != null && context.mounted) {
-                      await showDownloadValidationResultsDialog(context, [
-                        downloadCheckResult,
-                      ]);
                     }
                   },
                 ),

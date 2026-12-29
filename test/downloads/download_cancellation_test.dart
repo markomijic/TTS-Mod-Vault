@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
-import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart';
+import 'package:tts_mod_vault/src/downloads/ui/download_dialogs.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
 import 'package:tts_mod_vault/src/downloads/download.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,7 +141,7 @@ void main() {
     expect(await images.list().length, 1);
   });
 
-  test('bulk cancellation stops before validation, backup, and cleanup',
+  test('bulk cancellation stops before backup and cleanup',
       () async {
     final root = await Directory.systemTemp.createTemp('vault-bulk-stop-');
     final container = ProviderContainer();
@@ -175,14 +175,13 @@ void main() {
       handler.reject(
           DioException(requestOptions: options, type: DioExceptionType.cancel));
     }));
-    final results = await bulk.downloadAndBackupAllMods(
+    await bulk.downloadAndBackupAllMods(
         library.getAllMods(),
         BulkBackupBehaviorEnum.replace,
         backups.path,
         PostBackupDeletionEnum.deleteAllAssets,
         true);
     expect(calls, ['GET']);
-    expect(results, isEmpty);
     expect(await backups.list().length, 0);
     expect(await file.exists(), isTrue);
     expect(container.read(directoriesProvider).backupsDir, isEmpty);

@@ -16,8 +16,6 @@ import 'package:tts_mod_vault/src/assets/ui/assets_tooltip.dart'
 import 'package:tts_mod_vault/src/assets/ui/assets_url.dart' show AssetsUrl;
 import 'package:tts_mod_vault/src/assets/ui/pdf_thumbnail.dart'
     show PdfThumbnail;
-import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
-    show showDownloadValidationResultsDialog;
 import 'package:tts_mod_vault/src/library/ui/details/selected_mod_action_buttons.dart'
     show SelectedModActionButtons;
 import 'package:tts_mod_vault/src/library/ui/multi_select_view.dart'
@@ -801,18 +799,13 @@ class _MissingFilesButton extends StatelessWidget {
                 .nonNulls
                 .toList();
 
-            final downloaded = await ref
+            await ref
                 .read(downloadProvider.notifier)
                 .downloadFiles(
                   modAssetListUrls: urls,
                   type: assetType,
                   mod: selectedMod,
                 );
-            if (context.mounted && downloaded.validation != null) {
-              await showDownloadValidationResultsDialog(context, [
-                downloaded.validation!,
-              ]);
-            }
           },
           child: Icon(Icons.download, size: 20),
         ),

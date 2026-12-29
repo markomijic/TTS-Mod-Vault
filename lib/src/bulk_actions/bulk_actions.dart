@@ -36,8 +36,6 @@ import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart'
     show ModUrlCheckResult;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
-import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
-    show DownloadValidationResult;
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
     show
         filesToRename,
@@ -137,7 +135,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   }
 
   // MARK: Download
-  Future<List<DownloadValidationResult>> downloadAllMods(List<Mod> mods) async {
+  Future<void> downloadAllMods(List<Mod> mods) async {
     ref
         .read(logProvider.notifier)
         .info(appText.bulkDownloadStarted(appText.modCount(mods.length)));
@@ -150,7 +148,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final modsNotifier = ref.read(modsProvider.notifier);
     final downloadNotifier = ref.read(downloadProvider.notifier);
     final Set<String> allAffectedFilenames = {};
-    final validationResults = <DownloadValidationResult>[];
+    var completed = 0;
     var files = 0;
     var failed = 0;
 
@@ -179,21 +177,20 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         state = state.copyWith(cancelledBulkAction: true);
         return;
       }
-      validationResults.add(downloaded.validation!);
+      completed++;
     });
 
     // Refresh other mods that share any of the downloaded assets
     await _refreshShared(allAffectedFilenames);
 
     _logEnd(appText.bulkDownload, [
-      appText.doneOf(validationResults.length, appText.modCount(mods.length)),
+      appText.doneOf(completed, appText.modCount(mods.length)),
       appText.countDownloaded(appText.fileCount(files)),
       if (failed > 0) appText.countFailed(appText.fileCount(failed)),
       if (modsFailed > 0) appText.countFailed(appText.modCount(modsFailed)),
     ], failed: failed > 0 || modsFailed > 0);
 
     _resetState();
-    return validationResults;
   }
 
   // MARK: Backup
@@ -400,7 +397,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   }
 
   // MARK: DL & Backup
-  Future<List<DownloadValidationResult>> downloadAndBackupAllMods(
+  Future<void> downloadAndBackupAllMods(
     List<Mod> mods,
     BulkBackupBehaviorEnum backupBehavior,
     String selectedBackupFolder,
@@ -417,7 +414,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
     if (selectedBackupFolder.isEmpty) {
       _resetState();
-      return [];
+      return;
     }
 
     ref.read(logProvider.notifier).info(
@@ -427,7 +424,6 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final downloadNotifier = ref.read(downloadProvider.notifier);
     final backupNotifier = ref.read(backupProvider.notifier);
     final Set<String> allAffectedFilenames = {};
-    final validationResults = <DownloadValidationResult>[];
     var files = 0;
     var failedFiles = 0;
     final written = WrittenBackups();
@@ -467,7 +463,6 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         state = state.copyWith(cancelledBulkAction: true);
         return;
       }
-      validationResults.add(downloaded.validation!);
       currentMod = downloaded.mod!;
 
       final plan = await _planBackup(
@@ -557,7 +552,6 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
           .read(directoriesProvider.notifier)
           .setAsDefaultBackupDirAndReload(selectedBackupFolder);
     }
-    return validationResults;
   }
 
   // MARK: Delete Assets

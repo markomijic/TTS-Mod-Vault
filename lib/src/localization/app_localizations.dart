@@ -2499,18 +2499,6 @@ abstract class AppLocalizations {
   /// **'Checked {current}/{total} domains'**
   String checkedDomains(Object current, Object total);
 
-  /// No description provided for @checkedResourcesNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Checked 0/{total} URLs'**
-  String checkedResourcesNone(Object total);
-
-  /// No description provided for @checkedResources.
-  ///
-  /// In en, this message translates to:
-  /// **'Checked {current}/{total} URLs'**
-  String checkedResources(Object current, Object total);
-
   /// No description provided for @urlCheckOfEntryCancelled.
   ///
   /// In en, this message translates to:
@@ -2715,47 +2703,11 @@ abstract class AppLocalizations {
   /// **'Copy'**
   String get copy;
 
-  /// No description provided for @downloadCheckResults.
-  ///
-  /// In en, this message translates to:
-  /// **'Results of the download check'**
-  String get downloadCheckResults;
-
-  /// No description provided for @domainsUnreachable.
-  ///
-  /// In en, this message translates to:
-  /// **'Domains that can\'t be reached'**
-  String get domainsUnreachable;
-
-  /// No description provided for @domainsUnreachableHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'These domains can\'t be reached from your network now. Their URLs were not marked as invalid.'**
-  String get domainsUnreachableHelp;
-
-  /// No description provided for @invalidResources.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid URLs'**
-  String get invalidResources;
-
-  /// No description provided for @invalidResourcesHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'The domains can be reached, but these URLs don\'t work.'**
-  String get invalidResourcesHelp;
-
   /// No description provided for @uncheckedUrls.
   ///
   /// In en, this message translates to:
   /// **'URLs that couldn\'t be checked'**
   String get uncheckedUrls;
-
-  /// No description provided for @uncheckedUrlsHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'The servers had a problem or didn\'t answer in time. These URLs were not marked as invalid. Try again later.'**
-  String get uncheckedUrlsHelp;
 
   /// No description provided for @domainReachabilityResults.
   ///

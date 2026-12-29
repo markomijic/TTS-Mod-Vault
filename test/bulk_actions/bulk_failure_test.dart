@@ -122,9 +122,7 @@ void main() {
   }
 
   test('a download goes on after a mod that fails', () async {
-    final results =
-        await container.read(bulkActionsProvider.notifier).downloadAllMods(mods);
-    expect(results.map((result) => result.modName), ['First', 'Last']);
+    await container.read(bulkActionsProvider.notifier).downloadAllMods(mods);
     expect(lines(), [
       'info: Bulk download started: 3 mods',
       'error: Bulk download failed for Bad: Out of cards',

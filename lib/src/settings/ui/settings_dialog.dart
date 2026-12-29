@@ -14,7 +14,7 @@ import 'package:flutter_hooks/flutter_hooks.dart'
         useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
+import 'package:tts_mod_vault/src/downloads/ui/download_dialogs.dart'
     show showDomainReachabilityResultsDialog;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;

@@ -28,8 +28,8 @@ import 'package:tts_mod_vault/src/downloads/download_rules.dart';
 import 'package:tts_mod_vault/src/downloads/download_state.dart'
     show DownloadState;
 import 'package:tts_mod_vault/src/downloads/transfer.dart' show downloadToFile;
-import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
-    show DownloadValidationResult, DomainReachabilityResult;
+import 'package:tts_mod_vault/src/downloads/domain_reachability_result.dart'
+    show DomainReachabilityResult;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/mod.dart'
@@ -87,13 +87,12 @@ class DownloadOutcome {
   final DownloadStatus status;
   final Set<String> filenames;
   final Mod? mod;
-  final DownloadValidationResult? validation;
 
   /// How many files could not be downloaded. The log has a line for each.
   final int failed;
 
   const DownloadOutcome(this.status,
-      {this.filenames = const {}, this.mod, this.validation, this.failed = 0});
+      {this.filenames = const {}, this.mod, this.failed = 0});
 }
 
 class DownloadNotifier extends StateNotifier<DownloadState> {
@@ -176,16 +175,12 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         }
       }
       Mod? updated;
-      DownloadValidationResult? validation;
       if (mod != null) {
         final library = ref.read(modsProvider.notifier);
         updated = await library.updateSelectedMod(mod);
         if (!deferSharedRefresh && downloaded.isNotEmpty) {
           await library.refreshModsWithSharedAssets(downloaded,
               excludeEntryKey: mod.entryKey);
-        }
-        if (!token.isCancelled) {
-          validation = await validateModAfterDownload(updated);
         }
       }
       return DownloadOutcome(
@@ -194,7 +189,6 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
               : DownloadStatus.completed,
           filenames: downloaded,
           mod: updated,
-          validation: token.isCancelled ? null : validation,
           failed: failed);
     } finally {
       _activeDownload = null;
@@ -739,112 +733,6 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         .where((entry) => includedEntryKeys.contains(entry.key))
         .expand((entry) => entry.value.toMap().keys);
     return checkDomainsForUrls(urls, forceRefresh: true);
-  }
-
-  Future<DownloadValidationResult> validateModAfterDownload(Mod mod) async {
-    if (mod.modType == ModTypeEnum.savedObject) {
-      return DownloadValidationResult(modName: mod.saveName);
-    }
-
-    final missingAssets =
-        mod.getAllAssets().where((asset) => !asset.fileExists).toList();
-    if (missingAssets.isEmpty) {
-      await ref.read(modsProvider.notifier).updateModInvalidUrls(mod, []);
-      return DownloadValidationResult(modName: mod.saveName);
-    }
-
-    final domainResults = await checkDomainsForUrls(
-      missingAssets.map((asset) => asset.url),
-    );
-    if (_lastDomainCheckWasCancelled) {
-      return DownloadValidationResult(modName: mod.saveName);
-    }
-    final unreachableDomains = domainResults
-        .where((result) => !result.isReachable)
-        .map((result) => result.domain)
-        .toList();
-
-    final unreachableDomainSet = unreachableDomains.toSet();
-    final urls = missingAssets
-        .map((asset) => asset.url)
-        .where((url) {
-          final domain = _parseHttpUri(url)?.host.toLowerCase();
-          return domain == null || !unreachableDomainSet.contains(domain);
-        })
-        .toSet()
-        .toList();
-
-    // Do not classify URLs on inaccessible domains. Continue checking URLs on
-    // reachable domains so one blocked host does not hide unrelated invalid
-    // resources.
-    if (urls.isEmpty) {
-      return DownloadValidationResult(
-        modName: mod.saveName,
-        unreachableDomains: unreachableDomains,
-      );
-    }
-
-    final invalidUrls = <String>[];
-    final uncheckedUrls = <String>[];
-    final configuredWorkers = ref.read(settingsProvider).concurrentDownloads;
-    final workerCount =
-        configuredWorkers < urls.length ? configuredWorkers : urls.length;
-    final checkToken = CancelToken();
-    _cancelTokens.add(checkToken);
-
-    try {
-      state = state.copyWith(
-        isCheckingUrls: true,
-        cancelledDownloads: false,
-        progress: 0.0,
-        statusMessage: appText.checkedResourcesNone(urls.length),
-      );
-
-      var nextIndex = 0;
-      var completed = 0;
-      final workers = List.generate(workerCount, (_) async {
-        while (!checkToken.isCancelled && nextIndex < urls.length) {
-          final url = urls[nextIndex++];
-          final status = await checkUrl(url, cancelToken: checkToken);
-          if (checkToken.isCancelled) return;
-          if (status == UrlStatus.invalid) invalidUrls.add(url);
-          if (status == UrlStatus.unknown) uncheckedUrls.add(url);
-
-          completed++;
-          state = state.copyWith(
-            progress: completed / urls.length,
-            statusMessage: appText.checkedResources(completed, urls.length),
-          );
-        }
-      });
-      await Future.wait(workers);
-    } finally {
-      _cancelTokens.remove(checkToken);
-      state = state.copyWith(
-        isCheckingUrls: false,
-        progress: 0.0,
-        statusMessage: null,
-        cancelledDownloads: false,
-      );
-    }
-
-    if (checkToken.isCancelled) {
-      return DownloadValidationResult(modName: mod.saveName);
-    }
-
-    if (unreachableDomains.isEmpty) {
-      await ref
-          .read(modsProvider.notifier)
-          .updateModInvalidUrls(mod, invalidUrls,
-              isComplete: uncheckedUrls.isEmpty);
-    }
-
-    return DownloadValidationResult(
-      modName: mod.saveName,
-      unreachableDomains: unreachableDomains,
-      invalidUrls: invalidUrls,
-      uncheckedUrls: uncheckedUrls,
-    );
   }
 
   // MARK: Check all URLs

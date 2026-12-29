@@ -122,14 +122,12 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
             appText.downloadAll,
             style: TextStyle(color: Colors.black),
           ),
-          onPressed: () async {
+          onPressed: () {
             if (actionInProgress) return;
 
-            await presentDownloads(
-                context,
-                ref
-                    .read(bulkActionsProvider.notifier)
-                    .downloadAllMods(ref.read(filteredModsProvider)));
+            ref
+                .read(bulkActionsProvider.notifier)
+                .downloadAllMods(ref.read(filteredModsProvider));
           },
         ),
         MenuItemButton(
@@ -181,18 +179,16 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
                 title: appText.downloadBackupAll,
                 initialBehavior: BulkBackupBehaviorEnum.replaceIfOutOfDate,
                 onConfirm:
-                    (behavior, folder, postBackupDeletion, setAsDefault) async {
-                  await presentDownloads(
-                      context,
-                      ref
-                          .read(bulkActionsProvider.notifier)
-                          .downloadAndBackupAllMods(
-                            ref.read(filteredModsProvider),
-                            behavior,
-                            folder,
-                            postBackupDeletion,
-                            setAsDefault,
-                          ));
+                    (behavior, folder, postBackupDeletion, setAsDefault) {
+                  ref
+                      .read(bulkActionsProvider.notifier)
+                      .downloadAndBackupAllMods(
+                        ref.read(filteredModsProvider),
+                        behavior,
+                        folder,
+                        postBackupDeletion,
+                        setAsDefault,
+                      );
                 },
               ),
             );

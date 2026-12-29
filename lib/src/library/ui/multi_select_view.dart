@@ -98,14 +98,12 @@ class MultiSelectView extends HookConsumerWidget {
               ElevatedButton.icon(
                 icon: const Icon(Icons.download, size: 18),
                 label: Text(appText.download),
-                onPressed: () async {
+                onPressed: () {
                   if (actionInProgress) return;
 
-                  await presentDownloads(
-                      context,
-                      ref
-                          .read(bulkActionsProvider.notifier)
-                          .downloadAllMods(selectedMods.toList()));
+                  ref
+                      .read(bulkActionsProvider.notifier)
+                      .downloadAllMods(selectedMods.toList());
                 },
               ),
               ElevatedButton.icon(
@@ -156,18 +154,16 @@ class MultiSelectView extends HookConsumerWidget {
                         folder,
                         postBackupAction,
                         setAsDefault,
-                      ) async {
-                        await presentDownloads(
-                            context,
-                            ref
-                                .read(bulkActionsProvider.notifier)
-                                .downloadAndBackupAllMods(
-                                  selectedMods.toList(),
-                                  behavior,
-                                  folder,
-                                  postBackupAction,
-                                  setAsDefault,
-                                ));
+                      ) {
+                        ref
+                            .read(bulkActionsProvider.notifier)
+                            .downloadAndBackupAllMods(
+                              selectedMods.toList(),
+                              behavior,
+                              folder,
+                              postBackupAction,
+                              setAsDefault,
+                            );
                       },
                     ),
                   );

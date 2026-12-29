@@ -45,6 +45,17 @@ class AssetFileMap extends UnmodifiableMapBase<String, String> {
     return AssetFileMap._(names, hashes, slots, const {});
   }
 
+  /// To find URLs of these files with [hasFileForUrl]. The paths mean nothing.
+  factory AssetFileMap.ofStems(Iterable<String> stems) {
+    final names = FolderNames('');
+    for (final stem in stems) {
+      // The dot keeps a stem that has one itself from being cut.
+      final name = utf8.encode('$stem.');
+      names.add(name, 0, name.length);
+    }
+    return AssetFileMap.of(names);
+  }
+
   final FolderNames _names;
   final Int32List _hashes;
 

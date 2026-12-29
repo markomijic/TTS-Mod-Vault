@@ -65,6 +65,20 @@ void main() {
     }
   });
 
+  test('stems find the URLs of their files', () {
+    const url = 'https://example.org/Card.png';
+    bool finds(String stem, [String link = url]) =>
+        AssetFileMap.ofStems([stem]).hasFileForUrl(link, 0, link.length);
+    expect(finds('httpsexampleorgCardpng'), isTrue);
+    expect(finds('HTTPSexampleorgcardPNG'), isTrue);
+    expect(finds('httpsexampleorgCard'), isFalse);
+    // A stem from a folder can have a dot. No URL gives one.
+    expect(finds('httpsexampleorgCardpng.x'), isFalse);
+    expect(finds('${getFileNameFromURL(oldCloudUrl)}ugc1',
+        '${newSteamUserContentUrl}ugc/1/'), isTrue);
+    expect(AssetFileMap.ofStems([]).hasFileForUrl(url, 0, url.length), isFalse);
+  });
+
   test('a later file with the same name replaces the first', () {
     final a = p.join('Images', 'card.png'), b = p.join('Images', 'CARD.jpg');
     final files = mapOf([a, b]);

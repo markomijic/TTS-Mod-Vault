@@ -1,5 +1,5 @@
 # Run from the package root. Build only a fresh disposable copy.
-param([switch]$Search)
+param([switch]$Search,[switch]$SharedRefresh)
 $ErrorActionPreference='Stop'
 $root=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("vault-aot-"+[guid]::NewGuid()))
 Write-Output $root.FullName
@@ -10,6 +10,8 @@ Copy-Item windows/runner,windows/CMakeLists.txt "$root/windows" -Recurse
 Copy-Item windows/flutter/* -Exclude ephemeral "$root/windows/flutter"
 if ($Search) {
 Copy-Item benchmark/search.dart "$root/lib/main.dart" -Force
+} elseif ($SharedRefresh) {
+Copy-Item benchmark/shared_refresh.dart "$root/lib/main.dart" -Force
 } else {
 Copy-Item benchmark/counters.dart "$root/lib"
 $body=Get-Content benchmark/library_test.dart -Raw

@@ -329,7 +329,9 @@ all URLs only once in a bulk action. `replaceUrls` replaces whole URLs, in one p
 Every change to a definition goes through
 [replaceJsonFile](../lib/src/shared/platform/json_file.dart), so that a crash or a full disk
 leaves the old one complete.
-Refresh affected entries when shared files change.
+Refresh affected entries when shared files change. `refreshModsWithSharedAssets` in the
+[library](../lib/src/library/library.dart) finds them in a worker, which compares the packed
+URLs in place, because creating a string for each takes seconds in a large library.
 
 ### Apply settings
 
@@ -345,7 +347,8 @@ Changing the default backup folder has a separate [save and reload command](../l
 [Log](../lib/src/logging/log.dart) gets a line when an action starts and when it
 ends, and one for each failure with the entry, the file or URL and the reason.
 Files that succeed get none. A bulk action has one first and one last line, so what
-it calls checks `bulkActionsProvider` and only reports failures. In bulk downloads, backups and asset deletions, an entry that
+it calls checks `bulkActionsProvider` and only reports failures. A single download writes its
+last line after the counts of other entries are refreshed, right before the progress bar goes away. In bulk downloads, backups and asset deletions, an entry that
 fails in an unexpected way doesn't stop the others, and the app is ready again at the end.
 
 - Log in the notifier that does the work, not in a widget, which can be gone by then.

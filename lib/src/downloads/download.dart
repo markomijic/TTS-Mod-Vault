@@ -161,26 +161,33 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         downloaded.addAll(result.filenames);
         failed += result.failed;
       }
-      if (!isBulk) {
-        final counts = appText.downloadedCounts(
-          appText.fileCount(downloaded.length),
-          failed > 0 ? appText.andFailed(failed) : '',
-        );
-        if (token.isCancelled) {
-          log.warning(appText.modDownloadCancelled(title, counts), mod: mod);
-        } else if (failed > 0) {
-          log.warning(appText.modDownloadFinished(title, counts), mod: mod);
-        } else {
-          log.success(appText.modDownloadFinished(title, counts), mod: mod);
-        }
-      }
+      // Before the refresh, because Cancel can't undo finished downloads.
+      final wasCancelled = token.isCancelled;
       Mod? updated;
       if (mod != null) {
         final library = ref.read(modsProvider.notifier);
         updated = await library.updateSelectedMod(mod);
         if (!deferSharedRefresh && downloaded.isNotEmpty) {
-          await library.refreshModsWithSharedAssets(downloaded,
-              excludeEntryKey: mod.entryKey);
+          try {
+            await library.refreshModsWithSharedAssets(downloaded,
+                excludeEntryKey: mod.entryKey);
+          } catch (error) {
+            log.error(appText.fileCountsMayBeOld(failureReason(error)));
+          }
+        }
+      }
+      // Last, so that it appears when the progress bar goes away.
+      if (!isBulk) {
+        final counts = appText.downloadedCounts(
+          appText.fileCount(downloaded.length),
+          failed > 0 ? appText.andFailed(failed) : '',
+        );
+        if (wasCancelled) {
+          log.warning(appText.modDownloadCancelled(title, counts), mod: mod);
+        } else if (failed > 0) {
+          log.warning(appText.modDownloadFinished(title, counts), mod: mod);
+        } else {
+          log.success(appText.modDownloadFinished(title, counts), mod: mod);
         }
       }
       return DownloadOutcome(

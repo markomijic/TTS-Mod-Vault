@@ -29,9 +29,11 @@ class LibraryFixture {
   final Directory root;
   final ProviderContainer container;
 
-  static Future<LibraryFixture> create() async {
+  static Future<LibraryFixture> create(
+      {ModsStateNotifier Function() library = ModsStateNotifier.new}) async {
     final root = await Directory.systemTemp.createTemp('vault-library-');
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+        overrides: [modsProvider.overrideWith(library)]);
     addTearDown(() async {
       container.dispose();
       await Hive.close();

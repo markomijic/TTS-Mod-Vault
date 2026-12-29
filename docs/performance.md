@@ -3,6 +3,35 @@
 Use this protocol to compare a baseline and a candidate. Historical measurements
 apply only to the recorded fixture and builds. They set no performance budget.
 
+## Refresh after a download, 29 December 2026
+
+After a download, the other entries that use the same files get new counts, and the
+progress bar stays until then. Finding them created a string and a key for every URL
+of the library. Now the packed URLs are compared in place, in one worker instead of two.
+
+4,337 synthetic entries with 1.0 million URLs of about 104 characters and 8,501 images,
+sized after a real library. Windows 11 Pro, release builds from `4d9743b` and the
+candidate, five trials after a warm-up. The baseline had timers in the refresh.
+Times of `refreshModsWithSharedAssets` are median ms (min to max):
+
+| Other entries with the files | Before | After | Change |
+|---|---:|---:|---:|
+| None | 4,291 (4,240 to 4,382) | 479 (458 to 530) | -88.8% |
+| 9 | 4,324 (4,255 to 4,385) | 492 (491 to 553) | -88.6% |
+| 434 | 4,826 (4,791 to 4,967) | 951 (939 to 1,145) | -80.3% |
+
+Before, the search took 4.2 to 4.4 s of it in every trial, timed inside its worker.
+Starting that worker and copying the data to it took about 6 ms more. Building the new
+lists in the second worker took about 43 ms for 9 entries and 0.5 s for 434, which this
+change leaves as it was. Applying them took 2 to 4 ms. The table shows the comparison in
+place and the single worker together, since the search now runs where the lists are built.
+From the times above, nearly all of the gain is from the comparison. The entry itself took 5 to 11 ms, sorting the list again
+under 2 ms. The main isolate was never blocked for more than 22 ms in either build.
+Both builds gave the same counts and paths. Not measured: drawing the window.
+
+Run it with `./benchmark/windows.ps1 -SharedRefresh`. See the
+[benchmark guide](../benchmark/README.md#refresh-after-a-download).
+
 ## Loading without cached URLs, 25 December 2026
 
 The stored URLs were removed after the measurements below, so every start now

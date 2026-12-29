@@ -36,6 +36,16 @@ after every measurement. The summary requires 20 distinct trials per case
 at each size and reports median and nearest-rank p95 milliseconds.
 See [search measurements](../docs/perf-search.md) for the workload and limits.
 
+## Refresh after a download
+
+`./benchmark/windows.ps1 -SharedRefresh` builds [shared_refresh.dart](shared_refresh.dart)
+in the temporary copy and prints one JSON line for each trial: entries, trial, how many
+other entries use the files, then microseconds for the entry itself, the refresh of the
+others, sorting the list and the longest time that the main isolate was blocked. After
+that, entries with counts, assets, existing assets, a hash of all URLs and paths, and
+debug messages. The hash must be the same for two builds. The library is in memory.
+See the [results](../docs/performance.md#refresh-after-a-download-29-december-2026).
+
 ## Windows desktop UI profile
 
 From the repository root in PowerShell 7 with the matching Flutter package

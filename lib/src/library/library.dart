@@ -12,7 +12,7 @@ import 'package:tts_mod_vault/src/assets/asset_urls.dart'
     show EntryUrls, isAssetOfType;
 import 'package:tts_mod_vault/src/assets/asset_index.dart' show AssetFoldersScan;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
-    show assetStemKey, assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
+    show assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart'
     show AssetLists;
 import 'package:tts_mod_vault/src/assets/asset.dart'
@@ -54,6 +54,9 @@ import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
     show coverChanged;
 import 'package:tts_mod_vault/src/library/asset_users.dart' show AssetUsers;
 import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
+import 'package:tts_mod_vault/src/assets/asset_file_map.dart' show AssetFileMap;
+import 'package:tts_mod_vault/src/assets/asset_index_state.dart'
+    show ExistingAssetsListsState;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
@@ -625,7 +628,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   /// Finds all mods that reference any of the [affectedFilenames] and
   /// re-processes their asset lists against the current existingAssetListsProvider.
   /// Skips [excludeEntryKey] (typically the already-updated selected mod).
-  /// Heavy computation runs in isolates to avoid UI lag.
+  /// Heavy computation runs in an isolate to avoid UI lag.
   Future<void> refreshModsWithSharedAssets(
     Set<String> affectedFilenames, {
     String? excludeEntryKey,
@@ -644,33 +647,18 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         modAudioPreferences[mod.entryKey] = mod.audioVisibility;
       }
 
-      // 2. Find affected mods in isolate
-      final affectedEntryKeys = await Isolate.run(
-        () => _findAffectedModsStatic(
-          allModUrls,
-          affectedFilenames,
-          excludeEntryKey,
-        ),
+      // 2. Find affected mods and recompute their asset lists in an isolate
+      final recomputedResults = await _recomputeAffectedInWorker(
+        affectedFilenames: affectedFilenames,
+        excludeEntryKey: excludeEntryKey,
+        allModUrls: allModUrls,
+        files: existingAssets,
+        ignoreAudioGlobal: ignoreAudioGlobal,
+        modAudioPreferences: modAudioPreferences,
       );
+      if (recomputedResults.isEmpty) return;
 
-      if (affectedEntryKeys.isEmpty) return;
-
-      // 3. Recompute asset lists in isolate
-      final recomputedResults = await Isolate.run(
-        () => _recomputeAffectedModAssetsStatic(
-          affectedEntryKeys: affectedEntryKeys,
-          allModUrls: allModUrls,
-          assetBundles: existingAssets.assetBundles,
-          audio: existingAssets.audio,
-          images: existingAssets.images,
-          models: existingAssets.models,
-          pdf: existingAssets.pdf,
-          ignoreAudioGlobal: ignoreAudioGlobal,
-          modAudioPreferences: modAudioPreferences,
-        ),
-      );
-
-      // 4. Apply updates in a single batch on UI thread
+      // 3. Apply updates in a single batch on UI thread
       final recomputedMap = <String, (AssetLists, int, int, bool)>{};
       for (final result in recomputedResults) {
         recomputedMap[result.$1] = (result.$2, result.$3, result.$4, result.$5);
@@ -714,73 +702,44 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     }
   }
 
-  /// Finds which mod entryKeys reference any of the affected filenames.
-  /// Runs in an isolate.
-  static Set<String> _findAffectedModsStatic(
-    Map<String, EntryUrls> allModUrls,
-    Set<String> affectedFilenames,
-    String? excludeEntryKey,
-  ) {
-    final affectedEntryKeys = <String>{};
-    final affectedKeys = affectedFilenames.map(assetStemKey).toSet();
-
-    for (final entry in allModUrls.entries) {
-      final entryKey = entry.key;
-      if (entryKey == excludeEntryKey) continue;
-
-      for (final url in entry.value.toMap().keys) {
-        if (affectedKeys.contains(assetUrlKey(url))) {
-          affectedEntryKeys.add(entryKey);
-          break;
-        }
-      }
-    }
-
-    return affectedEntryKeys;
-  }
-
-  /// Recomputes asset lists for affected mods. Runs in an isolate.
-  static List<(String, AssetLists, int, int, bool)>
-  _recomputeAffectedModAssetsStatic({
-    required Set<String> affectedEntryKeys,
+  // Static, because a closure in the method would also send the notifier.
+  static Future<List<(String, AssetLists, int, int, bool)>>
+  _recomputeAffectedInWorker({
+    required Set<String> affectedFilenames,
+    required String? excludeEntryKey,
     required Map<String, EntryUrls> allModUrls,
-    required Map<String, String> assetBundles,
-    required Map<String, String> audio,
-    required Map<String, String> images,
-    required Map<String, String> models,
-    required Map<String, String> pdf,
+    required ExistingAssetsListsState files,
     required bool ignoreAudioGlobal,
     required Map<String, AudioAssetVisibility> modAudioPreferences,
-  }) {
+  }) => Isolate.run(() {
+    // A large library has over a million URLs. This compares them in place.
+    // Creating a string and its key for each takes seconds.
+    final affected = AssetFileMap.ofStems(affectedFilenames);
     final results = <(String, AssetLists, int, int, bool)>[];
 
-    for (final entryKey in affectedEntryKeys) {
-      final urls = allModUrls[entryKey]?.toMap();
-      if (urls == null) continue;
+    for (final MapEntry(key: entryKey, value: urls) in allModUrls.entries) {
+      if (entryKey == excludeEntryKey) continue;
+      var isAffected = false;
+      urls.visit((_, from, to) {
+        isAffected = isAffected || affected.hasFileForUrl(urls.text, from, to);
+      });
+      if (!isAffected) continue;
 
-      final assetData = buildAssetListsFromUrls(
-        urls,
-        assetBundles,
-        audio,
-        images,
-        models,
-        pdf,
+      final (lists, count, existing, hasAudio) = buildAssetListsFromUrls(
+        urls.toMap(),
+        files.assetBundles,
+        files.audio,
+        files.images,
+        files.models,
+        files.pdf,
         ignoreAudioGlobal,
         entryKey,
         modAudioPreferences,
       );
-
-      results.add((
-        entryKey,
-        assetData.$1,
-        assetData.$2,
-        assetData.$3,
-        assetData.$4,
-      ));
+      results.add((entryKey, lists, count, existing, hasAudio));
     }
-
     return results;
-  }
+  });
 
   /// Updates multiple mods in a single state mutation, triggering only one rebuild.
   void updateModsBatch(List<Mod> updatedMods) {

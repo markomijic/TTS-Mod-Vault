@@ -241,29 +241,11 @@ abstract class AppLocalizations {
   /// **'Could not open your settings.'**
   String get couldNotOpenYourSettings;
 
-  /// No description provided for @settingsNotCopied.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not copy your settings from the Documents folder.'**
-  String get settingsNotCopied;
-
-  /// No description provided for @startWithNewSettingsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'You can also start with new settings. The earlier ones stay in the Documents folder, but the Vault won\'t copy them later.'**
-  String get startWithNewSettingsHint;
-
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
-
-  /// No description provided for @startWithNewSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Start with new settings'**
-  String get startWithNewSettings;
 
   /// No description provided for @exit.
   ///
@@ -4375,24 +4357,6 @@ abstract class AppLocalizations {
   /// **'Could not load the library.\n{error}'**
   String libraryLoadFailed(Object error);
 
-  /// No description provided for @filesChangedDuringTheCopy.
-  ///
-  /// In en, this message translates to:
-  /// **'Files changed during the copy'**
-  String get filesChangedDuringTheCopy;
-
-  /// No description provided for @notDownloadedFromIcloud.
-  ///
-  /// In en, this message translates to:
-  /// **'A file is only in iCloud. Download it first.'**
-  String get notDownloadedFromIcloud;
-
-  /// No description provided for @theCopyIsDifferent.
-  ///
-  /// In en, this message translates to:
-  /// **'The copy is different'**
-  String get theCopyIsDifferent;
-
   /// No description provided for @anotherCopyOpen.
   ///
   /// In en, this message translates to:
@@ -4404,12 +4368,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The folder is not there'**
   String get theFolderIsNotThere;
-
-  /// No description provided for @variableNotSet.
-  ///
-  /// In en, this message translates to:
-  /// **'{variable} is not set'**
-  String variableNotSet(Object variable);
 
   /// No description provided for @downloadedModSuccessfully.
   ///

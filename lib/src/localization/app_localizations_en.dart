@@ -106,18 +106,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldNotOpenYourSettings => 'Could not open your settings.';
 
   @override
-  String get settingsNotCopied =>
-      'Could not copy your settings from the Documents folder.';
-
-  @override
-  String get startWithNewSettingsHint =>
-      'You can also start with new settings. The earlier ones stay in the Documents folder, but the Vault won\'t copy them later.';
-
-  @override
   String get retry => 'Retry';
-
-  @override
-  String get startWithNewSettings => 'Start with new settings';
 
   @override
   String get exit => 'Exit';
@@ -2807,26 +2796,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get filesChangedDuringTheCopy => 'Files changed during the copy';
-
-  @override
-  String get notDownloadedFromIcloud =>
-      'A file is only in iCloud. Download it first.';
-
-  @override
-  String get theCopyIsDifferent => 'The copy is different';
-
-  @override
   String get anotherCopyOpen =>
       'Another copy of TTS Mod Vault is open. Close it first.';
 
   @override
   String get theFolderIsNotThere => 'The folder is not there';
-
-  @override
-  String variableNotSet(Object variable) {
-    return '$variable is not set';
-  }
 
   @override
   String downloadedModSuccessfully(Object name) {

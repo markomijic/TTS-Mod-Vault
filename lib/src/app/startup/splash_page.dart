@@ -1,13 +1,12 @@
-import 'dart:io' show Directory, FileSystemException;
+import 'dart:io' show Directory;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/app/updates/startup_update.dart'
     show updateChecksProvider;
-import 'package:hive_ce_flutter/hive_flutter.dart' show Hive, HiveX;
+import 'package:hive_ce_flutter/hive_flutter.dart' show Hive;
 import 'package:flutter_hooks/flutter_hooks.dart' show useEffect, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncData, HookConsumerWidget, WidgetRef;
-import 'package:hooks_riverpod/misc.dart' show ProviderException;
 import 'package:tts_mod_vault/src/shared/widgets/error_message.dart'
     show ErrorMessage;
 import 'package:tts_mod_vault/src/shared/widgets/message_progress_indicator.dart'
@@ -22,10 +21,8 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
     show loadingMessageProvider, modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
-import 'package:tts_mod_vault/src/storage/data_folder.dart'
-    show CopyFailed, DataInUse;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show dataFolderProvider, storageProvider;
+    show dataFolderProvider, findDataFolderProvider, storageProvider;
 
 class SplashPage extends HookConsumerWidget {
   const SplashPage({super.key});
@@ -39,8 +36,7 @@ class SplashPage extends HookConsumerWidget {
     final initialModsDirExists = useState(false);
     final initialSavesDirExists = useState(false);
     final showSelectDirectories = useState(false);
-    final dataError =
-        useState<({Object error, bool canStartWithout})?>(null);
+    final dataError = useState<Object?>(null);
 
     Future<void> startLibrary() async {
       final result = await ref.read(modsProvider.notifier)
@@ -50,35 +46,21 @@ class SplashPage extends HookConsumerWidget {
       }
     }
 
-    Future<void> start({bool withoutEarlierData = false}) async {
+    Future<void> start() async {
       dataError.value = null;
       try {
-        final folder = ref.read(dataFolderProvider);
-        if (folder != null) {
-          await (withoutEarlierData ? folder.startEmpty() : folder.prepare());
-          await Hive.initFlutter(folder.path);
-        }
-      } catch (error) {
+        final folder = await ref.read(findDataFolderProvider)?.call();
         if (!context.mounted) return;
-        dataError.value = (
-          error: error is ProviderException ? error.exception : error,
-          canStartWithout: error is CopyFailed,
-        );
-        return;
-      }
-      if (!context.mounted) return;
-      try {
+        if (folder != null) {
+          Hive.init(folder);
+          ref.read(dataFolderProvider.notifier).state = folder;
+        }
         await ref.read(storageProvider).initializeStorage();
         if (!context.mounted) return;
         await ref.read(backupCacheProvider).initialize();
       } catch (error) {
         if (!context.mounted) return;
-        final inUse = error is FileSystemException &&
-            (error.path ?? '').endsWith('.lock');
-        dataError.value = (
-          error: inUse ? const DataInUse() : error,
-          canStartWithout: false,
-        );
+        dataError.value = error;
         return;
       }
       if (!context.mounted) return;
@@ -118,11 +100,8 @@ class SplashPage extends HookConsumerWidget {
         body: Center(
           child: dataError.value != null
               ? DataFolderError(
-                  error: dataError.value!.error,
+                  error: dataError.value!,
                   onRetry: start,
-                  onStartWithout: dataError.value!.canStartWithout
-                      ? () => start(withoutEarlierData: true)
-                      : null,
                 )
               : modsError != null
               ? ErrorMessage(e: modsError, onRetry: startLibrary)

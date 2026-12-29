@@ -11,10 +11,10 @@ import 'package:tts_mod_vault/src/storage/storage_providers.dart'
 
 final logProvider = NotifierProvider<Log, LogState>(Log.new);
 
-/// Null without a data folder, as in tests.
+/// Null until the start has found the data folder, and in tests.
 final logFileProvider = Provider<LogFile?>((ref) {
   final folder = ref.watch(dataFolderProvider);
-  return folder == null ? null : LogFile(p.join(folder.path, 'logs'));
+  return folder == null ? null : LogFile(p.join(folder, 'logs'));
 });
 
 final logPanelProvider =

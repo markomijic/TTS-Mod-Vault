@@ -48,10 +48,7 @@
   "downloadWorkshopMods": "Download Workshop mods",
   "settings": "Settings",
   "couldNotOpenYourSettings": "Could not open your settings.",
-  "settingsNotCopied": "Could not copy your settings from the Documents folder.",
-  "startWithNewSettingsHint": "You can also start with new settings. The earlier ones stay in the Documents folder, but the Vault won't copy them later.",
   "retry": "Retry",
-  "startWithNewSettings": "Start with new settings",
   "exit": "Exit",
   "foldersNotFound": "The Mods or Saves folder wasn't found. Choose them yourself.\nThe data folder of Tabletop Simulator usually has the folders DLC, Mods, Saves and Screenshots.\nOnly Mods and Saves are needed.",
   "separateFolders": "My Mods and Saves folders are in different places",
@@ -2053,17 +2050,8 @@
       "error": {}
     }
   },
-  "filesChangedDuringTheCopy": "Files changed during the copy",
-  "notDownloadedFromIcloud": "A file is only in iCloud. Download it first.",
-  "theCopyIsDifferent": "The copy is different",
   "anotherCopyOpen": "Another copy of TTS Mod Vault is open. Close it first.",
   "theFolderIsNotThere": "The folder is not there",
-  "variableNotSet": "{variable} is not set",
-  "@variableNotSet": {
-    "placeholders": {
-      "variable": {}
-    }
-  },
   "downloadedModSuccessfully": "Mod downloaded: {name}",
   "@downloadedModSuccessfully": {
     "placeholders": {

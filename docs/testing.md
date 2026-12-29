@@ -23,7 +23,7 @@ failure with its stack. Recheck the full suite after the fix.
 | Change | Start with | What to exercise |
 | --- | --- | --- |
 | Scan, filtering or identity | [Library identity](../test/library/library_identity_test.dart) | Equal stems, changed length with unchanged time, partial load and retry |
-| Stored asset URLs | [URL cache](../test/library/url_cache_test.dart) | Changed, damaged and removed definitions after a restart, a damaged file, and loading without documents, write access or an answer |
+| Stored asset URLs | [URL cache](../test/library/url_cache_test.dart) | Changed, damaged and removed definitions after a restart, a damaged file, and loading while the file is in use |
 | Hidden entries, renaming or changed URLs | [Hidden entries](../test/library/hidden_entries_test.dart), [URL changes](../test/library/url_changes_test.dart) | Saved Objects that are off, excluded folders, new and unreadable files, quotes in names, old Steam links, shared files and names that are taken |
 | Preferences or migration | [Audio storage](../test/storage/storage_audio_test.dart), [audio behavior](../test/library/mod_audio_test.dart), [settings](../test/settings/settings_test.dart) | Restart, exclusion, reset to global, failed writes, selection and immediate refresh |
 | Archive creation or import | [Writer](../test/backups/backup_writer_test.dart), [restore](../test/backups/restore_test.dart) | Verify before replacement, round trip all entry kinds, conflicts, other games with the same file name, failed writes |
@@ -46,14 +46,14 @@ verify native dialogs or library loading in a packaged release.
   restart, clear the Vault cache and restart again. In [storage](../lib/src/storage/storage.dart),
   `AppData` holds settings, paths and audio choices. `ModMetadataV2` had
   the URL checks of earlier versions, which are deleted at the start. `ModUrls` and `ModUrlsV2` are only for earlier versions,
-  until the Vault cache is cleared. They are in the documents, with `ModUrlsV4` of
+  until the Vault cache is cleared. `ModUrlsV4` is for
   [UrlCache](../lib/src/library/loading/url_cache.dart), which can always be made again. Check the separate integer
   [BackupCache](../lib/src/backups/catalog/backup_cache.dart) against a rescan.
   Include legacy `ModMetadata`, duplicate stems and an interrupted migration.
   Verify that retry preserves newer [entry preferences](adr/0001-entry-preferences.md).
   For the [data folder](adr/0006-data-folder.md) start with a home folder of its
   own that has the files of 2.1 in its documents. Try it with the earlier version
-  open, a second copy of the app and an unreadable file. `main.dart` alone sets
+  open, a second copy of the app and documents on a missing drive. `main.dart` alone sets
   the real place, so tests and benchmarks with their own `main` can't reach it.
 - **Riverpod.** Run the library identity test with a populated library and
   check the reload after removing a folder's last entry. Inspect the returned

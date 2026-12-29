@@ -1,28 +1,28 @@
-# Keep the app's data in the system's hidden folder for apps
+# Keep all of the app's data in the user's documents
 
-Versions before 2.2 kept settings, audio choices and caches in `TTS Mod Vault`
-in the user's documents. That is a visible place, OneDrive or iCloud can take
-its files away, and macOS asks for permission to read it. The app now uses
-`TTS Mod Vault` in `%APPDATA%` on Windows, `~/Library/Application Support` on
-macOS and `$XDG_DATA_HOME` or `~/.local/share` on Linux.
+Settings, audio choices, caches and logs are in `TTS Mod Vault` in the user's
+documents, as in every release since 1.1. [The folder](../../lib/src/storage/usual_data_folder.dart)
+is found at each start, before a box is opened.
 
-[The name is written out](../../lib/src/storage/usual_data_folder.dart). The
-folders of `path_provider` take theirs from the company, product and bundle
-names of the build, and those changed between 2.0 and 2.1.
+From 25 to 29 December 2026, development versions of 2.2 used the system's hidden
+folder for apps instead, and copied the data of earlier versions there. No release
+did. The user chose the documents again, so an update from 2.1 needs no copy. 2.1
+and 2.2 share settings and folders, but 2.2 takes over [audio choices](0001-entry-preferences.md)
+only once. The code for the copy is gone. Someone who ran one
+of those versions has to move the boxes themselves: `%APPDATA%\TTS Mod Vault` on
+Windows, `~/Library/Application Support/TTS Mod Vault` on macOS, and `TTS Mod Vault`
+in `$XDG_DATA_HOME` or `~/.local/share` on Linux.
 
-[The first start](../../lib/src/storage/data_folder.dart) copies the Hive boxes,
-flushes and compares them, and then gives them their names. `AppData` comes
-last: once it's there, nothing is copied again. Until then no box may be opened,
-because Hive would make an empty `AppData`. If the earlier folder can't be read,
-or another version has it open, the app says so instead of starting empty. That
-includes documents on a drive that isn't there. An empty mount point can't be told
-apart from documents without earlier data.
+What this accepts:
 
-The earlier folder stays as it was, for a return to 2.1. Changes made on either
-side after the copy don't reach the other. The link cache of earlier versions
-isn't copied, and clearing the Vault cache deletes it in the earlier folder.
-
-Since 29 December 2026, one file of this version is there again: the
-[URL cache](../../lib/src/library/loading/url_cache.dart), `modurlsv4.hive`. The user
-chose the earlier place for it. It can take over 100 MB, and OneDrive or iCloud may sync it.
-It has nothing that the library doesn't have, and the app works without it.
+- The folder is visible, and macOS asks for permission to read the documents.
+- OneDrive or iCloud may sync it. The
+  [URL cache](../../lib/src/library/loading/url_cache.dart) can take over 100 MB, and
+  a load waits while such a file is downloaded again. Older versions of macOS replace
+  a file that is only in iCloud with a placeholder. The app then starts with empty
+  settings, as 2.1 does.
+- The documents can be on a drive that isn't there. The app then says so instead of
+  starting with empty settings. It can't tell an empty mount point apart from
+  documents without data.
+- Boxes that earlier versions use have to stay readable for them. Data in another
+  format needs a box with another name.

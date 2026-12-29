@@ -1,4 +1,3 @@
-import 'dart:async' show TimeoutException, unawaited;
 import 'dart:io' show FileSystemException;
 
 import 'package:hive_ce_flutter/hive_flutter.dart' show Box, Hive;
@@ -10,19 +9,10 @@ import 'package:tts_mod_vault/src/library/mod.dart' show InitialMod;
 /// definitions that are new or changed. Reading all takes most of the time.
 ///
 /// Only loads use it. Everything else asks `LibraryUrls`. Nothing here is needed:
-/// without the folder, or when the file is in use, a load reads all definitions.
+/// when the file is in use, a load reads all definitions.
 class UrlCache {
-  UrlCache({this.folder, this.patience = const Duration(seconds: 10)});
-
-  /// The folder of earlier versions, in the user's documents. Without it,
-  /// nothing is stored.
-  final Future<String?> Function()? folder;
-
-  /// How long a load waits for a folder that doesn't answer.
-  final Duration patience;
-
-  /// Not ModUrls, ModUrlsV2 or ModUrlsV3. Those belong to earlier versions, and
-  /// the first two are in the same folder.
+  /// Not ModUrls, ModUrlsV2 or ModUrlsV3. Those belong to earlier versions, which
+  /// use the same folder.
   static const boxName = 'ModUrlsV4';
 
   /// Another number reads all definitions again. Change it together with the
@@ -33,7 +23,7 @@ class UrlCache {
 
   Future<Box<String>?>? _opening;
 
-  /// Why it isn't open. Null when there's no folder for it.
+  /// Why it isn't open.
   Object? _failure;
 
   /// Until [clear] worked, what is stored doesn't count.
@@ -46,26 +36,16 @@ class UrlCache {
     if (await opening == null && identical(_opening, opening)) _opening = null;
   }
 
-  /// Null when it isn't open. One that is only slow can still be of use later.
-  Future<Box<String>?> _box() async =>
-      _opening?.timeout(patience, onTimeout: () {
-        _failure = TimeoutException(null, patience);
-        return null;
-      });
-
   Future<Box<String>?> _open() async {
-    _failure = null;
     try {
-      final path = await folder?.call();
-      if (path == null) return null;
       try {
-        return await Hive.openBox<String>(boxName, path: path);
+        return await Hive.openBox<String>(boxName);
       } on FileSystemException {
         rethrow;
       } catch (error) {
         debugPrint('UrlCache - starting again, damaged: $error');
-        await Hive.deleteBoxFromDisk(boxName, path: path);
-        return await Hive.openBox<String>(boxName, path: path);
+        await Hive.deleteBoxFromDisk(boxName);
+        return await Hive.openBox<String>(boxName);
       }
     } catch (error) {
       debugPrint('UrlCache - not opened: $error');
@@ -84,7 +64,7 @@ class UrlCache {
       }
       return {};
     }
-    final box = await _box();
+    final box = await _opening;
     if (box == null) return {};
     final found = <String, EntryUrls>{};
     for (final entry in entries) {
@@ -112,7 +92,7 @@ class UrlCache {
 
   Future<void> _change(Future<void> Function(Box<String>) change) async {
     try {
-      final box = await _box();
+      final box = await _opening;
       if (box != null) await change(box);
     } catch (error) {
       debugPrint('UrlCache - not saved: $error');
@@ -123,13 +103,13 @@ class UrlCache {
   /// don't use them, and try again to remove them.
   Future<void> clear() async {
     _mustClear = true;
-    unawaited(open());
-    final box = await _box();
-    if (box != null) {
-      await box.clear().timeout(patience);
-    } else if (_failure case final failure?) {
-      throw failure;
+    final opening = _opening ??= _open();
+    final box = await opening;
+    if (box == null) {
+      if (identical(_opening, opening)) _opening = null;
+      throw _failure!;
     }
+    await box.clear();
     _mustClear = false;
   }
 }

@@ -24,14 +24,6 @@ typedef InvalidUrlResult = ({
 });
 
 class Storage {
-  Storage({this.earlierFolder, this.patience = const Duration(seconds: 10)});
-
-  /// Where versions before 2.2 keep their data.
-  final Future<String?> Function()? earlierFolder;
-
-  /// How long to wait for [earlierFolder].
-  final Duration patience;
-
   bool _initialized = false;
   late Box<String> _metadataBox;
   late Box<String> _appDataBox;
@@ -42,8 +34,8 @@ class Storage {
 
   // Boxes
   // Rebuild derived data without pruning boxes used by earlier releases.
-  /// Earlier versions keep asset URLs here, in their own folder: releases up to
-  /// 2.1 in the first, and 2.2 development versions in the second. They stay for those who go back to
+  /// Earlier versions keep asset URLs here: releases up to 2.1 in the first, and
+  /// 2.2 development versions in the second. They stay for those who go back to
   /// one, until the Vault cache is cleared. Those versions can make them again.
   static const List<String> _previousUrlsBoxes = ['ModUrls', 'ModUrlsV2'];
   /// Only has data of earlier versions.
@@ -300,15 +292,8 @@ class Storage {
   Future<void> clearAllModData() async {
     _urlChecks.clear();
     await _metadataBox.clear();
-    // The documents can be on a server that doesn't answer.
-    await _deleteEarlierUrls().timeout(patience);
-  }
-
-  Future<void> _deleteEarlierUrls() async {
-    final earlier = await earlierFolder?.call();
-    if (earlier == null) return;
     for (final box in _previousUrlsBoxes) {
-      await Hive.deleteBoxFromDisk(box, path: earlier);
+      await Hive.deleteBoxFromDisk(box);
     }
   }
 

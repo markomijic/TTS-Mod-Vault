@@ -29,7 +29,6 @@ import 'package:tts_mod_vault/src/logging/log_entry.dart';
 import 'package:tts_mod_vault/src/logging/log_providers.dart';
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
-import 'package:tts_mod_vault/src/storage/data_folder.dart' show DataFolder;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
     show dataFolderProvider, storageProvider;
 
@@ -453,8 +452,7 @@ void main() {
       () async {
     final folder = p.join(root.path, 'data');
     final withFile = ProviderContainer(overrides: [
-      dataFolderProvider.overrideWithValue(
-          DataFolder(folder, earlier: () async => null)),
+      dataFolderProvider.overrideWith((ref) => folder),
     ]);
     addTearDown(withFile.dispose);
     withFile.read(logProvider.notifier)

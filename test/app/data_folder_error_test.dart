@@ -1,112 +1,70 @@
 import 'dart:io' show Directory, FileSystemException;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart' show Hive;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/app/startup/splash_page.dart';
-import 'package:tts_mod_vault/src/storage/data_folder.dart';
 import 'package:tts_mod_vault/src/storage/storage.dart';
 import 'package:tts_mod_vault/src/storage/storage_providers.dart';
 
-class _Folder extends Fake implements DataFolder {
-  Object error = const DataInUse();
-  Object? emptyError;
-  int tries = 0;
-
-  @override
-  String get path => Directory.systemTemp.absolute.path;
-  @override
-  Future<String?> Function() get earlier => () async => null;
-  @override
-  Future<void> prepare() async {
-    tries++;
-    throw error;
-  }
-
-  @override
-  Future<void> startEmpty() async {
-    if (emptyError case final error?) throw error;
-  }
-}
-
 class _Storage extends Fake implements Storage {
+  Object error = StateError('Stop here');
   int opened = 0;
 
   @override
   Future<void> initializeStorage() async {
     opened++;
-    throw StateError('Stop here');
+    throw error;
   }
 }
 
 void main() {
-  testWidgets('no box opens after a failed copy, unless the user says so',
+  testWidgets('says why the data could not be opened, and tries again',
       (tester) async {
-    final folder = _Folder();
+    final root = Directory.systemTemp.createTempSync('vault-error-');
+    addTearDown(() => root.deleteSync(recursive: true));
     final storage = _Storage();
+    Object? folderError = const FileSystemException('Not there', 'X:/Mine');
     await tester.pumpWidget(ProviderScope(
       overrides: [
-        dataFolderProvider.overrideWithValue(folder),
+        findDataFolderProvider.overrideWithValue(() async {
+          if (folderError case final error?) throw error;
+          return root.path;
+        }),
         storageProvider.overrideWithValue(storage),
       ],
       child: const MaterialApp(home: SplashPage()),
     ));
-    await tester.pump();
-    await tester.pump();
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Future<void> retry() async {
+      await tester.tap(find.text('Retry'));
+      await settle();
+    }
+
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(SplashPage)));
+    await settle();
+    expect(find.text('Could not open your settings.'), findsOneWidget);
+    expect(find.textContaining('X:/Mine'), findsOneWidget);
+    // Nothing opens in another place.
+    expect((storage.opened, container.read(dataFolderProvider)), (0, null));
+
+    folderError = null;
+    storage.error = const FileSystemException('Locked', 'x/appdata.lock');
+    await retry();
+    expect((storage.opened, container.read(dataFolderProvider)), (1, root.path));
     expect(find.textContaining('Another copy of TTS Mod Vault'), findsOneWidget);
-    expect(find.text('Start with new settings'), findsNothing);
-    folder.error = const CopyFailed(FileSystemException('Offline'));
-    await tester.tap(find.text('Retry'));
-    await tester.pump();
-    await tester.pump();
-    expect((folder.tries, storage.opened), (2, 0));
-    expect(find.textContaining('Could not copy your settings'), findsOneWidget);
-    expect(find.textContaining('Offline'), findsOneWidget);
 
-    folder.error = const CopyFailed(
-        CopyProblem(CopyProblemKind.onlyInICloud, 'appdata.hive'));
-    await tester.tap(find.text('Retry'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.textContaining('only in iCloud'), findsOneWidget);
-    expect(find.textContaining('appdata.hive'), findsOneWidget);
-
-    // Now it's about the new folder, and Retry copies again.
-    folder.emptyError = const FileSystemException('Disk full');
-    await tester.tap(find.text('Start with new settings'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Could not open your settings.'), findsOneWidget);
-    expect(find.text('Start with new settings'), findsNothing);
-    await tester.tap(find.text('Retry'));
-    await tester.pump();
-    await tester.pump();
-    expect((folder.tries, storage.opened), (4, 0));
-    folder.emptyError = null;
-
-    await tester.tap(find.text('Start with new settings'));
-    await tester.pump();
-    await tester.pump();
-    expect((folder.tries, storage.opened), (4, 1));
-    // Starting without can't help with this one.
+    storage.error = StateError('Stop here');
+    await retry();
+    expect(storage.opened, 2);
     expect(find.textContaining('Stop here'), findsOneWidget);
-    expect(find.text('Start with new settings'), findsNothing);
-  });
-
-  testWidgets('an unknown data folder is not a failed copy', (tester) async {
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        dataFolderProvider.overrideWith(
-            (ref) => throw const FileSystemException('No current folder')),
-      ],
-      child: const MaterialApp(home: SplashPage()),
-    ));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Could not open your settings.'), findsOneWidget);
-    expect(find.textContaining('No current folder'), findsOneWidget);
-    // The message of Riverpod has two stack traces around it.
-    expect(find.textContaining('ProviderException'), findsNothing);
-    expect(find.text('Start with new settings'), findsNothing);
+    expect(find.textContaining('Another copy'), findsNothing);
+    await tester.runAsync(Hive.close);
   });
 }

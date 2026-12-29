@@ -7,7 +7,7 @@ the current implementation. Paths in the diagram are logical operations.
 ## Startup and library loading
 
 [main.dart](../lib/main.dart) runs the app inside a Riverpod `ProviderScope` and
-sets the place of the [data folder](adr/0006-data-folder.md). An error before that
+says how to find the [data folder](adr/0006-data-folder.md). An error before that
 leaves an empty window, so [PDFium](adr/0004-pdfium-loading.md) is set up with the
 first PDF preview. The
 [Windows](../windows/runner/win32_window.cpp), [Linux](../linux/runner/my_application.cc)
@@ -21,8 +21,7 @@ a normal window, the runner maximizes it immediately. Hidden and minimized
 launches retain their requested state.
 
 After the first frame the [splash page](../lib/src/app/startup/splash_page.dart)
-copies the data of earlier versions if needed, and
-initializes storage, backup counts, preferences and directories in that order. It checks paths
+finds the [data folder](adr/0006-data-folder.md), and initializes storage, backup counts, preferences and directories in that order. It checks paths
 and starts the library, navigating to the Vault on successful load.
 When enabled, the [startup update check](../lib/src/app/updates/startup_update.dart)
 runs alongside folder validation and loading. Only the Vault presents an
@@ -91,14 +90,14 @@ keep the entry unknown meanwhile, and after an error. After a failed load, the
 entries from before can't be changed until the next one succeeds.
 
 `UrlCache` stores the packed URLs with the revision of their file, in the Hive box
-`ModUrlsV4` in the [earlier data folder](adr/0006-data-folder.md) in the documents. Only
-loads use it, and `LibraryUrls` gets the same from it as from the file. Headers are still
-read each time, so a definition that is gone or can't be opened counts as skipped. Every
-part is stored as soon as it's read, without the load waiting for that. Only a complete
-load removes entries. When the folder is missing, can't be written or doesn't answer for
-ten seconds, or the file is in use, everything is read as before. A damaged file is made
-again. When clearing
-fails, the load warns, and what is stored isn't used until the app closes. After a change to the rules for finding URLs, raise the number in `UrlCache`.
+`ModUrlsV4` in the [data folder](adr/0006-data-folder.md). Only loads use it, and
+`LibraryUrls` gets the same from it as from the file. Headers are still read each time,
+so a definition that is gone or can't be opened counts as skipped. Every part is stored
+as soon as it's read, without the load waiting for that. Only a complete load removes
+entries. When the file can't be opened, such as while it's in use, everything is read as
+before. A damaged file is made again. When clearing fails, the load warns, and what is
+stored isn't used until clearing it works. After a change to the rules for finding URLs,
+raise the number in `UrlCache`.
 
 The revision of a definition combines modification time, byte count and embedded
 timestamp. The results of URL checks have the revision of the file they were made for, and
@@ -371,7 +370,7 @@ fails in an unexpected way doesn't stop the others, and the app is ready again a
   that nothing catches. Errors while building widgets only go to the console.
 
 The [panel](../lib/src/logging/ui/log_panel.dart) is on both pages and shares its
-state. Whether it is open and its height are in AppData. Going to an entry clears the
+state. Whether it is open and its height are in the `AppData` box. Going to an entry clears the
 search and filters only if they hide it.
 
 [LogFile](../lib/src/logging/log_file.dart) writes the same lines to `logs/vault.log` in
@@ -393,8 +392,6 @@ instead of a `BuildContext`, because notifiers, enums and workers need it too.
   Reasons after a comma start small and have no period.
 - Stored and compared values are not text. The settings file has the `storedName` of a sort
   option, and `AssetTypeEnum.folderName` is a folder in Mods and in backups.
-- [data_folder.dart](../lib/src/storage/data_folder.dart) has to work without Flutter, so it only
-  says what went wrong and the [error screen](../lib/src/app/startup/data_folder_error.dart) has the words.
 - The [changelog](../lib/src/app/help/changelog.dart) stays in English, outside the file.
 
 English is the only language. Another one needs its own ARB file, a way to choose it, an

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' show ProviderScope;
 import 'package:tts_mod_vault/src/app/app.dart' show App;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show dataFolderProvider;
+    show findDataFolderProvider;
 import 'package:tts_mod_vault/src/storage/usual_data_folder.dart'
     show usualDataFolder;
 
@@ -11,7 +11,7 @@ import 'package:tts_mod_vault/src/storage/usual_data_folder.dart'
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(ProviderScope(
-    overrides: [dataFolderProvider.overrideWith((ref) => usualDataFolder())],
+    overrides: [findDataFolderProvider.overrideWithValue(usualDataFolder)],
     child: App(),
   ));
 }

@@ -61,7 +61,7 @@ If you enable asset deletion after a bulk backup, it only applies to entries tha
 ### Cache & Cleanup
 
 - Remove unused cached files that aren't part of your installed mods, saves, or saved objects
-- **Link caching** – Later starts only read mods that are new or changed. The cache is in `TTS Mod Vault` in your documents and can take over 100 MB with thousands of mods. **Clear Vault cache** empties it
+- **Link caching** – Later starts only read mods that are new or changed. The cache is with the app's other data in `TTS Mod Vault` in your documents and can take over 100 MB with thousands of mods. **Clear Vault cache** empties it
 - **Backup information caching** – Faster loading times with cached backup data
 
 ### Log

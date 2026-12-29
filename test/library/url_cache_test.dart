@@ -1,4 +1,3 @@
-import 'dart:async' show Completer;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +10,7 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show libraryUrlsProvider, modsProvider, urlCacheProvider;
 import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
-import 'package:tts_mod_vault/src/library/loading/url_cache.dart';
+import 'package:tts_mod_vault/src/library/loading/url_cache.dart' show UrlCache;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
@@ -19,17 +18,12 @@ import 'package:tts_mod_vault/src/storage/storage_providers.dart'
 
 void main() {
   late Directory root;
-  late String documents;
+  late String data;
   late ProviderContainer container;
 
-  Future<void> start({Future<String?> Function()? folder}) async {
-    Hive.init(p.join(root.path, 'AppData'));
-    container = ProviderContainer(overrides: [
-      urlCacheProvider.overrideWithValue(UrlCache(
-        folder: folder ?? () async => documents,
-        patience: const Duration(milliseconds: 200),
-      )),
-    ]);
+  Future<void> start() async {
+    Hive.init(data);
+    container = ProviderContainer();
     await container.read(storageProvider).initializeStorage();
     await container.read(backupCacheProvider).initialize();
     final dirs = container.read(directoriesProvider.notifier);
@@ -78,7 +72,7 @@ void main() {
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('vault-urls-');
-    documents = p.join(root.path, 'Documents', 'TTS Mod Vault');
+    data = p.join(root.path, 'TTS Mod Vault');
     await Directory(p.join(root.path, 'Mods', 'Workshop'))
         .create(recursive: true);
     await Directory(p.join(root.path, 'Saves')).create();
@@ -142,16 +136,12 @@ void main() {
     expect(storedKeys(), hasLength(1));
   });
 
-  test('is only in the documents, and leaves the files of 2.1 alone', () async {
-    final earlier = File(p.join(documents, 'modurls.hive'));
-    await earlier.create(recursive: true);
+  test('leaves the URLs of 2.1 alone', () async {
+    final earlier = File(p.join(data, 'modurls.hive'));
     await earlier.writeAsString('2.1');
     await save('Game', 'a1');
     await load();
-    expect(File(p.join(documents, 'modurlsv4.hive')).lengthSync(),
-        greaterThan(0));
-    expect(File(p.join(root.path, 'AppData', 'modurlsv4.hive')).existsSync(),
-        isFalse);
+    expect(File(p.join(data, 'modurlsv4.hive')).lengthSync(), greaterThan(0));
     expect(earlier.readAsStringSync(), '2.1');
   });
 
@@ -159,7 +149,7 @@ void main() {
     await save('Game', 'a1');
     await load();
     await stop();
-    final file = File(p.join(documents, 'modurlsv4.hive'));
+    final file = File(p.join(data, 'modurlsv4.hive'));
     final bytes = await file.readAsBytes();
     for (final damaged in [
       bytes.sublist(0, bytes.length - 5),
@@ -174,62 +164,32 @@ void main() {
     await start();
   });
 
-  group('the library loads without the cache', () {
-    Future<void> expectLoads(Future<String?> Function()? folder,
-        {bool canClear = false}) async {
-      await stop();
-      await start(folder: folder);
-      await save('Game', 'a1');
-      for (final clearCache in [false, true]) {
-        final result = await container
-            .read(modsProvider.notifier)
-            .loadModsData(clearCache: clearCache);
-        expect(images(result.requireValue), {'Game': 'a1'});
-        expect(result.requireValue.loadWarnings,
-            hasLength(clearCache && !canClear ? 1 : 0));
-        expect(result.requireValue.scanIncomplete, isFalse);
-      }
-    }
-
-    test('when there are no documents',
-        () => expectLoads(() async => throw const FileSystemException('Gone')));
-
-    test('when the folder is not known', () => expectLoads(() async => null, canClear: true));
-
-    test('when the folder does not answer',
-        () => expectLoads(() => Completer<String?>().future));
-
-    test('when nothing can be written there', () async {
-      await File(p.join(root.path, 'Documents')).writeAsString('');
-      await expectLoads(null);
-    });
-
-    test('when the file is in use', () async {
-      // Opening fails the same way as with the lock of another copy of the app.
-      await Directory(p.join(documents, 'modurlsv4.lock'))
-          .create(recursive: true);
-      final file = File(p.join(documents, 'modurlsv4.hive'));
-      await file.writeAsString('of the other copy');
-      await expectLoads(null);
-      expect(file.readAsStringSync(), 'of the other copy');
-    });
-  });
-
-  test('what could not be cleared is not used later', () async {
+  test('the library loads while the file is in use, and does not use it later',
+      () async {
     await save('Game', 'a1');
     await load();
     await save('Game', 'a2');
     await stop();
-    final answers = Completer<String?>();
-    await start(folder: () => answers.future);
-    final library = container.read(modsProvider.notifier);
-    final result = await library.loadModsData(clearCache: true);
-    expect(images(result.requireValue), {'Game': 'a2'});
-    expect(result.requireValue.loadWarnings.single,
-        contains('Could not clear the cache'));
+    // Opening fails the same way as with the lock of another copy of the app.
+    final lock = Directory(p.join(data, 'modurlsv4.lock'));
+    final file = File(p.join(data, 'modurlsv4.hive'));
+    final bytes = await file.readAsBytes();
+    if (await File(lock.path).exists()) await File(lock.path).delete();
+    await lock.create();
+    await start();
+    for (final clearCache in [false, true]) {
+      final result = await container
+          .read(modsProvider.notifier)
+          .loadModsData(clearCache: clearCache);
+      expect(images(result.requireValue), {'Game': 'a2'});
+      expect(result.requireValue.scanIncomplete, isFalse);
+      expect(result.requireValue.loadWarnings,
+          clearCache ? [contains('Could not clear the cache')] : isEmpty);
+    }
+    expect(await file.readAsBytes(), bytes);
 
-    // It opens late, with the old URLs.
-    answers.complete(documents);
+    // It opens now, with the old URLs that could not be cleared.
+    await lock.delete();
     expect(images(await load()), {'Game': 'a2'});
     await restart();
     expect(images(await load()), {'Game': 'a2'});

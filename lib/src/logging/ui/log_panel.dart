@@ -27,6 +27,9 @@ import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 const _topLineHeight = 36.0;
 
+/// Of the search field and the level buttons beside it.
+const _filterHeight = 28.0;
+
 /// Puts the log below [child], which keeps at least half of the height, and
 /// enough for its toolbar in a small window.
 class WithLogPanel extends StatelessWidget {
@@ -264,7 +267,7 @@ class _Filters extends HookConsumerWidget {
         children: [
           SizedBox(
             width: 200,
-            height: 28,
+            height: _filterHeight,
             child: TextField(
               controller: text,
               onChanged: panel.setQuery,
@@ -320,8 +323,10 @@ class _LevelButton extends StatelessWidget {
       child: OutlinedButton.icon(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 28),
-          maximumSize: const Size(double.infinity, 28),
+          minimumSize: const Size(0, _filterHeight),
+          maximumSize: const Size(double.infinity, _filterHeight),
+          // The compact density of desktop platforms makes the button lower.
+          visualDensity: VisualDensity.standard,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           backgroundColor: isOn ? Colors.white : null,

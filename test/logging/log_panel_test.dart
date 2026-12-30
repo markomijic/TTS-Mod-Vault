@@ -46,7 +46,9 @@ void main() {
 
   /// The whole window with 60 mods and one save, all made up.
   Future<void> open(WidgetTester tester,
-      {Size size = const Size(1280, 800), bool listView = false}) async {
+      {Size size = const Size(1280, 800),
+      bool listView = false,
+      VisualDensity density = VisualDensity.standard}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -86,7 +88,9 @@ void main() {
     });
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(theme: darkTheme, home: const Vault()),
+      child: MaterialApp(
+          theme: darkTheme.copyWith(visualDensity: density),
+          home: const Vault()),
     ));
     await tester.pump(const Duration(milliseconds: 500));
   }
@@ -150,6 +154,20 @@ void main() {
     await tester.enterText(find.byType(TextField), 'nothing');
     await settle(tester);
     expect(find.text('Nothing matches the filters'), findsOneWidget);
+  });
+
+  testWidgets('the search field and the level buttons have the same height',
+      (tester) async {
+    // What desktop platforms use, unlike the platform of the tests.
+    await open(tester, density: VisualDensity.compact);
+    await toggle(tester);
+    final field = tester.getSize(find.widgetWithText(TextField, 'Filter'));
+    for (final level in LogLevel.values) {
+      final button = tester.getSize(find.ancestor(
+          of: find.text('${level.label} 0'),
+          matching: find.bySubtype<OutlinedButton>()));
+      expect(button.height, field.height);
+    }
   });
 
   testWidgets('it follows new entries until the user scrolls up',

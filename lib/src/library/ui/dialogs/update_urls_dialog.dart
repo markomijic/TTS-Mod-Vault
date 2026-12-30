@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useState, useTextEditingController;
@@ -115,15 +116,15 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                   if (showExample.value)
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
+                        color: VaultColors.field,
+                        borderRadius: BorderRadius.circular(VaultShapes.radius),
                       ),
                       padding: const EdgeInsets.all(8),
                       child: SelectableText(
                         updateUrlsInstruction,
                         style: const TextStyle(
                           fontSize: 16,
-                          color: Colors.black,
+                          color: VaultColors.onControl,
                         ),
                       ),
                     ),
@@ -135,7 +136,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                       children: presets.map((preset) {
                         return OutlinedButton(
                           style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: Colors.white),
+                            side: BorderSide(color: VaultColors.fieldLine),
                           ),
                           onPressed: () {
                             oldPrefixTextFieldController.text = preset.oldUrl;
@@ -155,11 +156,11 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                   TextField(
                     autofocus: true,
                     controller: oldPrefixTextFieldController,
-                    cursorColor: Colors.black,
-                    style: TextStyle(fontSize: 16, color: Colors.black),
+                    cursorColor: VaultColors.onControl,
+                    style: TextStyle(fontSize: 16, color: VaultColors.onControl),
                     scrollPadding: EdgeInsets.all(0),
                     decoration: InputDecoration(
-                      fillColor: Colors.white,
+                      fillColor: VaultColors.field,
                       border: OutlineInputBorder(),
                       hintText: appText.enterNewUrl,
                     ),
@@ -176,11 +177,11 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                   TextField(
                     autofocus: true,
                     controller: newPrefixTextFieldController,
-                    cursorColor: Colors.black,
-                    style: TextStyle(fontSize: 16, color: Colors.black),
+                    cursorColor: VaultColors.onControl,
+                    style: TextStyle(fontSize: 16, color: VaultColors.onControl),
                     scrollPadding: EdgeInsets.all(0),
                     decoration: InputDecoration(
-                      fillColor: Colors.white,
+                      fillColor: VaultColors.field,
                       border: OutlineInputBorder(),
                       hintText: appText.enterNewUrl,
                       errorText:
@@ -193,8 +194,8 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                     children: [
                       Checkbox(
                         value: renameFileBox.value,
-                        checkColor: Colors.black,
-                        activeColor: Colors.white,
+                        checkColor: VaultColors.onAccent,
+                        activeColor: VaultColors.accent,
                         visualDensity: VisualDensity.compact,
                         onChanged: (value) {
                           renameFileBox.value = value ?? false;
@@ -223,6 +224,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                 child: Text(appText.cancel),
               ),
               ElevatedButton.icon(
+                style: primaryButtonStyle,
                 onPressed: () {
                   final oldUrlPrefix = oldPrefixTextFieldController.text.trim();
                   final newUrlPrefix = newPrefixTextFieldController.text.trim();

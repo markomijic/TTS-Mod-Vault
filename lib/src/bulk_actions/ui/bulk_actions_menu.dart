@@ -1,3 +1,4 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_results.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
@@ -5,7 +6,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
-
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
 import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
@@ -110,17 +110,17 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
     );
 
     return MenuAnchor(
-      style: MenuStyle(backgroundColor: WidgetStateProperty.all(Colors.white)),
+      style: MenuStyle(backgroundColor: WidgetStateProperty.all(VaultColors.menu)),
       menuChildren: <Widget>[
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.download, color: Colors.black),
+          leadingIcon: Icon(Icons.download, color: VaultColors.onControl),
           child: Text(
             appText.downloadAll,
-            style: TextStyle(color: Colors.black),
+            style: TextStyle(color: VaultColors.onControl),
           ),
           onPressed: () {
             if (actionInProgress) return;
@@ -132,11 +132,11 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
         ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.archive, color: Colors.black),
-          child: Text(appText.backupAll, style: TextStyle(color: Colors.black)),
+          leadingIcon: Icon(Icons.archive, color: VaultColors.onControl),
+          child: Text(appText.backupAll, style: TextStyle(color: VaultColors.onControl)),
           onPressed: () {
             if (actionInProgress) return;
 
@@ -161,14 +161,14 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
         ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.download, color: Colors.black),
-          trailingIcon: Icon(Icons.archive, color: Colors.black),
+          leadingIcon: Icon(Icons.download, color: VaultColors.onControl),
+          trailingIcon: Icon(Icons.archive, color: VaultColors.onControl),
           child: Text(
             appText.downloadBackupAll,
-            style: TextStyle(color: Colors.black),
+            style: TextStyle(color: VaultColors.onControl),
           ),
           onPressed: () {
             if (actionInProgress) return;
@@ -197,13 +197,13 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
         if (selectedModType == ModTypeEnum.mod)
           MenuItemButton(
             style: MenuItemButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
+              backgroundColor: VaultColors.menu,
+              foregroundColor: VaultColors.onControl,
             ),
-            leadingIcon: Icon(Icons.update, color: Colors.black),
+            leadingIcon: Icon(Icons.update, color: VaultColors.onControl),
             child: Text(
               appText.updateAllMods,
-              style: TextStyle(color: Colors.black),
+              style: TextStyle(color: VaultColors.onControl),
             ),
             onPressed: () {
               if (actionInProgress) return;
@@ -231,13 +231,13 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
           ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.delete, color: Colors.black),
+          leadingIcon: Icon(Icons.delete, color: VaultColors.onControl),
           child: Text(
             appText.deleteAllAssets,
-            style: TextStyle(color: Colors.black),
+            style: TextStyle(color: VaultColors.onControl),
           ),
           onPressed: () {
             if (actionInProgress) return;
@@ -258,13 +258,13 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
         ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.link, color: Colors.black),
+          leadingIcon: Icon(Icons.link, color: VaultColors.onControl),
           child: Text(
             appText.checkForAllInvalidUrls,
-            style: TextStyle(color: Colors.black),
+            style: TextStyle(color: VaultColors.onControl),
           ),
           onPressed: () {
             if (actionInProgress) return;
@@ -285,13 +285,13 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
         ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.edit, color: Colors.black),
+          leadingIcon: Icon(Icons.edit, color: VaultColors.onControl),
           child: Text(
             appText.updateAllUrls,
-            style: TextStyle(color: Colors.black),
+            style: TextStyle(color: VaultColors.onControl),
           ),
           onPressed: () {
             if (actionInProgress) return;

@@ -74,6 +74,7 @@ class ImagesViewerPage extends HookConsumerWidget {
                 constraints.maxWidth > 500 ? constraints.maxWidth ~/ 220 : 1;
 
             return GridView.builder(
+              padding: const EdgeInsets.all(12),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 mainAxisSpacing: 20,
                 crossAxisSpacing: 20,

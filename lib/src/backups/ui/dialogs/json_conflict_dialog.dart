@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
@@ -20,9 +21,11 @@ Future<JsonConflictChoice> showJsonConflictDialog(
         filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
         child: AlertDialog(
           scrollable: true,
-          title: Text(conflict.hasOtherName
-              ? appText.conflictOtherTitle
-              : appText.conflictTitle),
+          title: Text(
+            conflict.hasOtherName
+                ? appText.conflictOtherTitle
+                : appText.conflictTitle,
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,6 +82,7 @@ Future<JsonConflictChoice> showJsonConflictDialog(
               label: Text(appText.useBackupJsonFile),
             ),
             ElevatedButton.icon(
+              style: primaryButtonStyle,
               onPressed: () =>
                   Navigator.of(context).pop(JsonConflictChoice.keepCurrent),
               icon: const Icon(Icons.shield),

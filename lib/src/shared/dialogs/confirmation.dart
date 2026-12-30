@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart';
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
@@ -22,6 +23,7 @@ Future<bool> askToConfirm(
             child: Text(appText.cancel),
           ),
           ElevatedButton(
+            style: primaryButtonStyle,
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(confirmLabel ?? appText.confirm),
           ),
@@ -52,6 +54,7 @@ void showConfirmDialog(
               child: Text(appText.cancel),
             ),
             ElevatedButton(
+              style: primaryButtonStyle,
               onPressed: () => Navigator.of(context).pop('confirm'),
               child: Text(confirmLabel ?? appText.confirm),
             ),
@@ -119,8 +122,8 @@ Future<void> showConfirmDialogWithCheckbox(
                     children: [
                       Checkbox(
                         value: checkboxValue,
-                        checkColor: Colors.black,
-                        activeColor: Colors.white,
+                        checkColor: VaultColors.onAccent,
+                        activeColor: VaultColors.accent,
                         visualDensity: VisualDensity.compact,
                         onChanged: (value) {
                           setState(() {
@@ -145,6 +148,7 @@ Future<void> showConfirmDialogWithCheckbox(
                   child: Text(appText.cancel),
                 ),
                 ElevatedButton(
+                  style: primaryButtonStyle,
                   onPressed: () => Navigator.of(
                     context,
                   ).pop({'action': 'confirm', 'checkboxValue': checkboxValue}),

@@ -1,7 +1,7 @@
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_hooks/flutter_hooks.dart' show useEffect, useState;
+import 'package:flutter_hooks/flutter_hooks.dart' show useEffect;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/app/sidebar.dart' show Sidebar;
@@ -16,15 +16,15 @@ class Vault extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sidebarWidth = useState<double>(40);
-
     // Nothing else would tell the user about an action that stops this way.
     useEffect(() {
       final log = ref.read(logProvider.notifier);
       final before = PlatformDispatcher.instance.onError;
       PlatformDispatcher.instance.onError = (error, stack) {
-        log.error(appText.unexpectedError(failureReason(error)),
-            details: {appText.detailStack: '$stack'});
+        log.error(
+          appText.unexpectedError(failureReason(error)),
+          details: {appText.detailStack: '$stack'},
+        );
         return before?.call(error, stack) ?? false;
       };
       return () => PlatformDispatcher.instance.onError = before;
@@ -32,15 +32,10 @@ class Vault extends HookConsumerWidget {
 
     return SafeArea(
       child: Scaffold(
-        body: Stack(
+        body: const Row(
           children: [
-            Row(
-              children: [
-                SizedBox(width: sidebarWidth.value),
-                const Expanded(child: ModsPage()),
-              ],
-            ),
-            Sidebar(width: sidebarWidth.value),
+            Sidebar(),
+            Expanded(child: ModsPage()),
           ],
         ),
       ),

@@ -1,12 +1,16 @@
 import 'dart:io' show File;
 import 'dart:ui' as ui;
 
+import 'package:tts_mod_vault/src/library/ui/list/list_item_text.dart'
+    show ListItemText;
+import 'package:tts_mod_vault/src/library/view_size.dart'
+    show ViewSize, viewSizesProvider;
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
 import 'package:path/path.dart' as p;
-
 import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
     show CoverImage;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
@@ -20,8 +24,6 @@ import 'package:tts_mod_vault/src/backups/ui/select_backup.dart'
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
-const _thumbnailSide = 64.0;
-
 class BackupsListItem extends HookConsumerWidget {
   final ExistingBackup backup;
 
@@ -29,6 +31,8 @@ class BackupsListItem extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final size = ref.watch(viewSizesProvider.select((sizes) => sizes.list));
+    final cover = size.listCover;
     final matchingModImagePath = useMemoized(() {
       if (backup.matchingModFilepath == null) return null;
 
@@ -66,9 +70,9 @@ class BackupsListItem extends HookConsumerWidget {
             onBackupPointerDown(context, ref, event, backup),
         child: Card(
           margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          color: Colors.grey[850],
+          color: VaultColors.row,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(VaultShapes.radius),
             side: BorderSide(
               color: isSelected
                   ? Colors.white
@@ -83,83 +87,77 @@ class BackupsListItem extends HookConsumerWidget {
               // Thumbnail
               if (imageExists)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(VaultShapes.radius),
                   child: Image(
                     image: _BackupCover(
                       File(matchingModImagePath!),
-                      (_thumbnailSide * MediaQuery.devicePixelRatioOf(context))
-                          .ceil(),
+                      (cover * MediaQuery.devicePixelRatioOf(context)).ceil(),
                     ),
-                    width: _thumbnailSide,
-                    height: _thumbnailSide,
+                    width: cover,
+                    height: cover,
                     fit: BoxFit.cover,
                   ),
                 )
               else
                 Container(
-                  width: _thumbnailSide,
-                  height: _thumbnailSide,
-                  color: Colors.grey,
-                  child: const Icon(Icons.folder_zip_outlined, size: 40),
+                  width: cover,
+                  height: cover,
+                  decoration: BoxDecoration(
+                    color: VaultColors.chip,
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
+                  ),
+                  child: Icon(Icons.folder_zip_outlined, size: cover * 0.6),
                 ),
 
               const SizedBox(width: 8),
 
               // Main info
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      backupFilename,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w500,
-                      ),
+                child: ListItemText(
+                  size: size,
+                  nameSize: 22,
+                  name: backupFilename,
+                  info: CustomTooltip(
+                    message: appText.backupSummary(
+                      backup.fitsSeveral
+                          ? appText.importedFitsSeveralEntries
+                          : isImported
+                          ? appText.imported
+                          : appText.notImported,
+                      backup.fileSizeMB,
+                      backup.totalAssetCount,
+                      formatTimestamp(
+                            backup.lastModifiedTimestamp.toString(),
+                          ) ??
+                          '',
                     ),
-                    CustomTooltip(
-                      message: appText.backupSummary(
-                        backup.fitsSeveral
-                            ? appText.importedFitsSeveralEntries
-                            : isImported
-                            ? appText.imported
-                            : appText.notImported,
-                        backup.fileSizeMB,
-                        backup.totalAssetCount,
-                        formatTimestamp(
-                              backup.lastModifiedTimestamp.toString(),
-                            ) ??
-                            '',
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            backup.totalAssetCount.toString(),
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w500,
-                            ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          backup.totalAssetCount.toString(),
+                          style: TextStyle(
+                            fontSize: ListItemText.infoSize(size),
+                            fontWeight: FontWeight.w500,
                           ),
-                          SizedBox(width: 2),
-                          Icon(
-                            Icons.extension,
-                            size: 22,
-                            color: isImported ? Colors.green : Colors.red,
+                        ),
+                        SizedBox(width: 2),
+                        Icon(
+                          Icons.extension,
+                          size: size == ViewSize.large ? 22 : 18,
+                          color: isImported ? Colors.green : Colors.red,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          backup.fileSizeMB,
+                          style: TextStyle(
+                            fontSize: ListItemText.infoSize(size),
+                            fontWeight: FontWeight.w500,
                           ),
-                          SizedBox(width: 8),
-                          Text(
-                            backup.fileSizeMB,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ],

@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
@@ -64,6 +65,7 @@ class BulkBackupDialog extends HookConsumerWidget {
                 child: Text(appText.cancel),
               ),
               ElevatedButton(
+                style: primaryButtonStyle,
                 onPressed: selectedFolder.value.isEmpty
                     ? null
                     : () {
@@ -102,11 +104,12 @@ class BulkBackupDialog extends HookConsumerWidget {
                 DropdownButton<BulkBackupBehaviorEnum>(
                   mouseCursor: SystemMouseCursors.click,
                   value: selectedBehavior.value,
-                  dropdownColor: Colors.white,
+                  dropdownColor: VaultColors.menu,
+                  borderRadius: BorderRadius.circular(VaultShapes.radius),
                   style: TextStyle(color: Colors.white),
                   underline: Container(
                     height: 2,
-                    color: Colors.white,
+                    color: VaultColors.line,
                   ),
                   focusColor: Colors.transparent,
                   selectedItemBuilder: (BuildContext context) {
@@ -125,7 +128,7 @@ class BulkBackupDialog extends HookConsumerWidget {
                       value: behavior,
                       child: Text(
                         behavior.label,
-                        style: const TextStyle(color: Colors.black),
+                        style: const TextStyle(color: VaultColors.onControl),
                       ),
                     );
                   }).toList(),
@@ -146,11 +149,12 @@ class BulkBackupDialog extends HookConsumerWidget {
                 DropdownButton<PostBackupDeletionEnum>(
                   mouseCursor: SystemMouseCursors.click,
                   value: selectedPostBackupDeletion.value,
-                  dropdownColor: Colors.white,
+                  dropdownColor: VaultColors.menu,
+                  borderRadius: BorderRadius.circular(VaultShapes.radius),
                   style: TextStyle(color: Colors.white),
                   underline: Container(
                     height: 2,
-                    color: Colors.white,
+                    color: VaultColors.line,
                   ),
                   focusColor: Colors.transparent,
                   selectedItemBuilder: (BuildContext context) {
@@ -169,7 +173,7 @@ class BulkBackupDialog extends HookConsumerWidget {
                       value: deletion,
                       child: Text(
                         deletion.label,
-                        style: const TextStyle(color: Colors.black),
+                        style: const TextStyle(color: VaultColors.onControl),
                       ),
                     );
                   }).toList(),
@@ -203,8 +207,8 @@ class BulkBackupDialog extends HookConsumerWidget {
                     onChanged: (value) {
                       setAsDefault.value = value ?? false;
                     },
-                    checkColor: Colors.black,
-                    activeColor: Colors.white,
+                    checkColor: VaultColors.onAccent,
+                    activeColor: VaultColors.accent,
                   ),
                   Text(
                     appText.setAsDefaultBackupFolder,

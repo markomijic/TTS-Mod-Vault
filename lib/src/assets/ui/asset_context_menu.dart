@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' show WidgetRef;
 import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
@@ -47,11 +48,8 @@ void showAssetContextMenu(
 ) {
   showMenu(
     context: context,
-    color: Theme.of(context).scaffoldBackgroundColor,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-      side: BorderSide(color: Colors.white, width: 2),
-    ),
+    color: VaultColors.chip,
+    shape: VaultShapes.panel,
     position: RelativeRect.fromLTRB(
       position.dx,
       position.dy,
@@ -288,6 +286,7 @@ void showAssetContextMenu(
                     child: Text(appText.cancel),
                   ),
                   ElevatedButton.icon(
+                    style: primaryButtonStyle,
                     onPressed: () => Navigator.of(dialogContext).pop(true),
                     icon: Icon(Icons.delete),
                     label: Text(appText.delete),

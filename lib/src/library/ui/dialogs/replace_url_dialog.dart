@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useState, useTextEditingController;
@@ -77,15 +78,15 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                     width: double.infinity,
                     padding: EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white),
-                      borderRadius: BorderRadius.circular(4),
-                      color: Colors.white,
+                      border: Border.all(color: VaultColors.fieldLine),
+                      borderRadius: BorderRadius.circular(VaultShapes.radius),
+                      color: VaultColors.field,
                     ),
                     child: SelectableText(
                       asset.url,
                       style: TextStyle(
                         fontSize: 16,
-                        color: Colors.black,
+                        color: VaultColors.onControl,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -102,11 +103,11 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                   TextField(
                     autofocus: true,
                     controller: textFieldController,
-                    cursorColor: Colors.black,
-                    style: TextStyle(fontSize: 16, color: Colors.black),
+                    cursorColor: VaultColors.onControl,
+                    style: TextStyle(fontSize: 16, color: VaultColors.onControl),
                     scrollPadding: EdgeInsets.all(0),
                     decoration: InputDecoration(
-                      fillColor: Colors.white,
+                      fillColor: VaultColors.field,
                       border: OutlineInputBorder(),
                       hintText: appText.enterNewUrl,
                       errorText:
@@ -120,8 +121,8 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                       children: [
                         Checkbox(
                           value: renameFileBox.value,
-                          checkColor: Colors.black,
-                          activeColor: Colors.white,
+                          checkColor: VaultColors.onAccent,
+                          activeColor: VaultColors.accent,
                           visualDensity: VisualDensity.compact,
                           onChanged: (value) {
                             renameFileBox.value = value ?? false;
@@ -150,6 +151,7 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                 child: Text(appText.cancel),
               ),
               ElevatedButton.icon(
+                style: primaryButtonStyle,
                 onPressed: () async {
                   final newUrl = textFieldController.text.trim();
                   if (newUrl.isEmpty) return;

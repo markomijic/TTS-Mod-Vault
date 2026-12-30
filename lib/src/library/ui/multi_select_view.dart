@@ -1,3 +1,4 @@
+import 'package:tts_mod_vault/src/shared/widgets/asset_view_parts.dart';
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_results.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
@@ -59,16 +60,8 @@ class MultiSelectView extends HookConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Header with count
-        Container(
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: Colors.white, width: 2.0)),
-          ),
-          alignment: Alignment.topLeft,
-          padding: EdgeInsets.only(top: 8),
-          child: Text(
-            appText.entriesSelected(selectedMods.length, modType.pluralLabel),
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
+        AssetViewTitle(
+          appText.entriesSelected(selectedMods.length, modType.pluralLabel),
         ),
 
         // Scrollable list of selected mod names
@@ -94,179 +87,169 @@ class MultiSelectView extends HookConsumerWidget {
           ),
         ),
 
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ElevatedButton.icon(
-                icon: const Icon(Icons.download, size: 18),
-                label: Text(appText.download),
-                onPressed: () {
-                  if (actionInProgress) return;
+        AssetViewActions(
+          children: [
+            ElevatedButton.icon(
+              icon: const Icon(Icons.download, size: 18),
+              label: Text(appText.download),
+              onPressed: () {
+                if (actionInProgress) return;
 
-                  ref
-                      .read(bulkActionsProvider.notifier)
-                      .downloadAllMods(selectedMods.toList());
-                },
-              ),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.archive, size: 18),
-                label: Text(appText.backupButton),
-                onPressed: () {
-                  if (actionInProgress) return;
+                ref
+                    .read(bulkActionsProvider.notifier)
+                    .downloadAllMods(selectedMods.toList());
+              },
+            ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.archive, size: 18),
+              label: Text(appText.backupButton),
+              onPressed: () {
+                if (actionInProgress) return;
 
-                  showDialog(
-                    context: context,
-                    builder: (context) => BulkBackupDialog(
-                      title: appText.backupAll,
-                      initialBehavior:
-                          BulkBackupBehaviorEnum.replaceIfOutOfDate,
-                      onConfirm:
-                          (behavior, folder, postBackupAction, setAsDefault) {
-                        ref.read(bulkActionsProvider.notifier).backupAllMods(
-                              selectedMods.toList(),
-                              behavior,
-                              folder,
-                              postBackupAction,
-                              setAsDefault,
-                            );
-                      },
-                    ),
-                  );
-                },
-              ),
-              ElevatedButton.icon(
-                icon: Row(
-                  children: [
-                    const Icon(Icons.download),
-                    const Icon(Icons.archive),
-                  ],
-                ),
-                label: Text(appText.downloadBackup),
-                onPressed: () {
-                  if (actionInProgress) return;
-
-                  showDialog(
-                    context: context,
-                    builder: (context) => BulkBackupDialog(
-                      title: appText.downloadBackupAll,
-                      initialBehavior:
-                          BulkBackupBehaviorEnum.replaceIfOutOfDate,
-                      onConfirm: (
-                        behavior,
-                        folder,
-                        postBackupAction,
-                        setAsDefault,
-                      ) {
-                        ref
-                            .read(bulkActionsProvider.notifier)
-                            .downloadAndBackupAllMods(
-                              selectedMods.toList(),
-                              behavior,
-                              folder,
-                              postBackupAction,
-                              setAsDefault,
-                            );
-                      },
-                    ),
-                  );
-                },
-              ),
-              if (allModsAreMod)
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.update),
-                  label: Text(appText.updateMods),
-                  onPressed: () {
-                    if (actionInProgress) return;
-
-                    showConfirmDialogWithCheckbox(
-                      context,
-                      title: appText.updateAllMods,
-                      confirmLabel: appText.updateButton,
-                      message:
-                          appText.workshopUpdateHint,
-                      checkboxLabel: appText.forceUpdate,
-                      checkboxInfoMessage:
-                          appText.forceUpdateHint,
-                      onConfirm: (forceUpdate) {
-                        presentUpdates(
-                            context,
-                            ref
-                                .read(bulkActionsProvider.notifier)
-                                .updateModsAll(
-                                    selectedMods.toList(), forceUpdate));
-                      },
-                    );
-                  },
-                ),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.delete, size: 18),
-                label: Text(appText.deleteAssets),
-                onPressed: () {
-                  if (actionInProgress) return;
-
-                  showDialog(
-                    context: context,
-                    builder: (context) => BulkDeleteDialog(
-                      title: appText.deleteAssets,
-                      onConfirm: (deletionOption) {
-                        ref
-                            .read(bulkActionsProvider.notifier)
-                            .deleteAssetsAllMods(
-                              selectedMods.toList(),
-                              deletionOption,
-                            );
-                      },
-                    ),
-                  );
-                },
-              ),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.link),
-                label: Text(appText.checkForAllInvalidUrls),
-                onPressed: () {
-                  if (actionInProgress) return;
-
-                  showConfirmDialog(
-                    context,
-                    appText.checkSelectedUrlsConfirm,
-                    () {
-                      presentUrlChecks(
-                          context,
+                showDialog(
+                  context: context,
+                  builder: (context) => BulkBackupDialog(
+                    title: appText.backupAll,
+                    initialBehavior: BulkBackupBehaviorEnum.replaceIfOutOfDate,
+                    onConfirm:
+                        (behavior, folder, postBackupAction, setAsDefault) {
                           ref
                               .read(bulkActionsProvider.notifier)
-                              .checkUrlsAllMods(selectedMods.toList()));
-                    },
-                    confirmLabel: appText.checkButton,
-                  );
-                },
+                              .backupAllMods(
+                                selectedMods.toList(),
+                                behavior,
+                                folder,
+                                postBackupAction,
+                                setAsDefault,
+                              );
+                        },
+                  ),
+                );
+              },
+            ),
+            ElevatedButton.icon(
+              icon: Row(
+                children: [
+                  const Icon(Icons.download),
+                  const Icon(Icons.archive),
+                ],
               ),
+              label: Text(appText.downloadBackup),
+              onPressed: () {
+                if (actionInProgress) return;
+
+                showDialog(
+                  context: context,
+                  builder: (context) => BulkBackupDialog(
+                    title: appText.downloadBackupAll,
+                    initialBehavior: BulkBackupBehaviorEnum.replaceIfOutOfDate,
+                    onConfirm:
+                        (behavior, folder, postBackupAction, setAsDefault) {
+                          ref
+                              .read(bulkActionsProvider.notifier)
+                              .downloadAndBackupAllMods(
+                                selectedMods.toList(),
+                                behavior,
+                                folder,
+                                postBackupAction,
+                                setAsDefault,
+                              );
+                        },
+                  ),
+                );
+              },
+            ),
+            if (allModsAreMod)
               ElevatedButton.icon(
-                icon: const Icon(Icons.edit),
-                label: Text(appText.updateUrls),
+                icon: const Icon(Icons.update),
+                label: Text(appText.updateMods),
                 onPressed: () {
                   if (actionInProgress) return;
 
-                  showUpdateUrlsDialog(
+                  showConfirmDialogWithCheckbox(
                     context,
-                    ref,
-                    onConfirm: (oldUrlPrefix, newUrlPrefix, renameFile) {
-                      ref
-                          .read(bulkActionsProvider.notifier)
-                          .updateUrlPrefixesAllMods(
-                            selectedMods.toList(),
-                            oldUrlPrefix.split('|'),
-                            newUrlPrefix,
-                            renameFile,
-                          );
+                    title: appText.updateAllMods,
+                    confirmLabel: appText.updateButton,
+                    message: appText.workshopUpdateHint,
+                    checkboxLabel: appText.forceUpdate,
+                    checkboxInfoMessage: appText.forceUpdateHint,
+                    onConfirm: (forceUpdate) {
+                      presentUpdates(
+                        context,
+                        ref
+                            .read(bulkActionsProvider.notifier)
+                            .updateModsAll(selectedMods.toList(), forceUpdate),
+                      );
                     },
                   );
                 },
               ),
-            ],
-          ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.delete, size: 18),
+              label: Text(appText.deleteAssets),
+              onPressed: () {
+                if (actionInProgress) return;
+
+                showDialog(
+                  context: context,
+                  builder: (context) => BulkDeleteDialog(
+                    title: appText.deleteAssets,
+                    onConfirm: (deletionOption) {
+                      ref
+                          .read(bulkActionsProvider.notifier)
+                          .deleteAssetsAllMods(
+                            selectedMods.toList(),
+                            deletionOption,
+                          );
+                    },
+                  ),
+                );
+              },
+            ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.link),
+              label: Text(appText.checkForAllInvalidUrls),
+              onPressed: () {
+                if (actionInProgress) return;
+
+                showConfirmDialog(
+                  context,
+                  appText.checkSelectedUrlsConfirm,
+                  () {
+                    presentUrlChecks(
+                      context,
+                      ref
+                          .read(bulkActionsProvider.notifier)
+                          .checkUrlsAllMods(selectedMods.toList()),
+                    );
+                  },
+                  confirmLabel: appText.checkButton,
+                );
+              },
+            ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.edit),
+              label: Text(appText.updateUrls),
+              onPressed: () {
+                if (actionInProgress) return;
+
+                showUpdateUrlsDialog(
+                  context,
+                  ref,
+                  onConfirm: (oldUrlPrefix, newUrlPrefix, renameFile) {
+                    ref
+                        .read(bulkActionsProvider.notifier)
+                        .updateUrlPrefixesAllMods(
+                          selectedMods.toList(),
+                          oldUrlPrefix.split('|'),
+                          newUrlPrefix,
+                          renameFile,
+                        );
+                  },
+                );
+              },
+            ),
+          ],
         ),
       ],
     );

@@ -1,5 +1,6 @@
 import 'dart:io' show exit;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
@@ -35,8 +36,9 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
     final directories = ref.watch(directoriesProvider);
     final modsState = ref.watch(modsProvider);
 
-    final separateSavesDir =
-        useState(initialModsDirExists != initialSavesDirExists);
+    final separateSavesDir = useState(
+      initialModsDirExists != initialSavesDirExists,
+    );
 
     final modsDirExists = useState(initialModsDirExists);
     final savesDirExists = useState(initialSavesDirExists);
@@ -59,8 +61,8 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
           children: [
             Checkbox(
               value: separateSavesDir.value,
-              checkColor: Colors.black,
-              activeColor: Colors.white,
+              checkColor: VaultColors.onAccent,
+              activeColor: VaultColors.accent,
               visualDensity: VisualDensity.compact,
               onChanged: (value) {
                 separateSavesDir.value = value ?? false;
@@ -110,8 +112,9 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
                   if (ttsDir == null) return;
 
                   if (!await directoriesNotifier.isModsDirectoryValid(ttsDir) ||
-                      !await directoriesNotifier
-                          .isSavesDirectoryValid(ttsDir)) {
+                      !await directoriesNotifier.isSavesDirectoryValid(
+                        ttsDir,
+                      )) {
                     if (context.mounted) {
                       showSnackBar(
                         context,
@@ -174,8 +177,9 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
 
                   if (ttsDir == null) return;
 
-                  if (!await directoriesNotifier
-                      .isSavesDirectoryValid(ttsDir)) {
+                  if (!await directoriesNotifier.isSavesDirectoryValid(
+                    ttsDir,
+                  )) {
                     if (context.mounted) {
                       showSnackBar(context, appText.invalidSavesFolder);
                     }
@@ -187,10 +191,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
             ],
             ElevatedButton(
               onPressed: () => exit(0),
-              child: Text(
-                appText.exit,
-                style: TextStyle(fontSize: 16),
-              ),
+              child: Text(appText.exit, style: TextStyle(fontSize: 16)),
             ),
           ],
         ),
@@ -198,10 +199,7 @@ class SelectDirectoriesWidget extends HookConsumerWidget {
           onPressed: !modsDirExists.value || !savesDirExists.value
               ? null
               : onLoad,
-          child: Text(
-            appText.load,
-            style: TextStyle(fontSize: 16),
-          ),
+          child: Text(appText.load, style: TextStyle(fontSize: 16)),
         ),
       ],
     );

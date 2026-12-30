@@ -3,6 +3,8 @@ import 'package:flutter/rendering.dart' show RenderBackdropFilter;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/library/view_size.dart'
+    show ViewSize, viewSizesProvider;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
@@ -53,6 +55,11 @@ void main() {
         for (final (width, columns) in [(500.0, 1), (501.0, 2), (700.0, 3)]) {
           await tester.pumpWidget(
             ProviderScope(
+              overrides: [
+                viewSizesProvider.overrideWithBuild(
+                  (ref, _) => (grid: ViewSize.large, list: ViewSize.large),
+                ),
+              ],
               child: MaterialApp(
                 home: Scaffold(
                   body: SizedBox(
@@ -104,6 +111,11 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          viewSizesProvider.overrideWithBuild(
+            (ref, _) => (grid: ViewSize.large, list: ViewSize.large),
+          ),
+        ],
         child: MaterialApp(
           home: Scaffold(body: ModsGrid(mods: List.generate(18, _save))),
         ),

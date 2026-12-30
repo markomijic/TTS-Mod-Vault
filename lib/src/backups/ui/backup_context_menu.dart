@@ -1,3 +1,4 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
@@ -19,11 +20,8 @@ void showBackupContextMenu(
 ) {
   showMenu(
     context: context,
-    color: Theme.of(context).scaffoldBackgroundColor,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-      side: BorderSide(color: Colors.white, width: 2),
-    ),
+    color: VaultColors.chip,
+    shape: VaultShapes.panel,
     position: RelativeRect.fromLTRB(
       position.dx,
       position.dy,

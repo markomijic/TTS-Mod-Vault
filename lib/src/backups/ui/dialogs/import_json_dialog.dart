@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
@@ -19,12 +20,10 @@ class ImportJsonDialog extends HookConsumerWidget {
     String destinationFolder,
     ModTypeEnum modType,
     String? pngFilePath,
-  ) onConfirm;
+  )
+  onConfirm;
 
-  const ImportJsonDialog({
-    super.key,
-    required this.onConfirm,
-  });
+  const ImportJsonDialog({super.key, required this.onConfirm});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,6 +68,7 @@ class ImportJsonDialog extends HookConsumerWidget {
                 child: Text(appText.cancel),
               ),
               ElevatedButton.icon(
+                style: primaryButtonStyle,
                 onPressed: () {
                   if (jsonFile.value == null || folderPath.value.isEmpty) {
                     return;
@@ -175,19 +175,14 @@ class ImportJsonDialog extends HookConsumerWidget {
               Row(
                 spacing: 8,
                 children: [
-                  Text(
-                    appText.typeField,
-                    style: TextStyle(fontSize: 16),
-                  ),
+                  Text(appText.typeField, style: TextStyle(fontSize: 16)),
                   DropdownButton<ModTypeEnum>(
                     mouseCursor: SystemMouseCursors.click,
                     value: modType.value,
-                    dropdownColor: Colors.white,
+                    dropdownColor: VaultColors.menu,
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
                     style: const TextStyle(color: Colors.white),
-                    underline: Container(
-                      height: 2,
-                      color: Colors.white,
-                    ),
+                    underline: Container(height: 2, color: VaultColors.line),
                     focusColor: Colors.transparent,
                     selectedItemBuilder: (BuildContext context) {
                       return ModTypeEnum.values.map<Widget>((item) {
@@ -205,7 +200,7 @@ class ImportJsonDialog extends HookConsumerWidget {
                         value: type,
                         child: Text(
                           type.label.toUpperCase(),
-                          style: const TextStyle(color: Colors.black),
+                          style: const TextStyle(color: VaultColors.onControl),
                         ),
                       );
                     }).toList(),

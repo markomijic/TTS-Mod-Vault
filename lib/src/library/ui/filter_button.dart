@@ -1,3 +1,4 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useEffect, useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -77,7 +78,7 @@ class FilterButton extends HookConsumerWidget {
       height: 32,
       child: MenuAnchor(
         style: MenuStyle(
-          backgroundColor: WidgetStateProperty.all(Colors.white),
+          backgroundColor: WidgetStateProperty.all(VaultColors.menu),
         ),
         builder: (context, controller, child) {
           return ElevatedButton.icon(
@@ -92,8 +93,8 @@ class FilterButton extends HookConsumerWidget {
               }
             },
             style: ButtonStyle(
-              backgroundColor: WidgetStateProperty.all(Colors.white),
-              foregroundColor: WidgetStateProperty.all(Colors.black),
+              backgroundColor: WidgetStateProperty.all(VaultColors.button),
+              foregroundColor: WidgetStateProperty.all(VaultColors.onControl),
             ),
             icon: Icon(Icons.filter_list, size: 20),
           );
@@ -103,9 +104,9 @@ class FilterButton extends HookConsumerWidget {
           MenuItemButton(
             closeOnActivate: true,
             style: MenuItemButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-              iconColor: Colors.black,
+              backgroundColor: VaultColors.menu,
+              foregroundColor: VaultColors.onControl,
+              iconColor: VaultColors.onControl,
             ),
             child: Row(
               spacing: 8,
@@ -125,32 +126,32 @@ class FilterButton extends HookConsumerWidget {
               sortAndFilterNotifier.clearFilteredAssets();
             },
           ),
-          const Divider(height: 1, color: Colors.black),
+          const Divider(height: 1, color: VaultColors.menuLine),
 
           // Main "Assets" submenu item
           SubmenuButton(
             menuStyle: MenuStyle(
-              backgroundColor: WidgetStateProperty.all(Colors.white),
+              backgroundColor: WidgetStateProperty.all(VaultColors.menu),
             ),
             leadingIcon: Icon(
               Icons.check,
               color: selectedAssetCounts.isNotEmpty
-                  ? Colors.black
+                  ? VaultColors.onControl
                   : Colors.transparent,
             ),
             style: MenuItemButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-              iconColor: Colors.black,
+              backgroundColor: VaultColors.menu,
+              foregroundColor: VaultColors.onControl,
+              iconColor: VaultColors.onControl,
             ),
             menuChildren: [
               // "Clear all" option
               MenuItemButton(
                 closeOnActivate: false,
                 style: MenuItemButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  iconColor: Colors.black,
+                  backgroundColor: VaultColors.menu,
+                  foregroundColor: VaultColors.onControl,
+                  iconColor: VaultColors.onControl,
                 ),
                 child: Row(
                   spacing: 8,
@@ -168,7 +169,7 @@ class FilterButton extends HookConsumerWidget {
                   sortAndFilterNotifier.clearFilteredAssets();
                 },
               ),
-              const Divider(height: 1, color: Colors.black),
+              const Divider(height: 1, color: VaultColors.menuLine),
               // Status section
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -176,20 +177,21 @@ class FilterButton extends HookConsumerWidget {
                   appText.statusFilter,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.black,
+                    color: VaultColors.onControl,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
-              ...[FilterAssetsEnum.missing, FilterAssetsEnum.complete]
-                  .map((assetFilter) {
+              ...[FilterAssetsEnum.missing, FilterAssetsEnum.complete].map((
+                assetFilter,
+              ) {
                 final isSelected = selectedAssetCounts.contains(assetFilter);
                 return MenuItemButton(
                   closeOnActivate: false,
                   style: MenuItemButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    iconColor: Colors.black,
+                    backgroundColor: VaultColors.menu,
+                    foregroundColor: VaultColors.onControl,
+                    iconColor: VaultColors.onControl,
                   ),
                   child: Row(
                     spacing: 8,
@@ -216,7 +218,7 @@ class FilterButton extends HookConsumerWidget {
                   },
                 );
               }),
-              const Divider(height: 1, color: Colors.black),
+              const Divider(height: 1, color: VaultColors.menuLine),
               // Asset type section
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -224,7 +226,7 @@ class FilterButton extends HookConsumerWidget {
                   appText.typeFilter,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.black,
+                    color: VaultColors.onControl,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -240,9 +242,9 @@ class FilterButton extends HookConsumerWidget {
                 return MenuItemButton(
                   closeOnActivate: false,
                   style: MenuItemButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    iconColor: Colors.black,
+                    backgroundColor: VaultColors.menu,
+                    foregroundColor: VaultColors.onControl,
+                    iconColor: VaultColors.onControl,
                   ),
                   child: Row(
                     spacing: 8,
@@ -283,27 +285,27 @@ class FilterButton extends HookConsumerWidget {
           // Main "Folders" submenu item
           SubmenuButton(
             menuStyle: MenuStyle(
-              backgroundColor: WidgetStateProperty.all(Colors.white),
+              backgroundColor: WidgetStateProperty.all(VaultColors.menu),
             ),
             leadingIcon: Icon(
               Icons.check,
               color: selectedFolders.isNotEmpty
-                  ? Colors.black
+                  ? VaultColors.onControl
                   : Colors.transparent,
             ),
             style: MenuItemButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-              iconColor: Colors.black,
+              backgroundColor: VaultColors.menu,
+              foregroundColor: VaultColors.onControl,
+              iconColor: VaultColors.onControl,
             ),
             menuChildren: [
               // "Clear all" option
               MenuItemButton(
                 closeOnActivate: false,
                 style: MenuItemButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  iconColor: Colors.black,
+                  backgroundColor: VaultColors.menu,
+                  foregroundColor: VaultColors.onControl,
+                  iconColor: VaultColors.onControl,
                 ),
                 child: Row(
                   spacing: 8,
@@ -324,7 +326,7 @@ class FilterButton extends HookConsumerWidget {
 
               // Divider between "Clear all" and individual folders
               if (folders.isNotEmpty)
-                const Divider(height: 1, color: Colors.black),
+                const Divider(height: 1, color: VaultColors.menuLine),
 
               // Individual folder options
               ...folders.map((folder) {
@@ -333,9 +335,9 @@ class FilterButton extends HookConsumerWidget {
                 return MenuItemButton(
                   closeOnActivate: false,
                   style: MenuItemButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    iconColor: Colors.black,
+                    backgroundColor: VaultColors.menu,
+                    foregroundColor: VaultColors.onControl,
+                    iconColor: VaultColors.onControl,
                   ),
                   child: Row(
                     spacing: 8,
@@ -346,20 +348,21 @@ class FilterButton extends HookConsumerWidget {
                             : Icons.check_box_outline_blank,
                       ),
                       Expanded(
-                        child: Text(
-                          folder,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        child: Text(folder, overflow: TextOverflow.ellipsis),
                       ),
                     ],
                   ),
                   onPressed: () {
                     if (isSelected) {
                       sortAndFilterNotifier.removeFilteredFolder(
-                          folder, selectedModType);
+                        folder,
+                        selectedModType,
+                      );
                     } else {
                       sortAndFilterNotifier.addFilteredFolder(
-                          folder, selectedModType);
+                        folder,
+                        selectedModType,
+                      );
                     }
                   },
                 );
@@ -388,25 +391,25 @@ class FilterButton extends HookConsumerWidget {
               leadingIcon: Icon(
                 Icons.check,
                 color: sortAndFilterState.filteredBackupStatuses.isNotEmpty
-                    ? Colors.black
+                    ? VaultColors.onControl
                     : Colors.transparent,
               ),
               menuStyle: MenuStyle(
-                backgroundColor: WidgetStateProperty.all(Colors.white),
+                backgroundColor: WidgetStateProperty.all(VaultColors.menu),
               ),
               style: MenuItemButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                iconColor: Colors.black,
+                backgroundColor: VaultColors.menu,
+                foregroundColor: VaultColors.onControl,
+                iconColor: VaultColors.onControl,
               ),
               menuChildren: [
                 // "Clear all" option
                 MenuItemButton(
                   closeOnActivate: false,
                   style: MenuItemButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    iconColor: Colors.black,
+                    backgroundColor: VaultColors.menu,
+                    foregroundColor: VaultColors.onControl,
+                    iconColor: VaultColors.onControl,
                   ),
                   child: Row(
                     spacing: 8,
@@ -426,7 +429,7 @@ class FilterButton extends HookConsumerWidget {
                 ),
 
                 // Divider between "Clear all" and backup status options
-                const Divider(height: 1, color: Colors.black),
+                const Divider(height: 1, color: VaultColors.menuLine),
 
                 // Generate backup status options dynamically from enum
                 ...ExistingBackupStatusEnum.values.map((status) {
@@ -436,9 +439,9 @@ class FilterButton extends HookConsumerWidget {
                   return MenuItemButton(
                     closeOnActivate: false,
                     style: MenuItemButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                      iconColor: Colors.black,
+                      backgroundColor: VaultColors.menu,
+                      foregroundColor: VaultColors.onControl,
+                      iconColor: VaultColors.onControl,
                     ),
                     child: Row(
                       spacing: 8,
@@ -458,8 +461,9 @@ class FilterButton extends HookConsumerWidget {
                     ),
                     onPressed: () {
                       if (isSelected) {
-                        sortAndFilterNotifier
-                            .removeFilteredBackupStatus(status);
+                        sortAndFilterNotifier.removeFilteredBackupStatus(
+                          status,
+                        );
                       } else {
                         sortAndFilterNotifier.addFilteredBackupStatus(status);
                       }

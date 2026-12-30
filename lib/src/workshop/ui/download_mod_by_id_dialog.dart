@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
@@ -49,15 +50,15 @@ class DownloadModsDialog extends HookConsumerWidget {
                 ),
                 TextField(
                   controller: textController,
-                  cursorColor: Colors.black,
+                  cursorColor: VaultColors.onControl,
                   keyboardType: TextInputType.number,
                   style:
-                      TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+                      TextStyle(color: VaultColors.onControl, fontWeight: FontWeight.bold),
                   decoration: InputDecoration(
-                    fillColor: Colors.white,
+                    fillColor: VaultColors.field,
                     border: OutlineInputBorder(),
                     hintText: appText.enterModIds,
-                    hintStyle: TextStyle(color: Colors.black),
+                    hintStyle: TextStyle(color: VaultColors.onControl),
                   ),
                 ),
                 Text(
@@ -165,7 +166,7 @@ class DownloadModsDialog extends HookConsumerWidget {
                               '${(progress * 100).toStringAsFixed(0)}%',
                               style: TextStyle(
                                 fontSize: 16,
-                                color: Colors.black,
+                                color: VaultColors.onControl,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),

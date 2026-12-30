@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show HookWidget, useState;
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
@@ -63,8 +64,8 @@ class ImportBackupsDialog extends HookWidget {
                     children: [
                       Checkbox(
                         value: skipImported.value,
-                        checkColor: Colors.black,
-                        activeColor: Colors.white,
+                        checkColor: VaultColors.onAccent,
+                        activeColor: VaultColors.accent,
                         visualDensity: VisualDensity.compact,
                         onChanged: (value) =>
                             skipImported.value = value ?? false,
@@ -84,8 +85,9 @@ class ImportBackupsDialog extends HookWidget {
                     DropdownButton<NewerFiles>(
                       mouseCursor: SystemMouseCursors.click,
                       value: newerFiles.value,
-                      dropdownColor: Colors.white,
-                      underline: Container(height: 2, color: Colors.white),
+                      dropdownColor: VaultColors.menu,
+                      borderRadius: BorderRadius.circular(VaultShapes.radius),
+                      underline: Container(height: 2, color: VaultColors.line),
                       focusColor: Colors.transparent,
                       selectedItemBuilder: (_) => [
                         for (final choice in NewerFiles.values)
@@ -100,7 +102,7 @@ class ImportBackupsDialog extends HookWidget {
                           DropdownMenuItem(
                             value: choice,
                             child: Text(choice.label,
-                                style: const TextStyle(color: Colors.black)),
+                                style: const TextStyle(color: VaultColors.onControl)),
                           ),
                       ],
                       onChanged: (choice) =>
@@ -124,6 +126,7 @@ class ImportBackupsDialog extends HookWidget {
             child: Text(appText.cancel),
           ),
           ElevatedButton(
+            style: primaryButtonStyle,
             onPressed: hasNothingToDo
                 ? null
                 : () => Navigator.of(context).pop<ImportOptions>((

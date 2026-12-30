@@ -1,8 +1,11 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:tts_mod_vault/src/shared/widgets/asset_view_parts.dart';
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'dart:ui' show ImageFilter;
 import 'package:tts_mod_vault/src/library/ui/dialogs/update_urls_dialog.dart'
     show showUpdateUrlsDialog;
 import 'package:tts_mod_vault/src/downloads/ui/url_check_results_dialog.dart'
@@ -34,21 +37,12 @@ class SelectedModActionsMenu extends HookConsumerWidget {
     final actionInProgress = ref.watch(actionInProgressProvider);
     final modsNotifier = ref.watch(modsProvider.notifier);
 
-    return MenuAnchor(
-      style: MenuStyle(
-        backgroundColor: WidgetStateProperty.all(Colors.white),
-      ),
-      menuChildren: <Widget>[
-        MenuItemButton(
-          style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-          ),
-          leadingIcon: Icon(Icons.image, color: Colors.black),
-          child: Text(
-            appText.viewImages,
-            style: TextStyle(color: Colors.black),
-          ),
+    return AssetViewMenu(
+      isEnabled: !actionInProgress,
+      children: [
+        AssetViewMenuItem(
+          icon: Icons.image,
+          text: appText.viewImages,
           onPressed: () async {
             if (actionInProgress) return;
 
@@ -57,14 +51,9 @@ class SelectedModActionsMenu extends HookConsumerWidget {
             }
           },
         ),
-        MenuItemButton(
-          style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-          ),
-          leadingIcon: Icon(Icons.link, color: Colors.black),
-          child: Text(appText.checkForInvalidUrls,
-              style: TextStyle(color: Colors.black)),
+        AssetViewMenuItem(
+          icon: Icons.link,
+          text: appText.checkForInvalidUrls,
           onPressed: () {
             if (actionInProgress) return;
 
@@ -72,16 +61,9 @@ class SelectedModActionsMenu extends HookConsumerWidget {
             showUrlCheckResults(navigator, ref, selectedMod);
           },
         ),
-        MenuItemButton(
-          style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-          ),
-          leadingIcon: Icon(Icons.copy, color: Colors.black),
-          child: Text(
-            appText.copyMissingUrls,
-            style: TextStyle(color: Colors.black),
-          ),
+        AssetViewMenuItem(
+          icon: Icons.copy,
+          text: appText.copyMissingUrls,
           onPressed: () async {
             if (actionInProgress) return;
 
@@ -105,16 +87,9 @@ class SelectedModActionsMenu extends HookConsumerWidget {
             }
           },
         ),
-        MenuItemButton(
-          style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-          ),
-          leadingIcon: Icon(Icons.delete_sweep, color: Colors.black),
-          child: Text(
-            appText.deleteAssetFiles,
-            style: TextStyle(color: Colors.black),
-          ),
+        AssetViewMenuItem(
+          icon: Icons.delete_sweep,
+          text: appText.deleteAssetFiles,
           onPressed: () async {
             if (actionInProgress) return;
 
@@ -180,16 +155,9 @@ class SelectedModActionsMenu extends HookConsumerWidget {
             }
           },
         ),
-        MenuItemButton(
-          style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-          ),
-          leadingIcon: Icon(Icons.edit, color: Colors.black),
-          child: Text(
-            appText.updateUrls,
-            style: TextStyle(color: Colors.black),
-          ),
+        AssetViewMenuItem(
+          icon: Icons.edit,
+          text: appText.updateUrls,
           onPressed: () async {
             if (actionInProgress) return;
 
@@ -208,30 +176,6 @@ class SelectedModActionsMenu extends HookConsumerWidget {
           },
         ),
       ],
-      builder: (
-        BuildContext context,
-        MenuController controller,
-        Widget? child,
-      ) {
-        return IconButton(
-          style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-            minimumSize: Size(32, 32),
-            maximumSize: Size(32, 32),
-          ),
-          onPressed: () {
-            if (actionInProgress) return;
-
-            if (controller.isOpen) {
-              controller.close();
-            } else {
-              controller.open();
-            }
-          },
-          icon: Icon(Icons.more_vert, size: 16),
-        );
-      },
     );
   }
 }
@@ -280,8 +224,8 @@ void _showDeleteConfirmDialog(
                     if (hasSharedAssets) ...[
                       CheckboxListTile(
                         value: includeShared,
-                        checkColor: Colors.black,
-                        activeColor: Colors.white,
+                        checkColor: VaultColors.onAccent,
+                        activeColor: VaultColors.accent,
                         visualDensity: VisualDensity.compact,
                         onChanged: (value) {
                           setState(() {
@@ -330,6 +274,7 @@ void _showDeleteConfirmDialog(
                       child: Text(appText.cancel),
                     ),
                     ElevatedButton.icon(
+                      style: primaryButtonStyle,
                       onPressed: (safeCount > 0 || includeShared)
                           ? () => Navigator.of(context)
                               .pop(includeShared ? 'confirm_shared' : 'confirm')
@@ -435,7 +380,7 @@ Future<void> _showSharedAssetsDetailsDialog(
             child: Theme(
               data: Theme.of(builderContext).copyWith(
                 textSelectionTheme: TextSelectionThemeData(
-                  selectionColor: Colors.grey[850],
+                  selectionColor: VaultColors.row,
                 ),
               ),
               child: SelectionArea(
@@ -482,6 +427,7 @@ Future<void> _showSharedAssetsDetailsDialog(
               child: Text(appText.close),
             ),
             ElevatedButton.icon(
+              style: primaryButtonStyle,
               onPressed: () async {
                 final allText = modEntries.map((entry) {
                   final name = modNameMap[entry.key] ?? entry.key;

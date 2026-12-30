@@ -24,10 +24,8 @@ class ErrorMessage extends ConsumerWidget {
       children: [
         Text(
           appText.libraryLoadFailed(e),
-          style: TextStyle(
-            fontSize: 32,
-            fontWeight: FontWeight.bold,
-          ),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -46,12 +44,9 @@ class ErrorMessage extends ConsumerWidget {
                   );
                 }
               },
-              child: Text(appText.helpFeedback, style: TextStyle(fontSize: 24)),
+              child: Text(appText.helpFeedback),
             ),
-            ElevatedButton(
-              onPressed: () => exit(0),
-              child: Text(appText.exit, style: TextStyle(fontSize: 24)),
-            ),
+            ElevatedButton(onPressed: () => exit(0), child: Text(appText.exit)),
           ],
         ),
       ],

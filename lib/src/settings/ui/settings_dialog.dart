@@ -1,14 +1,12 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart'
-    show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;
 import 'package:flutter_hooks/flutter_hooks.dart'
     show
         HookWidget,
         useEffect,
-        useFocusNode,
         useRef,
         useState,
         useTextEditingController;
@@ -18,6 +16,10 @@ import 'package:tts_mod_vault/src/downloads/ui/download_dialogs.dart'
     show showDomainReachabilityResultsDialog;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/settings/ui/asset_url_font_size.dart'
+    show AssetUrlFontSize;
+import 'package:tts_mod_vault/src/settings/ui/number_stepper.dart'
+    show NumberStepper;
 import 'package:tts_mod_vault/src/settings/ui/section_header.dart'
     show SectionHeader;
 import 'package:tts_mod_vault/src/settings/ui/editable_list.dart'
@@ -93,25 +95,14 @@ class SettingsDialog extends HookConsumerWidget {
     final selectedSection = useState<SettingsSection>(SettingsSection.features);
 
     // UI
-    final useModsListViewBox = useState(settings.useModsListView);
-    final useBackupsListViewBox = useState(settings.useBackupsListView);
     final showTitleOnCardsBox = useState(settings.showTitleOnCards);
     final showCompleteTick = useState(settings.showCompleteTick);
     final showPdfThumbnails = useState(settings.showPdfThumbnails);
     final defaultSortOption = useState(settings.defaultSortOption);
     final defaultBackupSortOption = useState(settings.defaultBackupSortOption);
-    final assetUrlFontSize = useState(settings.assetUrlFontSize);
-    final assetUrlFontSizeController = useTextEditingController(
-      text: settings.assetUrlFontSize.toString(),
-    );
-    final assetUrlFontSizeFocusNode = useFocusNode();
 
     // Network
     final concurrentDownloadsValue = useState(settings.concurrentDownloads);
-    final textFieldController = useTextEditingController(
-      text: concurrentDownloadsValue.value.toString(),
-    );
-    final textFieldFocusNode = useFocusNode();
     final ignoredDomains = useState<List<String>>(
       List.from(settings.ignoredDomains),
     );
@@ -163,27 +154,13 @@ class SettingsDialog extends HookConsumerWidget {
     }
 
     Future<void> saveSettingsChanges() async {
-      final concurrentDownloads = int.tryParse(textFieldController.text);
-      if (concurrentDownloads == null ||
-          concurrentDownloads < 1 ||
-          concurrentDownloads > 99) {
-        showSnackBar(context, appText.fontSizeInvalid);
-        return;
-      }
-
-      final fontSize = double.tryParse(assetUrlFontSizeController.text);
-      if (fontSize == null || fontSize < 1 || fontSize > 99) {
-        showSnackBar(context, appText.assetUrlFontSizeInvalid);
-        return;
-      }
-
       final newState = SettingsState(
-        useModsListView: useModsListViewBox.value,
-        useBackupsListView: useBackupsListViewBox.value,
+        useModsListView: settings.useModsListView,
+        useBackupsListView: settings.useBackupsListView,
         showTitleOnCards: showTitleOnCardsBox.value,
         showCompleteTick: showCompleteTick.value,
         checkForUpdatesOnStart: checkForUpdatesOnStartBox.value,
-        concurrentDownloads: concurrentDownloads,
+        concurrentDownloads: concurrentDownloadsValue.value,
         showSavedObjects: showSavedObjects.value,
         showBackupState: showBackupState.value,
         defaultSortOption: defaultSortOption.value,
@@ -199,7 +176,8 @@ class SettingsDialog extends HookConsumerWidget {
                   p.newUrl.trim().isNotEmpty,
             )
             .toList(),
-        assetUrlFontSize: fontSize,
+        // Already saved when it was changed.
+        assetUrlFontSize: ref.read(settingsProvider).assetUrlFontSize,
         ignoredSubfolders: ignoredSubfolders.value,
         ignoredDomains: ignoredDomains.value,
         showPdfThumbnails: showPdfThumbnails.value,
@@ -241,11 +219,11 @@ class SettingsDialog extends HookConsumerWidget {
                             hoverColor: Colors.transparent,
                             splashColor: Colors.transparent,
                             selected: selected,
-                            selectedColor: Colors.black,
-                            selectedTileColor: Colors.white,
+                            selectedColor: VaultColors.onAccent,
+                            selectedTileColor: VaultColors.accent,
                             mouseCursor: SystemMouseCursors.click,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(VaultShapes.radius),
                             ),
                             onTap: () => selectedSection.value = section,
                           );
@@ -272,19 +250,13 @@ class SettingsDialog extends HookConsumerWidget {
 
                               case SettingsSection.interface:
                                 return SettingsInterfaceColumn(
-                                  useModsListViewBox: useModsListViewBox,
-                                  useBackupsListViewBox: useBackupsListViewBox,
+                                  isSaving: saving.value,
                                   showTitleOnCardsBox: showTitleOnCardsBox,
                                   showCompleteTick: showCompleteTick,
                                   showPdfThumbnails: showPdfThumbnails,
                                   defaultSortOption: defaultSortOption,
                                   defaultBackupSortOption:
                                       defaultBackupSortOption,
-                                  assetUrlFontSize: assetUrlFontSize,
-                                  assetUrlFontSizeController:
-                                      assetUrlFontSizeController,
-                                  assetUrlFontSizeFocusNode:
-                                      assetUrlFontSizeFocusNode,
                                 );
 
                               case SettingsSection.folders:
@@ -300,8 +272,6 @@ class SettingsDialog extends HookConsumerWidget {
 
                               case SettingsSection.network:
                                 return SettingsNetworkColumn(
-                                  textFieldController: textFieldController,
-                                  textFieldFocusNode: textFieldFocusNode,
                                   numberValue: concurrentDownloadsValue,
                                   ignoredDomains: ignoredDomains,
                                 );
@@ -332,6 +302,7 @@ class SettingsDialog extends HookConsumerWidget {
                     child: Text(appText.cancel),
                   ),
                   ElevatedButton.icon(
+                    style: primaryButtonStyle,
                     onPressed: saving.value ? null : saveSettingsChanges,
                     icon: Icon(Icons.save),
                     label: Text(appText.save),
@@ -386,15 +357,16 @@ class SettingsFoldersColumn extends StatelessWidget {
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white),
-                    borderRadius: BorderRadius.circular(4),
-                    color: Colors.white,
+                    border: Border.all(color: VaultColors.fieldLine),
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
+                    color: VaultColors.field,
                   ),
                   child: SelectableText(
                     modsDir.value,
-                    style: const TextStyle(color: Colors.black),
+                    style: const TextStyle(color: VaultColors.onControl),
                   ),
                 ),
               ),
@@ -445,15 +417,16 @@ class SettingsFoldersColumn extends StatelessWidget {
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white),
-                    borderRadius: BorderRadius.circular(4),
-                    color: Colors.white,
+                    border: Border.all(color: VaultColors.fieldLine),
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
+                    color: VaultColors.field,
                   ),
                   child: SelectableText(
                     savesDir.value,
-                    style: const TextStyle(color: Colors.black),
+                    style: const TextStyle(color: VaultColors.onControl),
                   ),
                 ),
               ),
@@ -501,8 +474,8 @@ class SettingsFoldersColumn extends StatelessWidget {
               ],
             ),
             value: allowCustomSavesFolder.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
+            checkColor: VaultColors.onAccent,
+            activeColor: VaultColors.accent,
             contentPadding: EdgeInsets.zero,
             onChanged: (value) {
               allowCustomSavesFolder.value =
@@ -526,15 +499,16 @@ class SettingsFoldersColumn extends StatelessWidget {
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white),
-                    borderRadius: BorderRadius.circular(4),
-                    color: Colors.white,
+                    border: Border.all(color: VaultColors.fieldLine),
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
+                    color: VaultColors.field,
                   ),
                   child: SelectableText(
                     backupsDir.value,
-                    style: const TextStyle(color: Colors.black),
+                    style: const TextStyle(color: VaultColors.onControl),
                   ),
                 ),
               ),
@@ -605,8 +579,8 @@ class SettingsFeaturesColumn extends StatelessWidget {
         CheckboxListTile(
           title: Text(appText.checkForUpdatesOnStart),
           value: checkForUpdatesOnStartBox.value,
-          checkColor: Colors.black,
-          activeColor: Colors.white,
+          checkColor: VaultColors.onAccent,
+          activeColor: VaultColors.accent,
           contentPadding: EdgeInsets.all(0),
           onChanged: (value) {
             checkForUpdatesOnStartBox.value =
@@ -626,8 +600,8 @@ class SettingsFeaturesColumn extends StatelessWidget {
             ],
           ),
           value: showSavedObjects.value,
-          checkColor: Colors.black,
-          activeColor: Colors.white,
+          checkColor: VaultColors.onAccent,
+          activeColor: VaultColors.accent,
           contentPadding: EdgeInsets.all(0),
           onChanged: (value) {
             showSavedObjects.value = value ?? showSavedObjects.value;
@@ -649,8 +623,8 @@ class SettingsFeaturesColumn extends StatelessWidget {
             ],
           ),
           value: forceBackupJsonFilename.value,
-          checkColor: Colors.black,
-          activeColor: Colors.white,
+          checkColor: VaultColors.onAccent,
+          activeColor: VaultColors.accent,
           contentPadding: EdgeInsets.all(0),
           onChanged: (value) {
             forceBackupJsonFilename.value =
@@ -670,8 +644,8 @@ class SettingsFeaturesColumn extends StatelessWidget {
             ],
           ),
           value: showBackupState.value,
-          checkColor: Colors.black,
-          activeColor: Colors.white,
+          checkColor: VaultColors.onAccent,
+          activeColor: VaultColors.accent,
           contentPadding: EdgeInsets.all(0),
           onChanged: (value) {
             showBackupState.value = value ?? showBackupState.value;
@@ -690,8 +664,8 @@ class SettingsFeaturesColumn extends StatelessWidget {
             ],
           ),
           value: ignoreAudioAssets.value,
-          checkColor: Colors.black,
-          activeColor: Colors.white,
+          checkColor: VaultColors.onAccent,
+          activeColor: VaultColors.accent,
           contentPadding: EdgeInsets.all(0),
           onChanged: (value) {
             ignoreAudioAssets.value = value ?? ignoreAudioAssets.value;
@@ -750,8 +724,8 @@ class SettingsUpdateUrlsPresetsColumn extends StatelessWidget {
                   return Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: Colors.grey[850],
-                      borderRadius: BorderRadius.circular(4),
+                      color: VaultColors.row,
+                      borderRadius: BorderRadius.circular(VaultShapes.radius),
                     ),
                     child: Row(
                       children: [
@@ -820,28 +794,20 @@ class SettingsUpdateUrlsPresetsColumn extends StatelessWidget {
 class SettingsInterfaceColumn extends StatelessWidget {
   const SettingsInterfaceColumn({
     super.key,
-    required this.useModsListViewBox,
-    required this.useBackupsListViewBox,
+    required this.isSaving,
     required this.showTitleOnCardsBox,
     required this.showCompleteTick,
     required this.showPdfThumbnails,
     required this.defaultSortOption,
     required this.defaultBackupSortOption,
-    required this.assetUrlFontSize,
-    required this.assetUrlFontSizeController,
-    required this.assetUrlFontSizeFocusNode,
   });
 
-  final ValueNotifier<bool> useModsListViewBox;
-  final ValueNotifier<bool> useBackupsListViewBox;
+  final bool isSaving;
   final ValueNotifier<bool> showTitleOnCardsBox;
   final ValueNotifier<bool> showCompleteTick;
   final ValueNotifier<bool> showPdfThumbnails;
   final ValueNotifier<SortOptionEnum> defaultSortOption;
   final ValueNotifier<BackupSortOptionEnum> defaultBackupSortOption;
-  final ValueNotifier<double> assetUrlFontSize;
-  final TextEditingController assetUrlFontSizeController;
-  final FocusNode assetUrlFontSizeFocusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -850,31 +816,10 @@ class SettingsInterfaceColumn extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CheckboxListTile(
-            title: Text(appText.modsAsList),
-            value: useModsListViewBox.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
-            contentPadding: EdgeInsets.all(0),
-            onChanged: (value) {
-              useModsListViewBox.value = value ?? useModsListViewBox.value;
-            },
-          ),
-          CheckboxListTile(
-            title: Text(appText.backupsAsList),
-            value: useBackupsListViewBox.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
-            contentPadding: EdgeInsets.all(0),
-            onChanged: (value) {
-              useBackupsListViewBox.value =
-                  value ?? useBackupsListViewBox.value;
-            },
-          ),
-          CheckboxListTile(
             title: Text(appText.modNamesOnCards),
             value: showTitleOnCardsBox.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
+            checkColor: VaultColors.onAccent,
+            activeColor: VaultColors.accent,
             contentPadding: EdgeInsets.all(0),
             onChanged: (value) {
               showTitleOnCardsBox.value = value ?? showTitleOnCardsBox.value;
@@ -892,8 +837,8 @@ class SettingsInterfaceColumn extends StatelessWidget {
               ],
             ),
             value: showCompleteTick.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
+            checkColor: VaultColors.onAccent,
+            activeColor: VaultColors.accent,
             contentPadding: EdgeInsets.all(0),
             onChanged: (value) {
               showCompleteTick.value = value ?? showCompleteTick.value;
@@ -912,8 +857,8 @@ class SettingsInterfaceColumn extends StatelessWidget {
               ],
             ),
             value: showPdfThumbnails.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
+            checkColor: VaultColors.onAccent,
+            activeColor: VaultColors.accent,
             contentPadding: EdgeInsets.all(0),
             onChanged: (value) {
               showPdfThumbnails.value = value ?? showPdfThumbnails.value;
@@ -930,9 +875,10 @@ class SettingsInterfaceColumn extends StatelessWidget {
               DropdownButton<SortOptionEnum>(
                 mouseCursor: SystemMouseCursors.click,
                 value: defaultSortOption.value,
-                dropdownColor: Colors.white,
+                dropdownColor: VaultColors.menu,
+                borderRadius: BorderRadius.circular(VaultShapes.radius),
                 style: TextStyle(color: Colors.white),
-                underline: Container(height: 2, color: Colors.white),
+                underline: Container(height: 2, color: VaultColors.line),
                 focusColor: Colors.transparent,
                 selectedItemBuilder: (BuildContext context) {
                   return SortOptionEnum.values.map<Widget>((item) {
@@ -950,7 +896,7 @@ class SettingsInterfaceColumn extends StatelessWidget {
                     value: sortOption,
                     child: Text(
                       sortOption.label,
-                      style: TextStyle(color: Colors.black),
+                      style: TextStyle(color: VaultColors.onControl),
                     ),
                   );
                 }).toList(),
@@ -973,9 +919,10 @@ class SettingsInterfaceColumn extends StatelessWidget {
               DropdownButton<BackupSortOptionEnum>(
                 mouseCursor: SystemMouseCursors.click,
                 value: defaultBackupSortOption.value,
-                dropdownColor: Colors.white,
+                dropdownColor: VaultColors.menu,
+                borderRadius: BorderRadius.circular(VaultShapes.radius),
                 style: TextStyle(color: Colors.white),
-                underline: Container(height: 2, color: Colors.white),
+                underline: Container(height: 2, color: VaultColors.line),
                 focusColor: Colors.transparent,
                 selectedItemBuilder: (BuildContext context) {
                   return BackupSortOptionEnum.values.map<Widget>((item) {
@@ -993,7 +940,7 @@ class SettingsInterfaceColumn extends StatelessWidget {
                     value: sortOption,
                     child: Text(
                       sortOption.label,
-                      style: TextStyle(color: Colors.black),
+                      style: TextStyle(color: VaultColors.onControl),
                     ),
                   );
                 }).toList(),
@@ -1005,49 +952,8 @@ class SettingsInterfaceColumn extends StatelessWidget {
               ),
             ],
           ),
-          Row(
-            spacing: 4,
-            children: [
-              Text(appText.assetUrlFontSize, style: TextStyle(fontSize: 16)),
-              CustomTooltip(
-                message:
-                    appText.fontSizeHelp,
-                child: Icon(Icons.info_outline),
-              ),
-              Spacer(),
-              SizedBox(
-                width: 70,
-                child: TextField(
-                  textAlign: TextAlign.center,
-                  controller: assetUrlFontSizeController,
-                  cursorColor: Colors.black,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'^\d{0,2}\.?\d?$'),
-                    ),
-                  ],
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  decoration: InputDecoration(
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(),
-                  ),
-                  focusNode: assetUrlFontSizeFocusNode,
-                  onChanged: (value) {
-                    final num = double.tryParse(value);
-                    if (num != null && num >= 1 && num <= 99) {
-                      assetUrlFontSize.value = num;
-                    }
-                  },
-                ),
-              ),
-            ],
-          ),
+          const SizedBox(height: 8),
+          AssetUrlFontSize(isEnabled: !isSaving),
         ],
       ),
     );
@@ -1057,14 +963,10 @@ class SettingsInterfaceColumn extends StatelessWidget {
 class SettingsNetworkColumn extends HookConsumerWidget {
   const SettingsNetworkColumn({
     super.key,
-    required this.textFieldController,
-    required this.textFieldFocusNode,
     required this.numberValue,
     required this.ignoredDomains,
   });
 
-  final TextEditingController textFieldController;
-  final FocusNode textFieldFocusNode;
   final ValueNotifier<int> numberValue;
   final ValueNotifier<List<String>> ignoredDomains;
 
@@ -1104,40 +1006,11 @@ class SettingsNetworkColumn extends HookConsumerWidget {
                   ],
                 ),
               ),
-              SizedBox(
-                width: 50,
-                child: TextField(
-                  textAlign: TextAlign.center,
-                  controller: textFieldController,
-                  cursorColor: Colors.black,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(2),
-                  ],
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  decoration: InputDecoration(
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(),
-                  ),
-                  focusNode: textFieldFocusNode,
-                  onChanged: (value) {
-                    final num = int.tryParse(value);
-                    if (value.startsWith("0")) {
-                      textFieldController.text = '1';
-                      textFieldController
-                          .selection = TextSelection.fromPosition(
-                        TextPosition(offset: textFieldController.text.length),
-                      );
-                      numberValue.value = 1;
-                    } else if (num != null && num >= 1 && num <= 99) {
-                      numberValue.value = num;
-                    }
-                  },
-                ),
+              NumberStepper(
+                value: numberValue.value.toDouble(),
+                min: 1,
+                max: SettingsState.maxConcurrentDownloads.toDouble(),
+                onChanged: (value) => numberValue.value = value.round(),
               ),
             ],
           ),
@@ -1229,9 +1102,10 @@ class _PresetEditorDialog extends HookWidget {
             TextField(
               controller: labelController,
               autofocus: true,
-              style: const TextStyle(fontSize: 14, color: Colors.black),
+              cursorColor: VaultColors.onControl,
+              style: const TextStyle(fontSize: 14, color: VaultColors.onControl),
               decoration: const InputDecoration(
-                fillColor: Colors.white,
+                fillColor: VaultColors.field,
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 8,
@@ -1247,9 +1121,10 @@ class _PresetEditorDialog extends HookWidget {
             const SizedBox(height: 4),
             TextField(
               controller: oldUrlController,
-              style: const TextStyle(fontSize: 14, color: Colors.black),
+              cursorColor: VaultColors.onControl,
+              style: const TextStyle(fontSize: 14, color: VaultColors.onControl),
               decoration: const InputDecoration(
-                fillColor: Colors.white,
+                fillColor: VaultColors.field,
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 8,
@@ -1265,9 +1140,10 @@ class _PresetEditorDialog extends HookWidget {
             const SizedBox(height: 4),
             TextField(
               controller: newUrlController,
-              style: const TextStyle(fontSize: 14, color: Colors.black),
+              cursorColor: VaultColors.onControl,
+              style: const TextStyle(fontSize: 14, color: VaultColors.onControl),
               decoration: const InputDecoration(
-                fillColor: Colors.white,
+                fillColor: VaultColors.field,
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 8,
@@ -1284,6 +1160,7 @@ class _PresetEditorDialog extends HookWidget {
           child: Text(appText.cancel),
         ),
         ElevatedButton.icon(
+          style: primaryButtonStyle,
           onPressed: () {
             final label = labelController.text.trim();
             final oldUrl = oldUrlController.text.trim();

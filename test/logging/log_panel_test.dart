@@ -7,7 +7,7 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/app/theme.dart' show darkTheme;
+import 'package:tts_mod_vault/src/app/theme.dart' show vaultTheme;
 import 'package:tts_mod_vault/src/app/vault.dart' show Vault;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider;
@@ -89,7 +89,7 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-          theme: darkTheme.copyWith(visualDensity: density),
+          theme: vaultTheme.copyWith(visualDensity: density),
           home: const Vault()),
     ));
     await tester.pump(const Duration(milliseconds: 500));
@@ -154,6 +154,34 @@ void main() {
     await tester.enterText(find.byType(TextField), 'nothing');
     await settle(tester);
     expect(find.text('Nothing matches the filters'), findsOneWidget);
+  });
+
+  testWidgets('a wide window has the filters in the top line',
+      (tester) async {
+    await open(tester, size: const Size(1600, 800));
+    for (var i = 0; i < 1200; i++) {
+      log()
+        ..info('Line $i')
+        ..success('Line $i')
+        ..warning('Line $i')
+        ..error('Line $i');
+    }
+    await toggle(tester);
+    expect(tester.takeException(), isNull);
+    final line = tester.getCenter(find.text('Log')).dy;
+    final filters = [
+      find.widgetWithText(TextField, 'Filter'),
+      for (final level in LogLevel.values) find.text('${level.label} 1200'),
+    ];
+    for (final filter in filters) {
+      expect(tester.getCenter(filter).dy, closeTo(line, 1));
+    }
+    // Between two filters
+    await tester.tapAt(tester.getTopRight(filters.first) + const Offset(3, 9));
+    await settle(tester);
+    expect(filters.first, findsOneWidget);
+    await toggle(tester);
+    expect(filters.first, findsNothing);
   });
 
   testWidgets('the search field and the level buttons have the same height',

@@ -1,7 +1,11 @@
+import 'dart:async' show Timer;
+
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A thin line between two parts of the window that can be dragged.
-class ResizeHandle extends StatelessWidget {
+/// The space between two parts of the window, which can be dragged. It shows a
+/// line while the pointer rests on it.
+class ResizeHandle extends StatefulWidget {
   const ResizeHandle({
     super.key,
     required this.axis,
@@ -11,7 +15,7 @@ class ResizeHandle extends StatelessWidget {
   });
 
   /// The size across the line.
-  static const thickness = 9.0;
+  static const thickness = 8.0;
 
   /// The direction to drag in, across the line.
   final Axis axis;
@@ -22,22 +26,69 @@ class ResizeHandle extends StatelessWidget {
   final bool isEnabled;
 
   @override
-  Widget build(BuildContext context) {
-    const color = Colors.white54;
-    final isHorizontal = axis == Axis.horizontal;
-    final line = isHorizontal
-        ? const SizedBox(
-            width: thickness,
-            child: Center(child: VerticalDivider(width: 1, color: color)),
-          )
-        : const SizedBox(
-            height: thickness,
-            child: Center(child: Divider(height: 1, color: color)),
-          );
+  State<ResizeHandle> createState() => _ResizeHandleState();
+}
 
-    void update(DragUpdateDetails details) => onDrag(details.primaryDelta!);
+class _ResizeHandleState extends State<ResizeHandle> {
+  bool _isHovered = false;
+  bool _isDragged = false;
+
+  /// Waits until the pointer rests here, so that the line doesn't flash when it
+  /// only crosses.
+  Timer? _rest;
+
+  void _onHover(bool isHovered) {
+    _rest?.cancel();
+    if (isHovered) {
+      _rest = Timer(
+        const Duration(milliseconds: 300),
+        () => setState(() => _isHovered = true),
+      );
+    } else {
+      setState(() => _isHovered = isHovered);
+    }
+  }
+
+  @override
+  void dispose() {
+    _rest?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ResizeHandle(:axis, :onDrag, :isEnabled) = widget;
+    final isHorizontal = axis == Axis.horizontal;
+    void onDone() {
+      setState(() => _isDragged = false);
+      widget.onDone();
+    }
+
+    final isActive = isEnabled && (_isHovered || _isDragged);
+    // Nothing at rest: a short grip looks like the scrollbar next to it.
+    final line = Container(
+      width: isHorizontal ? ResizeHandle.thickness : null,
+      height: isHorizontal ? null : ResizeHandle.thickness,
+      // As long as the panel it resizes, without the round corners.
+      padding: isHorizontal
+          ? const EdgeInsets.symmetric(horizontal: 3, vertical: 20)
+          : const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+      child: AnimatedOpacity(
+        opacity: isActive ? 1 : 0,
+        duration: Duration(milliseconds: _isDragged ? 0 : 200),
+        child: ColoredBox(color: VaultColors.accent),
+      ),
+    );
+
+    void update(DragUpdateDetails details) {
+      if (!_isDragged) setState(() => _isDragged = true);
+      onDrag(details.primaryDelta!);
+    }
+
     void end(DragEndDetails _) => onDone();
     return MouseRegion(
+      onEnter: (_) => _onHover(true),
+      onExit: (_) => _onHover(false),
       cursor: !isEnabled
           ? MouseCursor.defer
           : isHorizontal

@@ -1732,6 +1732,7 @@
     }
   },
   "search": "Search",
+  "moreActions": "More actions",
   "invalid": "Invalid",
   "showUrls": "Show URLs",
   "showThumbnails": "Show thumbnails",
@@ -1961,7 +1962,6 @@
       "error": {}
     }
   },
-  "fontSizeInvalid": "Enter a number between 1 and 99",
   "resetToDefaults": "Reset to defaults",
   "modsFolder": "Mods folder",
   "subfoldersIncluded": "All its subfolders are included.\nThe library refreshes when you save another folder.",
@@ -1998,8 +1998,12 @@
       "prefix": {}
     }
   },
-  "modsAsList": "Show mods as a list",
-  "backupsAsList": "Show backups as a list",
+  "view": "View",
+  "viewGrid": "Grid",
+  "viewList": "List",
+  "sizeSmall": "Small",
+  "sizeMedium": "Medium",
+  "sizeLarge": "Large",
   "modNamesOnCards": "Show mod names in the grid",
   "showCompleteTick": "Show a green tick on complete mods and saves",
   "showCompleteTickHint": "Shows it when no file is missing",
@@ -2008,8 +2012,23 @@
   "defaultModSort": "Default order of mods",
   "defaultBackupSort": "Default order of backups",
   "assetUrlFontSize": "Font size of asset URLs",
-  "assetUrlFontSizeInvalid": "Enter a font size between 1 and 99",
-  "fontSizeHelp": "From 1 to 99, with up to one decimal place.\nDefault: 12.0",
+  "decreaseBy": "Decrease by {amount}",
+  "@decreaseBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "increaseBy": "Increase by {amount}",
+  "@increaseBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "fontSizeHelp": "Changes right away, also without saving.\nFrom 8 to 32. Default: 12",
   "numberOfConcurrentDownloads": "Downloads at the same time",
   "concurrentDownloadsHint": "Try a lower number if working URLs fail to download.\nDefault: 5",
   "checkingDomains": "Checking domains...",

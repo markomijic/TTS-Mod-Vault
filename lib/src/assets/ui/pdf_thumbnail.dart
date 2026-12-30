@@ -1,6 +1,7 @@
 import 'dart:async' show Completer, Timer;
 import 'dart:typed_data' show Uint8List;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useEffect, useFuture, useMemoized, useState;
@@ -98,7 +99,7 @@ class PdfThumbnail extends HookConsumerWidget {
       content = Container(
         height: _thumbnailHeight,
         width: _thumbnailWidth,
-        color: Colors.black,
+        color: VaultColors.chip,
       );
     }
 
@@ -144,7 +145,7 @@ class _PlaceholderTile extends StatelessWidget {
     return Container(
       height: PdfThumbnail._thumbnailHeight,
       width: PdfThumbnail._thumbnailWidth,
-      color: Colors.black,
+      color: VaultColors.chip,
       padding: const EdgeInsets.all(4),
       alignment: Alignment.center,
       child: Text(

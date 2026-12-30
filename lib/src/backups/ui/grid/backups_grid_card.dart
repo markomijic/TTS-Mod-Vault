@@ -1,4 +1,6 @@
 import 'dart:io' show File;
+
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/shared/widgets/grid_card_style.dart'
     show GridCardTitle, gridCardDecoration;
@@ -67,23 +69,19 @@ class BackupsGridCard extends HookConsumerWidget {
             selected: isSelected,
             hovered: isHovered.value,
           ),
-          child: ClipRect(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(VaultShapes.cardRadius - 4),
             child: Stack(
               children: [
                 // Background image or fallback
                 if (imageExists)
-                  Positioned.fill(
-                    child: GridCover(matchingModImagePath!),
-                  ),
+                  Positioned.fill(child: GridCover(matchingModImagePath!)),
 
                 if (!imageExists)
                   Container(
-                    color: Colors.grey[850],
+                    color: VaultColors.row,
                     alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.folder_zip_outlined,
-                      size: 60,
-                    ),
+                    child: const Icon(Icons.folder_zip_outlined, size: 60),
                   ),
 
                 // Top-right status icon (only overlay left)
@@ -130,9 +128,7 @@ class BackupsGridCard extends HookConsumerWidget {
                                 Icon(
                                   Icons.extension,
                                   size: 20,
-                                  color: isImported
-                                      ? Colors.green
-                                      : Colors.red,
+                                  color: isImported ? Colors.green : Colors.red,
                                 ),
                               ],
                             ),

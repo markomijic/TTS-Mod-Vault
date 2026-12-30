@@ -3307,6 +3307,12 @@ abstract class AppLocalizations {
   /// **'Search'**
   String get search;
 
+  /// No description provided for @moreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get moreActions;
+
   /// No description provided for @invalid.
   ///
   /// In en, this message translates to:
@@ -4003,12 +4009,6 @@ abstract class AppLocalizations {
   /// **'Could not save settings: {error}'**
   String couldNotSaveSettings(Object error);
 
-  /// No description provided for @fontSizeInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a number between 1 and 99'**
-  String get fontSizeInvalid;
-
   /// No description provided for @resetToDefaults.
   ///
   /// In en, this message translates to:
@@ -4165,17 +4165,41 @@ abstract class AppLocalizations {
   /// **'New prefix: {prefix}'**
   String newPrefixOf(Object prefix);
 
-  /// No description provided for @modsAsList.
+  /// No description provided for @view.
   ///
   /// In en, this message translates to:
-  /// **'Show mods as a list'**
-  String get modsAsList;
+  /// **'View'**
+  String get view;
 
-  /// No description provided for @backupsAsList.
+  /// No description provided for @viewGrid.
   ///
   /// In en, this message translates to:
-  /// **'Show backups as a list'**
-  String get backupsAsList;
+  /// **'Grid'**
+  String get viewGrid;
+
+  /// No description provided for @viewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get viewList;
+
+  /// No description provided for @sizeSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get sizeSmall;
+
+  /// No description provided for @sizeMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get sizeMedium;
+
+  /// No description provided for @sizeLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get sizeLarge;
 
   /// No description provided for @modNamesOnCards.
   ///
@@ -4225,16 +4249,22 @@ abstract class AppLocalizations {
   /// **'Font size of asset URLs'**
   String get assetUrlFontSize;
 
-  /// No description provided for @assetUrlFontSizeInvalid.
+  /// No description provided for @decreaseBy.
   ///
   /// In en, this message translates to:
-  /// **'Enter a font size between 1 and 99'**
-  String get assetUrlFontSizeInvalid;
+  /// **'Decrease by {amount}'**
+  String decreaseBy(String amount);
+
+  /// No description provided for @increaseBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase by {amount}'**
+  String increaseBy(String amount);
 
   /// No description provided for @fontSizeHelp.
   ///
   /// In en, this message translates to:
-  /// **'From 1 to 99, with up to one decimal place.\nDefault: 12.0'**
+  /// **'Changes right away, also without saving.\nFrom 8 to 32. Default: 12'**
   String get fontSizeHelp;
 
   /// No description provided for @numberOfConcurrentDownloads.

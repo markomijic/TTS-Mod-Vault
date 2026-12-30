@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -38,8 +39,10 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
       (acc, r) => acc + r.invalidUrls.length,
     );
     // Several mods can use the same domain.
-    final totalUnreachable =
-        results.expand((r) => r.unreachableDomains).toSet().length;
+    final totalUnreachable = results
+        .expand((r) => r.unreachableDomains)
+        .toSet()
+        .length;
     final totalUnchecked = results.fold<int>(
       0,
       (acc, r) => acc + r.uncheckedUrls.length,
@@ -66,15 +69,17 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
                   : Colors.green,
             ),
             const SizedBox(width: 8),
-            Flexible(child: Text(
-              wasCancelled
-                  ? appText.urlCheckCancelled
-                  : hasUnreachableDomains
-                  ? appText.urlCheckIncomplete
-                  : hasUnchecked
-                  ? appText.urlCheckUnanswered
-                  : appText.urlCheckComplete,
-            )),
+            Flexible(
+              child: Text(
+                wasCancelled
+                    ? appText.urlCheckCancelled
+                    : hasUnreachableDomains
+                    ? appText.urlCheckIncomplete
+                    : hasUnchecked
+                    ? appText.urlCheckUnanswered
+                    : appText.urlCheckComplete,
+              ),
+            ),
           ],
         ),
         content: SizedBox(
@@ -119,6 +124,7 @@ class BulkUrlCheckResultsDialog extends HookConsumerWidget {
           ),
           if (modsWithInvalid.isNotEmpty)
             ElevatedButton.icon(
+              style: primaryButtonStyle,
               onPressed: () {
                 final text = modsWithInvalid
                     .map((r) => '${r.modName}\n${r.invalidUrls.join('\n')}')
@@ -323,7 +329,7 @@ class _InvalidUrlRow extends HookConsumerWidget {
                 style: TextStyle(
                   fontSize: 15,
                   backgroundColor: isHovered.value
-                      ? Colors.grey[850]
+                      ? VaultColors.row
                       : Colors.transparent,
                 ),
               ),

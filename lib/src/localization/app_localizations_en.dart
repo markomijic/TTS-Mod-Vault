@@ -2192,6 +2192,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get search => 'Search';
 
   @override
+  String get moreActions => 'More actions';
+
+  @override
   String get invalid => 'Invalid';
 
   @override
@@ -2592,9 +2595,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fontSizeInvalid => 'Enter a number between 1 and 99';
-
-  @override
   String get resetToDefaults => 'Reset to defaults';
 
   @override
@@ -2686,10 +2686,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get modsAsList => 'Show mods as a list';
+  String get view => 'View';
 
   @override
-  String get backupsAsList => 'Show backups as a list';
+  String get viewGrid => 'Grid';
+
+  @override
+  String get viewList => 'List';
+
+  @override
+  String get sizeSmall => 'Small';
+
+  @override
+  String get sizeMedium => 'Medium';
+
+  @override
+  String get sizeLarge => 'Large';
 
   @override
   String get modNamesOnCards => 'Show mod names in the grid';
@@ -2717,11 +2729,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetUrlFontSize => 'Font size of asset URLs';
 
   @override
-  String get assetUrlFontSizeInvalid => 'Enter a font size between 1 and 99';
+  String decreaseBy(String amount) {
+    return 'Decrease by $amount';
+  }
+
+  @override
+  String increaseBy(String amount) {
+    return 'Increase by $amount';
+  }
 
   @override
   String get fontSizeHelp =>
-      'From 1 to 99, with up to one decimal place.\nDefault: 12.0';
+      'Changes right away, also without saving.\nFrom 8 to 32. Default: 12';
 
   @override
   String get numberOfConcurrentDownloads => 'Downloads at the same time';

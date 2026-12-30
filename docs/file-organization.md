@@ -24,7 +24,10 @@ The Mods and Backups grids share layout and reveal scrolling through
 [border and title styling](../lib/src/shared/widgets/grid_card_style.dart).
 Each feature owns selection, pointer actions, badges and title rules. Only the
 Mods grid pauses badge blur while scrolling. The log panel and the asset view share
-[ResizeHandle](../lib/src/shared/widgets/resize_handle.dart), the line to drag.
+[ResizeHandle](../lib/src/shared/widgets/resize_handle.dart), the space to drag. The views
+of a mod, a backup and several of them share their
+[title, search and menu](../lib/src/shared/widgets/asset_view_parts.dart). The colors and shapes
+of the app are in [vault_style.dart](../lib/src/shared/widgets/vault_style.dart).
 
 ## Imports and ownership
 

@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
@@ -56,11 +57,11 @@ class SaveAsModDialog extends HookConsumerWidget {
                   Text(appText.fileName, style: TextStyle(fontSize: 16)),
                   TextField(
                     controller: fileNameController,
-                    cursorColor: Colors.black,
+                    cursorColor: VaultColors.onControl,
                     style: TextStyle(
-                        color: Colors.black, fontWeight: FontWeight.bold),
+                        color: VaultColors.onControl, fontWeight: FontWeight.bold),
                     decoration: InputDecoration(
-                      fillColor: Colors.white,
+                      fillColor: VaultColors.field,
                       filled: true,
                       border: OutlineInputBorder(),
                       suffixIcon: Align(
@@ -71,7 +72,7 @@ class SaveAsModDialog extends HookConsumerWidget {
                           child: Text(
                             '.json',
                             style: TextStyle(
-                                color: Colors.black,
+                                color: VaultColors.onControl,
                                 fontWeight: FontWeight.bold),
                           ),
                         ),

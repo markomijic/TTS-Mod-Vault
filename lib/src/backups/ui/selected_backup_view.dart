@@ -4,10 +4,11 @@ import 'package:flutter_hooks/flutter_hooks.dart'
     show
         useMemoized,
         useScrollController,
-        useState,
-        useTextEditingController;
+        useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncValueExtensions, ConsumerWidget, HookConsumerWidget, WidgetRef;
+import 'package:tts_mod_vault/src/shared/widgets/asset_view_parts.dart';
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/app/app_providers.dart'
@@ -48,32 +49,12 @@ class SelectedBackupView extends ConsumerWidget {
     return switch (selected) {
       [] => Align(
           alignment: Alignment.topLeft,
-          child: _Title(appText.selectABackup),
+          child: AssetViewTitle(appText.selectABackup),
         ),
       [final backup] =>
         _BackupDetails(key: ValueKey(backup.filepath), backup: backup),
       _ => _SeveralBackups(backups: selected),
     };
-  }
-}
-
-class _Title extends StatelessWidget {
-  const _Title(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.white, width: 2)),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-      ),
-    );
   }
 }
 
@@ -89,7 +70,7 @@ class _SeveralBackups extends HookConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Title(appText.countSelected(describeBackups(backups))),
+        AssetViewTitle(appText.countSelected(describeBackups(backups))),
         Expanded(
           child: ScrollbarStrip(
             controller: scroll,
@@ -107,12 +88,7 @@ class _SeveralBackups extends HookConsumerWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
+        AssetViewActions(children: [
               ElevatedButton.icon(
                 icon: const Icon(Icons.unarchive),
                 label: Text(appText.importButton),
@@ -127,9 +103,7 @@ class _SeveralBackups extends HookConsumerWidget {
                     ? null
                     : () => deleteSelectedBackups(context, backups),
               ),
-            ],
-          ),
-        ),
+            ]),
       ],
     );
   }
@@ -143,7 +117,6 @@ class _BackupDetails extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scroll = useScrollController();
-    final search = useTextEditingController();
     final query = useState('');
     final onlyType = useState<AssetTypeEnum?>(null);
     final contents = ref.watch(backupContentsProvider((
@@ -174,44 +147,69 @@ class _BackupDetails extends HookConsumerWidget {
       return AssetTypeEnum.values.where(used.contains).toList();
     }, [files]);
 
-    return ScrollbarStrip(
-      controller: scroll,
-      child: CustomScrollView(
-        controller: scroll,
-        slivers: [
-          SliverToBoxAdapter(child: _Summary(backup: backup)),
-          if (contents.hasError)
-            _Message(appText.backupUnreadable(failureReason(contents.error!)))
-          else if (contents.isLoading)
-            _Message(appText.readingTheBackup)
-          else if (files.isEmpty)
-            _Message(appText.backupEmpty)
-          else ...[
-            PinnedHeaderSliver(
-              child: _FileFilters(
-                search: search,
-                onSearch: (text) => query.value = text,
-                types: types,
-                selected: onlyType.value,
-                onSelected: (type) => onlyType.value = type,
-              ),
+    return Column(
+      children: [
+        AssetViewTitle(p.basenameWithoutExtension(backup.filename)),
+        Expanded(
+          child: ScrollbarStrip(
+            controller: scroll,
+            child: CustomScrollView(
+              controller: scroll,
+              slivers: [
+                SliverToBoxAdapter(child: _Summary(backup: backup)),
+                if (contents.hasError)
+                  _Message(appText.backupUnreadable(failureReason(contents.error!)))
+                else if (contents.isLoading)
+                  _Message(appText.readingTheBackup)
+                else if (files.isEmpty)
+                  _Message(appText.backupEmpty)
+                else ...[
+                  PinnedHeaderSliver(
+                    child: _FileFilters(
+                      query: query.value,
+                      onSearch: (text) => query.value = text,
+                      types: types,
+                      selected: onlyType.value,
+                      onSelected: (type) => onlyType.value = type,
+                    ),
+                  ),
+                  if (groups.isEmpty) _Message(appText.noFilesMatchTheSearch),
+                  for (final (index, (:type, :files)) in groups.indexed) ...[
+                    SliverToBoxAdapter(
+                      child: _GroupHeader(
+                        type: type,
+                        files: files,
+                        isFirst: index == 0,
+                      ),
+                    ),
+                    SliverList.builder(
+                      itemCount: files.length,
+                      itemBuilder: (_, index) => _FileRow(file: files[index]),
+                    ),
+                  ],
+                ],
+              ],
             ),
-            if (groups.isEmpty) _Message(appText.noFilesMatchTheSearch),
-            for (final (:type, :files) in groups) ...[
-              SliverToBoxAdapter(
-                child: _GroupHeader(type: type, files: files),
-              ),
-              SliverList.builder(
-                itemCount: files.length,
-                itemBuilder: (_, index) => _FileRow(file: files[index]),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 8)),
-            ],
-          ],
-        ],
-      ),
+          ),
+        ),
+        _Actions(backup: backup),
+      ],
     );
   }
+}
+
+/// The entry of [backup], and all entries.
+(Mod?, List<Mod>) _watchMod(WidgetRef ref, ExistingBackup backup) {
+  // Watched, because an import can add the entry.
+  ref.watch(modsProvider);
+  final library = ref.read(modsProvider.notifier).getAllMods();
+  final path = backup.matchingModFilepath;
+  return (
+    path != null
+        ? library.where((mod) => mod.jsonFilePath == path).firstOrNull
+        : modWithNewerBackup(backup, library),
+    library,
+  );
 }
 
 class _Summary extends ConsumerWidget {
@@ -221,14 +219,8 @@ class _Summary extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isBusy = ref.watch(actionInProgressProvider);
     final path = backup.matchingModFilepath;
-    // Watched, because an import can add the entry.
-    ref.watch(modsProvider);
-    final library = ref.read(modsProvider.notifier).getAllMods();
-    final Mod? mod = path != null
-        ? library.where((mod) => mod.jsonFilePath == path).firstOrNull
-        : modWithNewerBackup(backup, library);
+    final (mod, library) = _watchMod(ref, backup);
     // Which one it belongs to isn't clear, so nothing leads there.
     final fitsSeveral = path == null &&
         library.any((mod) => mod.backup?.filepath == backup.filepath);
@@ -238,7 +230,6 @@ class _Summary extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Title(p.basenameWithoutExtension(backup.filename)),
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Row(
@@ -250,7 +241,7 @@ class _Summary extends ConsumerWidget {
                 child: hasCover
                     ? GridCover(image)
                     : ColoredBox(
-                        color: Colors.grey[850]!,
+                        color: VaultColors.row,
                         child: const Icon(Icons.folder_zip_outlined, size: 48),
                       ),
               ),
@@ -296,12 +287,22 @@ class _Summary extends ConsumerWidget {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
+      ],
+    );
+  }
+}
+
+class _Actions extends ConsumerWidget {
+  const _Actions({required this.backup});
+
+  final ExistingBackup backup;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isBusy = ref.watch(actionInProgressProvider);
+    final (mod, _) = _watchMod(ref, backup);
+
+    return AssetViewActions(children: [
               ElevatedButton.icon(
                 icon: const Icon(Icons.unarchive),
                 label: Text(appText.importButton),
@@ -315,27 +316,25 @@ class _Summary extends ConsumerWidget {
                       ? null
                       : () => revealMod(ref, mod.jsonFilePath, mod.modType),
                 ),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.folder_open),
-                label: Text(appText.openInFileExplorer),
-                onPressed: () => openInFileExplorer(backup.filepath),
-              ),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.file_copy),
-                label: Text(appText.copyFilename),
-                onPressed: () => copyToClipboard(
-                    context, p.basenameWithoutExtension(backup.filename)),
-              ),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.delete),
-                label: Text(appText.delete),
-                onPressed: isBusy ? null : () => deleteBackup(context, backup),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+              AssetViewMenu(children: [
+                AssetViewMenuItem(
+                  icon: Icons.folder_open,
+                  text: appText.openInFileExplorer,
+                  onPressed: () => openInFileExplorer(backup.filepath),
+                ),
+                AssetViewMenuItem(
+                  icon: Icons.file_copy,
+                  text: appText.copyFilename,
+                  onPressed: () => copyToClipboard(
+                      context, p.basenameWithoutExtension(backup.filename)),
+                ),
+                AssetViewMenuItem(
+                  icon: Icons.delete,
+                  text: appText.delete,
+                  onPressed: isBusy ? null : () => deleteBackup(context, backup),
+                ),
+              ]),
+            ]);
   }
 }
 
@@ -356,14 +355,14 @@ class _Message extends StatelessWidget {
 /// Stays at the top while the files scroll below it.
 class _FileFilters extends StatelessWidget {
   const _FileFilters({
-    required this.search,
+    required this.query,
     required this.onSearch,
     required this.types,
     required this.selected,
     required this.onSelected,
   });
 
-  final TextEditingController search;
+  final String query;
   final ValueChanged<String> onSearch;
   final List<AssetTypeEnum> types;
   final AssetTypeEnum? selected;
@@ -371,47 +370,9 @@ class _FileFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18),
-      borderSide: BorderSide.none,
-    );
-    const textStyle =
-        TextStyle(color: Colors.black, fontWeight: FontWeight.w500);
-    return Container(
-      width: double.infinity,
-      color: Theme.of(context).scaffoldBackgroundColor,
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          SizedBox(
-            width: 220,
-            height: 32,
-            child: TextField(
-              controller: search,
-              onChanged: onSearch,
-              style: textStyle,
-              decoration: InputDecoration(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                prefixIcon: const Icon(Icons.search, color: Colors.black),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.clear, color: Colors.black, size: 17),
-                  onPressed: () {
-                    search.clear();
-                    onSearch('');
-                  },
-                ),
-                hintText: appText.searchFiles,
-                hintStyle: textStyle,
-                filled: true,
-                fillColor: Colors.white,
-                border: border,
-                enabledBorder: border,
-                focusedBorder: border,
-              ),
-            ),
-          ),
+    return AssetViewFilters(children: [
+          AssetViewSearch(
+              hint: appText.searchFiles, text: query, onChanged: onSearch),
           for (final type in types)
             FilterChip(
               mouseCursor: SystemMouseCursors.click,
@@ -419,43 +380,35 @@ class _FileFilters extends StatelessWidget {
               label: Text(type.label),
               selected: selected == type,
               onSelected: (isOn) => onSelected(isOn ? type : null),
-              selectedColor: Colors.white,
+              selectedColor: VaultColors.accent,
               visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(VaultShapes.radius),
               ),
             ),
-        ],
-      ),
-    );
+        ]);
   }
 }
 
 class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.type, required this.files});
+  const _GroupHeader({
+    required this.type,
+    required this.files,
+    required this.isFirst,
+  });
 
   final AssetTypeEnum? type;
   final List<BackupFile> files;
+  final bool isFirst;
 
   @override
   Widget build(BuildContext context) {
     final size = files.fold(0, (sum, file) => sum + file.size);
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.white, width: 2)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              '${type?.label ?? appText.other} (${files.length})',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-          ),
-          Text(formatSize(size)),
-        ],
-      ),
+    return AssetViewHeader(
+      '${type?.label ?? appText.other} (${files.length})',
+      isFirst: isFirst,
+      children: [const Spacer(), Text(formatSize(size))],
     );
   }
 }
@@ -471,7 +424,7 @@ class _FileRow extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onSecondaryTap: () => copyToClipboard(context, file.name),
       child: Padding(
-        padding: const EdgeInsets.only(top: 4),
+        padding: assetViewRowPadding,
         child: Row(
           spacing: 8,
           children: [

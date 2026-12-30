@@ -12,21 +12,34 @@ class LibraryColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 8, right: 4),
-          child: Wrap(spacing: 8, runSpacing: 8, children: toolbar),
-        ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: child,
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // A very small window scrolls the buttons, so the list keeps some room.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: box.maxHeight * 0.75),
+            child: ScrollConfiguration(
+              // Without the scrollbar that desktop platforms add.
+              behavior: ScrollConfiguration.of(context)
+                  .copyWith(scrollbars: false),
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8, right: 4),
+                  child: Wrap(spacing: 8, runSpacing: 8, children: toolbar),
+                ),
+              ),
+            ),
           ),
-        ),
-        const BulkActionsProgressBar(),
-      ],
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: child,
+            ),
+          ),
+          const BulkActionsProgressBar(),
+        ],
+      ),
     );
   }
 }

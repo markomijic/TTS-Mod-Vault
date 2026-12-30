@@ -1,6 +1,7 @@
 import 'dart:io' show File;
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart'
     show kPrimaryButton, kSecondaryButton, PointerDeviceKind;
@@ -117,148 +118,155 @@ class ModsGridCard extends HookConsumerWidget {
             selected: isSelected,
             hovered: isHovered.value,
           ),
-          child: Stack(
-            children: [
-              if (imageExists)
-                Positioned.fill(child: GridCover(mod.imageFilePath!)),
-              if (!imageExists && !showTitleOnCards)
-                Container(
-                  color: Colors.grey[850],
-                  alignment: Alignment.center,
-                  child: Text(
-                    mod.saveName.isNotEmpty ? mod.saveName : mod.jsonFileName,
-                    maxLines: 5,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w500),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(VaultShapes.cardRadius - 4),
+            child: Stack(
+              children: [
+                if (imageExists)
+                  Positioned.fill(child: GridCover(mod.imageFilePath!)),
+                if (!imageExists && !showTitleOnCards)
+                  Container(
+                    color: VaultColors.row,
+                    alignment: Alignment.center,
+                    child: Text(
+                      mod.saveName.isNotEmpty ? mod.saveName : mod.jsonFileName,
+                      maxLines: 5,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
                   ),
-                ),
-              if (!imageExists && showTitleOnCards)
-                Container(
-                  color: Colors.grey[850],
-                  alignment: Alignment.center,
-                  child: Icon(Icons.extension_sharp, size: 48),
-                ),
-              if (showTitleOnCards || mod.modType == ModTypeEnum.save)
-                GridCardTitle(
-                  mod.modType != ModTypeEnum.save
-                      ? mod.saveName
-                      : '${mod.jsonFileName}\n${mod.saveName}',
-                ),
-              if (showCompleteTick &&
-                  mod.modType != ModTypeEnum.savedObject &&
-                  mod.isDownloadComplete)
+                if (!imageExists && showTitleOnCards)
+                  Container(
+                    color: VaultColors.row,
+                    alignment: Alignment.center,
+                    child: Icon(Icons.extension_sharp, size: 48),
+                  ),
+                if (showTitleOnCards || mod.modType == ModTypeEnum.save)
+                  GridCardTitle(
+                    mod.modType != ModTypeEnum.save
+                        ? mod.saveName
+                        : '${mod.jsonFileName}\n${mod.saveName}',
+                  ),
+                if (showCompleteTick &&
+                    mod.modType != ModTypeEnum.savedObject &&
+                    mod.isDownloadComplete)
+                  Align(
+                    alignment: Alignment.topLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: CustomTooltip(
+                        waitDuration: const Duration(milliseconds: 300),
+                        message: appText.allAssetsDownloaded,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(4),
+                            ),
+                            color: Colors.black.withAlpha(180),
+                          ),
+                          padding: const EdgeInsets.all(2),
+                          child: const Icon(
+                            Icons.check_circle,
+                            size: 22,
+                            color: Colors.green,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 Align(
-                  alignment: Alignment.topLeft,
+                  alignment: Alignment.topRight,
                   child: Padding(
                     padding: const EdgeInsets.all(4),
-                    child: CustomTooltip(
-                      waitDuration: const Duration(milliseconds: 300),
-                      message: appText.allAssetsDownloaded,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(4),
+                    child: ClipRect(
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: badgeBlur,
+                        builder: (context, enabled, child) => BackdropFilter(
+                          enabled: enabled,
+                          filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                          child: child,
+                        ),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.all(Radius.circular(4)),
+                            color: Colors.black.withAlpha(180),
                           ),
-                          color: Colors.black.withAlpha(180),
-                        ),
-                        padding: const EdgeInsets.all(2),
-                        child: const Icon(
-                          Icons.check_circle,
-                          size: 22,
-                          color: Colors.green,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: ClipRect(
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: badgeBlur,
-                      builder: (context, enabled, child) => BackdropFilter(
-                        enabled: enabled,
-                        filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
-                        child: child,
-                      ),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.all(Radius.circular(4)),
-                          color: Colors.black.withAlpha(180),
-                        ),
-                        padding: EdgeInsets.all(2),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 4,
-                          children: [
-                            CustomTooltip(
-                              waitDuration: Duration(milliseconds: 300),
-                              message: filesMessage,
-                              child: Text(
-                                "${mod.existingAssetCount}/${mod.assetCount}",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w500,
-                                  color:
-                                      mod.existingAssetCount == mod.assetCount
-                                      ? Colors.green
-                                      : Colors.white,
+                          padding: EdgeInsets.all(2),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 4,
+                              children: [
+                                CustomTooltip(
+                                  waitDuration: Duration(milliseconds: 300),
+                                  message: filesMessage,
+                                  child: Text(
+                                    "${mod.existingAssetCount}/${mod.assetCount}",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                      color:
+                                          mod.existingAssetCount ==
+                                              mod.assetCount
+                                          ? Colors.green
+                                          : Colors.white,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                if (mod.audioVisibility !=
+                                    AudioAssetVisibility.useGlobalSetting)
+                                  CustomTooltip(
+                                    waitDuration: Duration(milliseconds: 300),
+                                    message:
+                                        mod.audioVisibility ==
+                                            AudioAssetVisibility.alwaysShow
+                                        ? appText.overrideShowAudioAssets
+                                        : appText.audioAlwaysHiddenCard,
+                                    child: Icon(
+                                      mod.audioVisibility ==
+                                              AudioAssetVisibility.alwaysShow
+                                          ? Icons.volume_up
+                                          : Icons.volume_off,
+                                      size: 20,
+                                      color: Colors.blue,
+                                    ),
+                                  ),
+                                if (mod.backup != null && showBackupState)
+                                  CustomTooltip(
+                                    waitDuration: Duration(milliseconds: 300),
+                                    message: appText.backupDates(
+                                      formatTimestamp(mod.dateTimeStamp) ??
+                                          appText.notAvailable,
+                                      formatTimestamp(
+                                            mod.backup!.lastModifiedTimestamp
+                                                .toString(),
+                                          ) ??
+                                          '',
+                                      mod.backupStatus ==
+                                              ExistingBackupStatusEnum.upToDate
+                                          ? ''
+                                          : appText.backupCounts(
+                                              mod.backup!.totalAssetCount,
+                                              mod.existingAssetCount,
+                                            ),
+                                    ),
+                                    child: Icon(
+                                      Icons.folder_zip_outlined,
+                                      size: 20,
+                                      color: backupStatusColor,
+                                    ),
+                                  ),
+                              ],
                             ),
-                            if (mod.audioVisibility !=
-                                AudioAssetVisibility.useGlobalSetting)
-                              CustomTooltip(
-                                waitDuration: Duration(milliseconds: 300),
-                                message:
-                                    mod.audioVisibility ==
-                                        AudioAssetVisibility.alwaysShow
-                                    ? appText.overrideShowAudioAssets
-                                    : appText.audioAlwaysHiddenCard,
-                                child: Icon(
-                                  mod.audioVisibility ==
-                                          AudioAssetVisibility.alwaysShow
-                                      ? Icons.volume_up
-                                      : Icons.volume_off,
-                                  size: 20,
-                                  color: Colors.blue,
-                                ),
-                              ),
-                            if (mod.backup != null && showBackupState)
-                              CustomTooltip(
-                                waitDuration: Duration(milliseconds: 300),
-                                message: appText.backupDates(
-                                  formatTimestamp(mod.dateTimeStamp) ??
-                                      appText.notAvailable,
-                                  formatTimestamp(
-                                        mod.backup!.lastModifiedTimestamp
-                                            .toString(),
-                                      ) ??
-                                      '',
-                                  mod.backupStatus ==
-                                          ExistingBackupStatusEnum.upToDate
-                                      ? ''
-                                      : appText.backupCounts(
-                                          mod.backup!.totalAssetCount,
-                                          mod.existingAssetCount,
-                                        ),
-                                ),
-                                child: Icon(
-                                  Icons.folder_zip_outlined,
-                                  size: 20,
-                                  color: backupStatusColor,
-                                ),
-                              ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

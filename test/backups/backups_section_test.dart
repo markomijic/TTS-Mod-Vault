@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
-import 'package:tts_mod_vault/src/app/theme.dart' show darkTheme;
+import 'package:tts_mod_vault/src/app/theme.dart' show vaultTheme;
 import 'package:tts_mod_vault/src/app/vault.dart' show Vault;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart';
 import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter_state.dart'
@@ -114,7 +114,7 @@ void main() {
     });
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(theme: darkTheme, home: const Vault()),
+      child: MaterialApp(theme: vaultTheme, home: const Vault()),
     ));
     await tester.pump(const Duration(milliseconds: 500));
   }
@@ -213,6 +213,8 @@ void main() {
     await tap(tester, 'Models');
     expect(find.text('Images (1)'), findsNothing);
     expect(find.text('piece10.obj'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.search).last);
+    await settle(tester);
     await tester.enterText(find.byType(TextField), 'BOARD');
     await settle(tester);
     expect(find.text('piece10.obj'), findsNothing);

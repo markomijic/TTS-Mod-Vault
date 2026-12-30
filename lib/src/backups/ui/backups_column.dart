@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:tts_mod_vault/src/library/ui/view_button.dart' show ViewButton;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +34,7 @@ class BackupsColumn extends ConsumerWidget {
         Search(searchQueryProvider: backupsSearchQueryProvider),
         const BackupSortButton(),
         const BackupFilterButton(),
+        const ViewButton(),
         const BackupBulkActionsMenu(),
         CustomTooltip(
           message: appText.backupsHelp(

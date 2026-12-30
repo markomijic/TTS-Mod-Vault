@@ -11,7 +11,7 @@ import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/downloads/download_state.dart';
 import 'package:tts_mod_vault/src/settings/ui/settings_dialog.dart'
-    show SettingsDialog, SettingsNetworkColumn;
+    show SettingsNetworkColumn;
 import 'package:tts_mod_vault/src/shared/dio_provider.dart' show dioProvider;
 import 'package:tts_mod_vault/src/workshop/ui/download_mod_by_id_dialog.dart';
 
@@ -70,30 +70,6 @@ void main() {
     expect(find.descendant(of: column, matching: find.text('1')), findsOneWidget);
   });
 
-  testWidgets('an invalid font size is reported, not dropped', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(1600, 1000));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(ProviderScope(
-      child: MaterialApp(
-        // The test font is wider than a real one.
-        builder: (context, child) => MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 0.5,
-          child: child!,
-        ),
-        home: const Scaffold(body: SettingsDialog()),
-      ),
-    ));
-    await tester.pump();
-    final field = find.byWidgetPredicate(
-        (widget) => widget is TextField && widget.controller?.text == '12.0',
-        skipOffstage: false);
-    tester.widget<TextField>(field).controller!.text = '0.5';
-    await tester.tap(find.text('Save'));
-    await tester.pump();
-    expect(find.text('Enter a font size between 1 and 99'), findsOneWidget);
-    expect(find.byType(SettingsDialog), findsOneWidget);
-  });
-
   testWidgets('a Workshop download stays open until it ends or is cancelled',
       (tester) async {
     late _Downloads downloads;
@@ -132,9 +108,8 @@ void main() {
       (tester) async {
     late _Downloads downloads;
     final page = ValueNotifier(true);
-    final text = TextEditingController(), focus = FocusNode();
     final number = ValueNotifier(5), domains = ValueNotifier(<String>[]);
-    for (final item in [page, text, focus, number, domains]) {
+    for (final item in [page, number, domains]) {
       addTearDown(item.dispose);
     }
     await tester.pumpWidget(ProviderScope(
@@ -148,8 +123,6 @@ void main() {
             valueListenable: page,
             builder: (_, isShown, _) => isShown
                 ? SettingsNetworkColumn(
-                    textFieldController: text,
-                    textFieldFocusNode: focus,
                     numberValue: number,
                     ignoredDomains: domains,
                   )

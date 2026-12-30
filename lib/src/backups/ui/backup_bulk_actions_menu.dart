@@ -1,3 +1,4 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, WidgetRef;
 import 'package:material_ui/material_ui.dart';
@@ -30,11 +31,11 @@ class BackupBulkActionsMenu extends ConsumerWidget {
         filters.filteredMatchStatuses.isNotEmpty;
 
     Widget item(IconData icon, String label, VoidCallback onPressed) {
-      final color = shown.isEmpty ? Colors.black38 : Colors.black;
+      final color = shown.isEmpty ? Colors.black38 : VaultColors.onControl;
       return MenuItemButton(
         style: MenuItemButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
+          backgroundColor: VaultColors.menu,
+          foregroundColor: VaultColors.onControl,
         ),
         leadingIcon: Icon(icon, color: color),
         onPressed: shown.isEmpty || actionInProgress ? null : onPressed,
@@ -55,7 +56,7 @@ class BackupBulkActionsMenu extends ConsumerWidget {
         isLabelVisible: isLimited && !actionInProgress,
         child: MenuAnchor(
           style: MenuStyle(
-            backgroundColor: WidgetStateProperty.all(Colors.white),
+            backgroundColor: WidgetStateProperty.all(VaultColors.menu),
           ),
           menuChildren: [
             item(Icons.unarchive, appText.importAllBackups,

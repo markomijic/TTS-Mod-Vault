@@ -1,3 +1,6 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/downloads/domain_reachability_result.dart'
     show DomainReachabilityResult;
@@ -11,7 +14,10 @@ Future<void> showDomainReachabilityResultsDialog(
 
   await showDialog<void>(
     context: context,
-    builder: (_) => _DomainReachabilityResultsDialog(results: results),
+    builder: (_) => BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+      child: _DomainReachabilityResultsDialog(results: results),
+    ),
   );
 }
 
@@ -35,8 +41,10 @@ class _DomainReachabilityResultsDialog extends StatelessWidget {
       title: Text(appText.domainReachabilityResults),
       content: SizedBox(
         width: 560,
-        height: 420,
-        child: Column(
+        child: ConstrainedBox(
+         constraints: const BoxConstraints(maxHeight: 420),
+         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
@@ -50,8 +58,9 @@ class _DomainReachabilityResultsDialog extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (sorted.isNotEmpty)
-              Expanded(
+              Flexible(
                 child: ListView.builder(
+                  shrinkWrap: true,
                   itemCount: sorted.length,
                   itemBuilder: (context, index) {
                     final result = sorted[index];
@@ -74,7 +83,7 @@ class _DomainReachabilityResultsDialog extends StatelessWidget {
                 ),
               ),
           ],
-        ),
+        )),
       ),
       actions: [
         ElevatedButton(
@@ -91,7 +100,9 @@ Future<bool> confirmBackupAfterCancellation(BuildContext context, String name,
   if (!context.mounted) return false;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialog) => AlertDialog(
+    builder: (dialog) => BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+      child: AlertDialog(
       title: Text(appText.downloadCancelled),
       content: Text(
         appText.backupAfterCancelQuestion(
@@ -100,14 +111,15 @@ Future<bool> confirmBackupAfterCancellation(BuildContext context, String name,
         ),
       ),
       actions: [
-        TextButton(
+        ElevatedButton(
             onPressed: () => Navigator.pop(dialog, false),
             child: Text(appText.stop)),
-        FilledButton(
+        ElevatedButton(
+            style: primaryButtonStyle,
             onPressed: () => Navigator.pop(dialog, true),
             child: Text(appText.backUpAvailableFiles)),
       ],
-    ),
+    )),
   );
   return context.mounted && confirmed == true;
 }

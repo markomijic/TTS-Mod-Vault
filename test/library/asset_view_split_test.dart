@@ -6,7 +6,7 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/app/theme.dart' show darkTheme;
+import 'package:tts_mod_vault/src/app/theme.dart' show vaultTheme;
 import 'package:tts_mod_vault/src/app/vault.dart' show Vault;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show
@@ -33,6 +33,8 @@ import 'package:tts_mod_vault/src/library/ui/library_column.dart'
     show LibraryColumn;
 import 'package:tts_mod_vault/src/library/ui/list/mods_list_item.dart'
     show ModsListItem;
+import 'package:tts_mod_vault/src/library/view_size.dart'
+    show ViewSize, viewSizesProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/settings/settings_state.dart'
@@ -56,11 +58,18 @@ class _Storage extends Storage {
   double? getAssetViewShare() => share;
 
   @override
+  ({String grid, String list})? getViewSizes() =>
+      (grid: 'large', list: 'large');
+
+  @override
   Future<void> saveAssetViewShare(double share) async {
     this.share = share;
     saves++;
   }
 }
+
+/// The width of the sidebar with its margins.
+const sidebar = 64;
 
 void main() {
   late ProviderContainer container;
@@ -126,7 +135,7 @@ void main() {
     });
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(theme: darkTheme, home: const Vault()),
+      child: MaterialApp(theme: vaultTheme, home: const Vault()),
     ));
     await settle(tester);
   }
@@ -134,8 +143,9 @@ void main() {
   Finder inCards(Finder finder) =>
       find.descendant(of: find.byType(LibraryColumn), matching: finder);
   final handle = find.byType(ResizeHandle);
+  // With the panel around it.
   double assetViewWidth(WidgetTester tester, [Type view = SelectedModView]) =>
-      tester.getSize(find.byType(view)).width;
+      tester.getSize(find.byType(view)).width + AssetViewSplit.inset;
   double cardsWidth(WidgetTester tester) =>
       tester.getSize(find.byType(LibraryColumn)).width;
   ScrollPosition position(WidgetTester tester) => tester
@@ -166,7 +176,7 @@ void main() {
     for (final item in items.evaluate()) {
       final box = item.renderObject! as RenderBox;
       expect(box.localToGlobal(box.size.topRight(Offset.zero)).dx,
-          lessThanOrEqualTo(right.dx - ScrollbarStrip.width));
+          lessThanOrEqualTo(right.dx - ScrollbarStrip.width + 0.01));
     }
     expect(
         find.descendant(
@@ -199,6 +209,49 @@ void main() {
       await settle(tester);
       await checkScrollbar(tester, strip, find.byType(backupItem));
     }, variant: desktop);
+
+    testWidgets('the $view keeps its top item when the size changes',
+        (tester) async {
+      await open(tester, listView: listView);
+      final sizes = container.read(viewSizesProvider.notifier);
+      Future<void> change(ViewSize size) async {
+        await tester.runAsync(() => sizes.set(grid: size, list: size));
+        await settle(tester);
+      }
+
+      String top() {
+        final strip = tester.getRect(inCards(find.byType(ScrollbarStrip)));
+        final item = find.byType(modItem).evaluate().firstWhere((element) {
+          final box = element.renderObject! as RenderBox;
+          return box.localToGlobal(Offset(0, box.size.height / 2)).dy >
+              strip.top;
+        });
+        final widget = item.widget;
+        return (widget is ModsListItem
+                ? widget.mod
+                : (widget as ModsGridCard).mod)
+            .saveName;
+      }
+
+      // The first of a row in each size.
+      position(tester).jumpTo(tester.getSize(find.byType(modItem).first).height *
+          (listView ? 20 : 4));
+      await settle(tester);
+      final before = top();
+      await change(ViewSize.medium);
+      if (listView) expect(top(), before);
+      await change(ViewSize.large);
+      expect(top(), before);
+
+      // The end stays the end.
+      position(tester).jumpTo(position(tester).maxScrollExtent);
+      await settle(tester);
+      await tester.runAsync(
+          () => sizes.set(grid: ViewSize.small, list: ViewSize.small));
+      await tester.pump();
+      expect(position(tester).pixels,
+          lessThanOrEqualTo(position(tester).maxScrollExtent + 1));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
     testWidgets('the $view stays where it is when nothing scrolls',
         (tester) async {
@@ -264,7 +317,7 @@ void main() {
   testWidgets('the line changes the width, which is saved once',
       (tester) async {
     await open(tester);
-    const room = 1280 - 40 - ResizeHandle.thickness;
+    const room = 1280 - sidebar - ResizeHandle.thickness;
     expect(assetViewWidth(tester), closeTo(room / 3, 0.01));
     final cursor = tester.widget<MouseRegion>(
         find.descendant(of: handle, matching: find.byType(MouseRegion)));
@@ -305,7 +358,7 @@ void main() {
   testWidgets('both sides keep enough room', (tester) async {
     await open(tester);
     await dragLine(tester, 2000);
-    expect(assetViewWidth(tester), AssetViewSplit.minAssetViewWidth);
+    expect(assetViewWidth(tester), AssetViewSplit.minAssetViewWidth + AssetViewSplit.inset);
     await dragLine(tester, -2000);
     expect(cardsWidth(tester), AssetViewSplit.minCardsWidth);
     // Still two columns.
@@ -316,15 +369,16 @@ void main() {
 
   testWidgets('the share stays when the window changes, also a small one',
       (tester) async {
-    await open(tester, size: const Size(1600, 800), share: 0.4);
-    double room(double window) => window - 40 - ResizeHandle.thickness;
-    expect(assetViewWidth(tester), closeTo(room(1600) * 0.4, 0.01));
+    await open(tester, size: const Size(1600, 800), share: 0.45);
+    double room(double window) =>
+        window - sidebar - ResizeHandle.thickness;
+    expect(assetViewWidth(tester), closeTo(room(1600) * 0.45, 0.01));
     resize(tester, const Size(2000, 800));
     await settle(tester);
-    expect(assetViewWidth(tester), closeTo(room(2000) * 0.4, 0.01));
+    expect(assetViewWidth(tester), closeTo(room(2000) * 0.45, 0.01));
 
     // The cards need their minimum first.
-    resize(tester, const Size(910, 800));
+    resize(tester, const Size(972, 800));
     await settle(tester);
     expect(cardsWidth(tester), AssetViewSplit.minCardsWidth);
 
@@ -338,14 +392,15 @@ void main() {
 
     resize(tester, const Size(1600, 800));
     await settle(tester);
-    expect(assetViewWidth(tester), closeTo(room(1600) * 0.4, 0.01));
+    expect(assetViewWidth(tester), closeTo(room(1600) * 0.45, 0.01));
     expect(storage.saves, 0);
   });
 
   testWidgets('a window that gets too small ends a drag without saving',
       (tester) async {
     await open(tester, size: const Size(1600, 800), share: 0.4);
-    double room(double window) => window - 40 - ResizeHandle.thickness;
+    double room(double window) =>
+        window - sidebar - ResizeHandle.thickness;
     final mouse = await tester.startGesture(tester.getCenter(handle),
         kind: PointerDeviceKind.mouse);
     await mouse.moveBy(const Offset(-50, 0));

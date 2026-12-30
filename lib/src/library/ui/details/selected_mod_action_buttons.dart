@@ -1,3 +1,5 @@
+import 'package:tts_mod_vault/src/shared/widgets/asset_view_parts.dart';
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -29,11 +31,9 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
-
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupStatusEnum;
-import 'package:tts_mod_vault/src/downloads/download.dart'
-    show DownloadStatus;
+import 'package:tts_mod_vault/src/downloads/download.dart' show DownloadStatus;
 import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class SelectedModActionButtons extends HookConsumerWidget {
@@ -64,126 +64,127 @@ class SelectedModActionButtons extends HookConsumerWidget {
       return const BackupProgressBar();
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          ElevatedButton.icon(
-            icon: Icon(Icons.download),
-            onPressed: hasMissingFiles
-                ? () async {
-                    if (actionInProgress) {
-                      return;
-                    }
-
-                    await downloadNotifier.downloadAllFiles(selectedMod);
+    return AssetViewActions(
+      children: [
+        ElevatedButton.icon(
+          style: primaryButtonStyle,
+          icon: Icon(Icons.download),
+          onPressed: hasMissingFiles
+              ? () async {
+                  if (actionInProgress) {
+                    return;
                   }
-                : null,
-            label: Text(appText.download),
-          ),
-          ElevatedButton.icon(
-            icon: Icon(Icons.archive),
-            onPressed: () {
-              if (actionInProgress) {
-                return;
-              }
 
-              showDialog(
-                context: context,
-                builder: (_) => SingleModBackupDialog(
-                  mod: selectedMod,
-                  onConfirm: (
-                    backupFolder,
-                    replaceExisting,
-                    downloadFirst,
-                    postBackupDeletion,
-                    setAsDefault,
-                  ) async {
-                    // Capture provider references before any async operations
-                    final modsRef = modsNotifier;
-                    final downloadRef = downloadNotifier;
-                    final backupRef = backupNotifier;
-                    final deleteRef = deleteAssetsNotifier;
-                    final directoriesRef = ref.read(
-                      directoriesProvider.notifier,
-                    );
+                  await downloadNotifier.downloadAllFiles(selectedMod);
+                }
+              : null,
+          label: Text(appText.download),
+        ),
+        ElevatedButton.icon(
+          icon: Icon(Icons.archive),
+          onPressed: () {
+            if (actionInProgress) {
+              return;
+            }
 
-                    // Use a mutable reference so we always have the fresh mod
-                    var currentMod = selectedMod;
+            showDialog(
+              context: context,
+              builder: (_) => SingleModBackupDialog(
+                mod: selectedMod,
+                onConfirm:
+                    (
+                      backupFolder,
+                      replaceExisting,
+                      downloadFirst,
+                      postBackupDeletion,
+                      setAsDefault,
+                    ) async {
+                      // Capture provider references before any async operations
+                      final modsRef = modsNotifier;
+                      final downloadRef = downloadNotifier;
+                      final backupRef = backupNotifier;
+                      final deleteRef = deleteAssetsNotifier;
+                      final directoriesRef = ref.read(
+                        directoriesProvider.notifier,
+                      );
 
-                    // 1. Download if requested
-                    if (downloadFirst) {
-                      final outcome =
-                          await downloadRef.downloadAllFiles(currentMod);
-                      if (!context.mounted ||
-                          outcome.status == DownloadStatus.busy) {
-                        return;
+                      // Use a mutable reference so we always have the fresh mod
+                      var currentMod = selectedMod;
+
+                      // 1. Download if requested
+                      if (downloadFirst) {
+                        final outcome = await downloadRef.downloadAllFiles(
+                          currentMod,
+                        );
+                        if (!context.mounted ||
+                            outcome.status == DownloadStatus.busy) {
+                          return;
+                        }
+                        currentMod = outcome.mod!;
+                        if (outcome.status == DownloadStatus.cancelled &&
+                            !await confirmBackupAfterCancellation(
+                              context,
+                              currentMod.saveName,
+                              cleanup:
+                                  postBackupDeletion !=
+                                  PostBackupDeletionEnum.none,
+                            )) {
+                          return;
+                        }
                       }
-                      currentMod = outcome.mod!;
-                      if (outcome.status == DownloadStatus.cancelled &&
-                          !await confirmBackupAfterCancellation(
-                              context, currentMod.saveName,
-                              cleanup: postBackupDeletion !=
-                                  PostBackupDeletionEnum.none)) {
-                        return;
-                      }
-                    }
 
-                    // 2. Create backup
-                    final backup = await backupRef.createBackup(
-                      currentMod,
-                      backupDirectory: backupFolder,
-                      replaceExisting: replaceExisting,
-                    );
-                    if (backup.created) {
-                      currentMod = await modsRef.updateModBackup(currentMod);
-                    }
-
-                    // 3. Delete assets if requested
-                    Set<String> deletedFilenames = {};
-                    if (backup.created &&
-                        postBackupDeletion != PostBackupDeletionEnum.none) {
-                      final deleted =
-                          await deleteRef.deleteModAssetsAfterBackup(
+                      // 2. Create backup
+                      final backup = await backupRef.createBackup(
                         currentMod,
-                        postBackupDeletion,
-                        backup: backup,
+                        backupDirectory: backupFolder,
+                        replaceExisting: replaceExisting,
                       );
-                      deletedFilenames = deleted.toSet();
-
-                      if (deleted.isNotEmpty) {
-                        await modsRef.updateSelectedMod(currentMod);
+                      if (backup.created) {
+                        currentMod = await modsRef.updateModBackup(currentMod);
                       }
-                    }
 
-                    // 4. Refresh other mods that share affected assets
-                    if (deletedFilenames.isNotEmpty) {
-                      await modsRef.refreshModsWithSharedAssets(
-                        deletedFilenames,
-                        excludeEntryKey: currentMod.entryKey,
-                      );
-                    }
+                      // 3. Delete assets if requested
+                      Set<String> deletedFilenames = {};
+                      if (backup.created &&
+                          postBackupDeletion != PostBackupDeletionEnum.none) {
+                        final deleted = await deleteRef
+                            .deleteModAssetsAfterBackup(
+                              currentMod,
+                              postBackupDeletion,
+                              backup: backup,
+                            );
+                        deletedFilenames = deleted.toSet();
 
-                    // 5. Save the chosen folder as default and reload, only
-                    // after the backup is done so the reload doesn't disrupt it.
-                    if (backup.created &&
-                        setAsDefault &&
-                        backupFolder.isNotEmpty) {
-                      await directoriesRef.setAsDefaultBackupDirAndReload(
-                        backupFolder,
-                      );
-                    }
-                  },
-                ),
-              );
-            },
-            label: Text(appText.backupButton),
-          ),
-          SelectedModActionsMenu(selectedMod: selectedMod),
-        ],
-      ),
+                        if (deleted.isNotEmpty) {
+                          await modsRef.updateSelectedMod(currentMod);
+                        }
+                      }
+
+                      // 4. Refresh other mods that share affected assets
+                      if (deletedFilenames.isNotEmpty) {
+                        await modsRef.refreshModsWithSharedAssets(
+                          deletedFilenames,
+                          excludeEntryKey: currentMod.entryKey,
+                        );
+                      }
+
+                      // 5. Save the chosen folder as default and reload, only
+                      // after the backup is done so the reload doesn't disrupt it.
+                      if (backup.created &&
+                          setAsDefault &&
+                          backupFolder.isNotEmpty) {
+                        await directoriesRef.setAsDefaultBackupDirAndReload(
+                          backupFolder,
+                        );
+                      }
+                    },
+              ),
+            );
+          },
+          label: Text(appText.backupButton),
+        ),
+        SelectedModActionsMenu(selectedMod: selectedMod),
+      ],
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
@@ -47,10 +48,7 @@ class EditableStringList extends StatelessWidget {
           return ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text(
-              value,
-              style: TextStyle(fontSize: 16),
-            ),
+            title: Text(value, style: TextStyle(fontSize: 16)),
             trailing: Row(
               spacing: 8,
               mainAxisSize: MainAxisSize.min,
@@ -102,7 +100,10 @@ class EditableStringList extends StatelessWidget {
   }
 
   Future<String?> _editDialog(
-      BuildContext context, String initial, String title) async {
+    BuildContext context,
+    String initial,
+    String title,
+  ) async {
     final controller = TextEditingController(text: initial);
 
     return showDialog<String>(
@@ -116,15 +117,17 @@ class EditableStringList extends StatelessWidget {
             child: TextField(
               controller: controller,
               autofocus: true,
-              cursorColor: Colors.black,
+              cursorColor: VaultColors.onControl,
               keyboardType: TextInputType.number,
-              style:
-                  TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: VaultColors.onControl,
+                fontWeight: FontWeight.bold,
+              ),
               decoration: InputDecoration(
-                fillColor: Colors.white,
+                fillColor: VaultColors.field,
                 border: OutlineInputBorder(),
                 hintText: hint,
-                hintStyle: TextStyle(color: Colors.black),
+                hintStyle: TextStyle(color: VaultColors.onControl),
               ),
             ),
           ),
@@ -134,6 +137,7 @@ class EditableStringList extends StatelessWidget {
               child: Text(appText.cancel),
             ),
             ElevatedButton.icon(
+              style: primaryButtonStyle,
               onPressed: () {
                 final text = controller.text.trim();
                 if (text.isEmpty) return;

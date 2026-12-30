@@ -62,7 +62,15 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     }
   }
 
+  /// Shown before it is saved, so quick clicks each count.
+  Future<void> setAssetUrlFontSize(double size) {
+    state = state.withAssetUrlFontSize(size);
+    return ref.read(storageProvider).saveSettings(state);
+  }
+
   Future<void> resetToDefaultSettings() async {
-    await saveSettings(SettingsState.defaultState());
+    // The view isn't chosen in the settings, so it stays.
+    await saveSettings(SettingsState.defaultState().withListView(
+        mods: state.useModsListView, backups: state.useBackupsListView));
   }
 }

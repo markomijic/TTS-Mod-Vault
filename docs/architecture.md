@@ -351,6 +351,7 @@ refresh needs, persists changes and then publishes them. Reset uses the same
 path. Directory changes, ignored subfolders, global audio filtering and Saved
 Objects visibility can trigger an immediate reload. Hiding Saved Objects also
 repairs the active selection when needed. A visual change alone skips the scan.
+The font size of asset URLs doesn't wait for Save: each click shows and stores it.
 Changing the default backup folder has a separate [save and reload command](../lib/src/settings/directories/directories.dart).
 
 ### Tell the user what happened
@@ -404,7 +405,7 @@ isolate, and dates in its format.
 panel below them, next to the asset view. Mods and backups share
 [the asset view's share of the width](../lib/src/library/asset_view_share.dart), which is
 saved in `AppData` at the end of a drag. The cards keep at least 520 pixels and the asset
-view 340. A window without room for both shows the asset view with a third and leaves the
+view 340, without the panel around it. A window without room for both shows the asset view with a third and leaves the
 saved share alone.
 
 While the width changes, the cards get a new size without being built again, and
@@ -412,6 +413,15 @@ While the width changes, the cards get a new size without being built again, and
 layout, so the top row stays in view when the number of columns changes. Lists that scroll
 on this page use [ScrollbarStrip](../lib/src/shared/widgets/scrollbar_strip.dart), which
 keeps the scrollbar visible and off the items.
+
+The [View button](../lib/src/library/ui/view_button.dart) chooses a grid or a list, which the
+settings keep separately for backups and the other sections, and one of three
+[sizes](../lib/src/library/view_size.dart). The grids share one size and the lists another,
+also in `AppData`. Resetting the settings changes neither.
+
+The [theme](../lib/src/app/theme.dart) and the widgets take the colors that belong to the look
+from [VaultColors](../lib/src/shared/widgets/vault_style.dart), named after what they are for.
+Colors with a meaning, such as green for a file that exists, stay where they are used.
 
 ## Riverpod dependencies worth checking during changes
 

@@ -1,5 +1,8 @@
+import 'dart:ui' show ImageFilter;
 import 'dart:io';
 
+import 'package:tts_mod_vault/src/library/ui/view_button.dart' show ViewButton;
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncValueExtensions, ConsumerWidget, HookConsumerWidget, WidgetRef;
@@ -55,52 +58,76 @@ class ModsPage extends HookConsumerWidget {
           for (final skipped in data.skippedPaths.entries)
             '${skipped.key}\n${skipped.value}',
         ];
-        return Column(children: [
-          if (issues.isNotEmpty)
-            ListTile(
-              leading: const Icon(Icons.warning_amber),
-              title: Text(
-                  appText.libraryPartlyLoadedNotice(data.skippedPaths.length)),
-              trailing: Text(appText.viewLoadIssues),
-              onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (dialog) => AlertDialog(
-                        title: Text(appText.libraryLoadIssues),
-                        content: SizedBox(
+        return Column(
+          children: [
+            if (issues.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 8, 0),
+                child: Material(
+                  color: VaultColors.panel,
+                  clipBehavior: Clip.antiAlias,
+                  borderRadius: BorderRadius.circular(VaultShapes.panelRadius),
+                  child: ListTile(
+                    leading: const Icon(Icons.warning_amber),
+                    title: Text(
+                      appText.libraryPartlyLoadedNotice(
+                        data.skippedPaths.length,
+                      ),
+                    ),
+                    trailing: Text(
+                      appText.viewLoadIssues,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (dialog) => BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                        child: AlertDialog(
+                          title: Text(appText.libraryLoadIssues),
+                          content: SizedBox(
                             width: 600,
                             height: 320,
                             child: ListView.builder(
                               itemCount: issues.length,
                               itemBuilder: (_, index) => ListTile(
-                                  title: SelectableText(issues[index])),
-                            )),
-                        actions: [
-                          TextButton(
+                                title: SelectableText(issues[index]),
+                              ),
+                            ),
+                          ),
+                          actions: [
+                            ElevatedButton(
                               onPressed: () => Navigator.pop(dialog),
-                              child: Text(appText.close))
-                        ],
-                      )),
-            ),
-          Expanded(
-            child: AssetViewSplit(
-              cards: WithLogPanel(
-                child: isBackups ? const BackupsColumn() : const ModsColumn(),
+                              child: Text(appText.close),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              assetView: isBackups
-                  ? const SelectedBackupView()
-                  : const SelectedModView(),
+            Expanded(
+              child: AssetViewSplit(
+                cards: WithLogPanel(
+                  child: isBackups ? const BackupsColumn() : const ModsColumn(),
+                ),
+                assetView: isBackups
+                    ? const SelectedBackupView()
+                    : const SelectedModView(),
+              ),
             ),
-          ),
-        ]);
+          ],
+        );
       },
       error: (e, st) => Center(
         child: Padding(
           padding: const EdgeInsets.only(right: 40),
           child: ErrorMessage(
-              e: e,
-              onRetry: () {
-                ref.read(modsProvider.notifier).loadModsData();
-              }),
+            e: e,
+            onRetry: () {
+              ref.read(modsProvider.notifier).loadModsData();
+            },
+          ),
         ),
       ),
       loading: () => Center(
@@ -126,6 +153,7 @@ class ModsColumn extends ConsumerWidget {
         Search(searchQueryProvider: modsSearchQueryProvider),
         SortButton(),
         FilterButton(),
+        ViewButton(),
         BulkActionsMenu(),
         CustomTooltip(
           message: appText.modsHelp(
@@ -134,11 +162,8 @@ class ModsColumn extends ConsumerWidget {
             type.pluralLabel,
           ),
           messageTextStyle: TextStyle(fontSize: 16, height: 2),
-          child: Icon(
-            Icons.info_outline,
-            size: 32,
-          ),
-        )
+          child: Icon(Icons.info_outline, size: 32),
+        ),
       ],
       child: ModsView(),
     );

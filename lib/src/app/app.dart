@@ -1,8 +1,8 @@
+import 'package:tts_mod_vault/src/app/theme.dart' show vaultTheme;
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/assets/ui/images_viewer/images_viewer_page.dart'
     show ImagesViewerPage;
 import 'package:tts_mod_vault/src/app/startup/splash_page.dart' show SplashPage;
-import 'package:tts_mod_vault/src/app/theme.dart' show darkTheme;
 import 'package:tts_mod_vault/src/app/updates/startup_update.dart'
     show StartupUpdatePrompt;
 import 'package:tts_mod_vault/src/app/vault.dart' show Vault;
@@ -15,7 +15,7 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: appText.appTitle,
-      darkTheme: darkTheme,
+      darkTheme: vaultTheme,
       themeMode: ThemeMode.dark,
       initialRoute: '/',
       routes: {

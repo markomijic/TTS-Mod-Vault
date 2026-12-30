@@ -1,8 +1,10 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'dart:ui' show ImageFilter;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
@@ -167,6 +169,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
           ),
           if (invalidUrls.isNotEmpty)
             ElevatedButton.icon(
+              style: primaryButtonStyle,
               onPressed: () {
                 final invalidUrlsText = invalidUrls.join('\n');
                 copyToClipboard(
@@ -209,7 +212,7 @@ class _InvalidUrlRow extends HookConsumerWidget {
                 style: TextStyle(
                   fontSize: 16,
                   backgroundColor: isHovered.value
-                      ? Colors.grey[850]
+                      ? VaultColors.row
                       : Colors.transparent,
                 ),
               ),

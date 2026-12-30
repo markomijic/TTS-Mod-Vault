@@ -1,6 +1,7 @@
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/library/asset_view_share.dart'
     show AssetViewShare, assetViewShareProvider;
@@ -22,6 +23,9 @@ class AssetViewSplit extends HookConsumerWidget {
   /// Enough for the search field.
   static const minAssetViewWidth = 340.0;
 
+  /// What the panel around the asset view takes of its width.
+  static const inset = 22.0;
+
   final Widget cards;
   final Widget assetView;
 
@@ -34,9 +38,9 @@ class AssetViewSplit extends HookConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final room = constraints.maxWidth - ResizeHandle.thickness;
-        final fitsBoth = room >= minCardsWidth + minAssetViewWidth;
+        final fitsBoth = room >= minCardsWidth + minAssetViewWidth + inset;
         double limit(double width) =>
-            width.clamp(minAssetViewWidth, room - minCardsWidth);
+            width.clamp(minAssetViewWidth + inset, room - minCardsWidth);
         final width = fitsBoth
             ? limit(dragged.value ?? room * share)
             : room * AssetViewShare.standard;
@@ -62,7 +66,18 @@ class AssetViewSplit extends HookConsumerWidget {
                     .set(limit(wanted) / room);
               },
             ),
-            SizedBox(width: width, child: assetView),
+            SizedBox(
+              width: width,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+                padding: const EdgeInsets.fromLTRB(12, 8, 2, 4),
+                decoration: BoxDecoration(
+                  color: VaultColors.panel,
+                  borderRadius: BorderRadius.circular(VaultShapes.panelRadius),
+                ),
+                child: assetView,
+              ),
+            ),
           ],
         );
       },

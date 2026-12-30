@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
@@ -20,12 +21,15 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Categorize results
-    final updated =
-        results.where((r) => r.status == ModUpdateStatus.updated).toList();
-    final upToDate =
-        results.where((r) => r.status == ModUpdateStatus.upToDate).toList();
-    final failed =
-        results.where((r) => r.status == ModUpdateStatus.failed).toList();
+    final updated = results
+        .where((r) => r.status == ModUpdateStatus.updated)
+        .toList();
+    final upToDate = results
+        .where((r) => r.status == ModUpdateStatus.upToDate)
+        .toList();
+    final failed = results
+        .where((r) => r.status == ModUpdateStatus.failed)
+        .toList();
 
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
@@ -171,7 +175,7 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(VaultShapes.radius),
       ),
       child: Row(
         children: [
@@ -179,10 +183,7 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  result.modName,
-                  style: const TextStyle(fontSize: 14),
-                ),
+                Text(result.modName, style: const TextStyle(fontSize: 14)),
                 if (result.errorMessage != null)
                   Text(
                     result.errorMessage!,

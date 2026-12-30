@@ -1,3 +1,4 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, ProviderListenableSelect, WidgetRef;
 import 'package:material_ui/material_ui.dart';
@@ -65,36 +66,41 @@ class ModsSelector extends ConsumerWidget {
     return CustomTooltip(
       message: counts.isEmpty ? null : counts.join(', '),
       waitDuration: const Duration(milliseconds: 300),
-      child: SizedBox(
-        height: 32,
-        child: ToggleButtons(
-          // Unselect items colors
-          color: Colors.white,
-          borderColor: Colors.white,
-          // Selected items colors
-          selectedColor: Colors.black, // Text
-          fillColor: Colors.white, // Background
-          selectedBorderColor: Colors.white,
-          isSelected: [
-            for (final section in sections)
-              section.type == (isBackups ? null : type),
-          ],
-          onPressed: (index) {
-            if (ref.read(actionInProgressProvider)) return;
-            final chosen = sections[index].type;
-            chosen == null ? showBackups(ref) : showMods(ref, chosen);
-          },
-          borderRadius: BorderRadius.circular(16),
-          children: [
-            for (final section in sections)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text(
-                  section.label,
-                  style: const TextStyle(fontWeight: FontWeight.w500),
+      child: FittedBox(
+        // Only a very narrow window makes it smaller.
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          height: 32,
+          child: ToggleButtons(
+            // Unselect items colors
+            color: Colors.white,
+            borderColor: VaultColors.line,
+            // Selected items colors
+            selectedColor: VaultColors.onAccent, // Text
+            fillColor: VaultColors.accent, // Background
+            selectedBorderColor: VaultColors.accent,
+            isSelected: [
+              for (final section in sections)
+                section.type == (isBackups ? null : type),
+            ],
+            onPressed: (index) {
+              if (ref.read(actionInProgressProvider)) return;
+              final chosen = sections[index].type;
+              chosen == null ? showBackups(ref) : showMods(ref, chosen);
+            },
+            borderRadius: BorderRadius.circular(VaultShapes.radius),
+            children: [
+              for (final section in sections)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text(
+                    section.label,
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' show WidgetRef;
 import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
@@ -11,8 +12,7 @@ import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice;
 import 'package:path/path.dart' as p;
-import 'package:tts_mod_vault/src/library/mod.dart'
-    show Mod, ModTypeEnum;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
@@ -49,11 +49,8 @@ void showModContextMenu(
 ) {
   showMenu(
     context: context,
-    color: Theme.of(context).scaffoldBackgroundColor,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-      side: BorderSide(color: Colors.white, width: 2),
-    ),
+    color: VaultColors.chip,
+    shape: VaultShapes.panel,
     position: RelativeRect.fromLTRB(
       position.dx,
       position.dy,
@@ -248,19 +245,14 @@ void showModContextMenu(
               return;
             }
 
-            await ref
-                .read(downloadProvider.notifier)
-                .downloadAllFiles(mod);
+            await ref.read(downloadProvider.notifier).downloadAllFiles(mod);
           }
           break;
 
         case ContextMenuActionEnum.openImagesViewer:
           if (context.mounted) {
             if (ref.read(actionInProgressProvider)) {
-              showSnackBar(
-                context,
-                appText.finishActionFirst,
-              );
+              showSnackBar(context, appText.finishActionFirst);
               return;
             }
 

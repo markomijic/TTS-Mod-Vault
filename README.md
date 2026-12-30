@@ -46,6 +46,7 @@ If you enable asset deletion after a bulk backup, it only applies to entries tha
 
 ### Sort, Filter & Browse
 
+- Show mods, saves and backups as a grid or a list, in three sizes, with **View** above them
 - Sort by A-Z, newest, missing assets, or recently updated
 - Filter by folders, backup state, asset status, and asset type
 - Filter mods by backup asset count mismatch

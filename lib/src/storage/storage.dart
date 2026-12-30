@@ -54,6 +54,7 @@ class Storage {
   static const String settingsKey = 'TTSModVaultSettings';
   static const String logPanelKey = 'LogPanel';
   static const String assetViewShareKey = 'AssetViewShare';
+  static const String viewSizesKey = 'ViewSizes';
 
   Future<void> initializeStorage() async {
     debugPrint("initializeStorage");
@@ -123,6 +124,27 @@ class Storage {
   double? getAssetViewShare() {
     if (!_initialized) return null;
     return double.tryParse(_appDataBox.get(assetViewShareKey) ?? '');
+  }
+
+  // VIEW SIZES
+  Future<void> saveViewSizes(({String grid, String list}) sizes) async {
+    if (!_initialized) return;
+    await _appDataBox.put(
+        viewSizesKey, json.encode({'grid': sizes.grid, 'list': sizes.list}));
+  }
+
+  /// Null when nothing usable is stored.
+  ({String grid, String list})? getViewSizes() {
+    if (!_initialized) return null;
+    try {
+      if (jsonDecode(_appDataBox.get(viewSizesKey) ?? '')
+          case {'grid': final String grid, 'list': final String list}) {
+        return (grid: grid, list: list);
+      }
+    } on FormatException {
+      // Nothing was saved yet.
+    }
+    return null;
   }
 
   // MODS DIR

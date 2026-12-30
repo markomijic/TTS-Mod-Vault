@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:tts_mod_vault/src/library/view_size.dart'
+    show ViewSize, viewSizesProvider;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
 import 'package:tts_mod_vault/src/backups/ui/list/backups_list_item.dart';
 
@@ -42,6 +44,11 @@ void main() {
     Future<ImageProvider?> row(String name, double density) async {
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            viewSizesProvider.overrideWithBuild(
+              (ref, _) => (grid: ViewSize.large, list: ViewSize.large),
+            ),
+          ],
           child: MaterialApp(
             home: Scaffold(
               body: MediaQuery(

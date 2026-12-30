@@ -1,6 +1,7 @@
 import 'dart:io' show FileSystemEntity, FileSystemEntityType;
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized, useRef, useState;
@@ -142,6 +143,7 @@ class SingleModBackupDialog extends HookConsumerWidget {
                 child: Text(appText.cancel),
               ),
               ElevatedButton(
+                style: primaryButtonStyle,
                 onPressed: effectiveFolder == null || effectiveFolder.isEmpty
                     ? null
                     : () async {
@@ -185,11 +187,12 @@ class SingleModBackupDialog extends HookConsumerWidget {
                   DropdownButton<BackupLocationChoice>(
                     mouseCursor: SystemMouseCursors.click,
                     value: locationChoice.value,
-                    dropdownColor: Colors.white,
+                    dropdownColor: VaultColors.menu,
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
                     style: TextStyle(color: Colors.white),
                     underline: Container(
                       height: 2,
-                      color: Colors.white,
+                      color: VaultColors.line,
                     ),
                     focusColor: Colors.transparent,
                     selectedItemBuilder: (BuildContext context) {
@@ -215,14 +218,14 @@ class SingleModBackupDialog extends HookConsumerWidget {
                         value: BackupLocationChoice.replace,
                         child: Text(
                           appText.replaceExisting,
-                          style: const TextStyle(color: Colors.black),
+                          style: const TextStyle(color: VaultColors.onControl),
                         ),
                       ),
                       DropdownMenuItem<BackupLocationChoice>(
                         value: BackupLocationChoice.selectNew,
                         child: Text(
                           appText.selectNewFolder,
-                          style: const TextStyle(color: Colors.black),
+                          style: const TextStyle(color: VaultColors.onControl),
                         ),
                       ),
                     ],
@@ -245,8 +248,8 @@ class SingleModBackupDialog extends HookConsumerWidget {
                     onChanged: (value) {
                       downloadMissingFirst.value = value ?? false;
                     },
-                    checkColor: Colors.black,
-                    activeColor: Colors.white,
+                    checkColor: VaultColors.onAccent,
+                    activeColor: VaultColors.accent,
                   ),
                   Text(
                     appText.downloadMissingAssetsFirst,
@@ -266,11 +269,12 @@ class SingleModBackupDialog extends HookConsumerWidget {
                 DropdownButton<PostBackupDeletionEnum>(
                   mouseCursor: SystemMouseCursors.click,
                   value: selectedPostBackupDeletion.value,
-                  dropdownColor: Colors.white,
+                  dropdownColor: VaultColors.menu,
+                  borderRadius: BorderRadius.circular(VaultShapes.radius),
                   style: TextStyle(color: Colors.white),
                   underline: Container(
                     height: 2,
-                    color: Colors.white,
+                    color: VaultColors.line,
                   ),
                   focusColor: Colors.transparent,
                   selectedItemBuilder: (BuildContext context) {
@@ -289,7 +293,7 @@ class SingleModBackupDialog extends HookConsumerWidget {
                       value: deletion,
                       child: Text(
                         deletion.label,
-                        style: const TextStyle(color: Colors.black),
+                        style: const TextStyle(color: VaultColors.onControl),
                       ),
                     );
                   }).toList(),
@@ -322,8 +326,8 @@ class SingleModBackupDialog extends HookConsumerWidget {
                     onChanged: (value) {
                       setAsDefault.value = value ?? false;
                     },
-                    checkColor: Colors.black,
-                    activeColor: Colors.white,
+                    checkColor: VaultColors.onAccent,
+                    activeColor: VaultColors.accent,
                   ),
                   Text(
                     appText.setAsDefaultBackupFolder,

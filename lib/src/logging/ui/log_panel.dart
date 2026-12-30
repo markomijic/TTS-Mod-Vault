@@ -3,6 +3,7 @@ import 'dart:math' show max, min;
 
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
@@ -27,6 +28,9 @@ import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 const _topLineHeight = 36.0;
 
+/// Enough for the filters in the top line.
+const _wideWidth = 860.0;
+
 /// Of the search field and the level buttons beside it.
 const _filterHeight = 28.0;
 
@@ -46,9 +50,10 @@ class WithLogPanel extends StatelessWidget {
           Expanded(child: child),
           LogPanel(
             room: max(
-                0,
-                min(constraints.maxHeight / 2, constraints.maxHeight - 220) -
-                    _topLineHeight),
+              0,
+              min(constraints.maxHeight / 2, constraints.maxHeight - 220) -
+                  _topLineHeight,
+            ),
           ),
         ],
       ),
@@ -65,41 +70,42 @@ class LogPanel extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (isOpen, savedHeight) = ref.watch(
-        logPanelProvider.select((panel) => (panel.isOpen, panel.height)));
+      logPanelProvider.select((panel) => (panel.isOpen, panel.height)),
+    );
     final dragged = useState<double?>(null);
-    final flash =
-        useAnimationController(duration: const Duration(milliseconds: 900));
+    final flash = useAnimationController(
+      duration: const Duration(milliseconds: 900),
+    );
     ref.listen(logProvider.select((log) => log.unseenProblems), (before, now) {
       if (now > (before ?? 0)) flash.reverse(from: 1);
     });
     final height = min(room, dragged.value ?? savedHeight);
 
-    return Column(
+    Widget panel(bool isWide) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isOpen)
           ResizeHandle(
             axis: Axis.vertical,
-            onDrag: (change) => dragged.value = (dragged.value ?? height) - change,
+            onDrag: (change) =>
+                dragged.value = (dragged.value ?? height) - change,
             onDone: () {
               final wanted = dragged.value;
               dragged.value = null;
               if (wanted == null) return;
-              ref
-                  .read(logPanelProvider.notifier)
-                  .setHeight(min(room, wanted));
+              ref.read(logPanelProvider.notifier).setHeight(min(room, wanted));
             },
           )
         else
-          const Divider(height: 1, color: Colors.white24),
+          const SizedBox(height: 1),
         AnimatedBuilder(
           animation: flash,
           builder: (context, child) => ColoredBox(
             color: Colors.red.withValues(alpha: flash.value * 0.7),
             child: child,
           ),
-          child: _TopLine(isOpen: isOpen),
+          child: _TopLine(isOpen: isOpen, hasFilters: isWide),
         ),
         if (isOpen)
           SizedBox(
@@ -109,7 +115,8 @@ class LogPanel extends HookConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (height >= LogPanelNotifier.minHeight) const _Filters(),
+                  if (height >= LogPanelNotifier.minHeight && !isWide)
+                    const _Filters(),
                   const Expanded(child: _Entries()),
                 ],
               ),
@@ -117,14 +124,28 @@ class LogPanel extends HookConsumerWidget {
           ),
       ],
     );
+    final content = LayoutBuilder(
+      builder: (context, constraints) =>
+          panel(constraints.maxWidth >= _wideWidth),
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: VaultColors.panel,
+        borderRadius: BorderRadius.circular(VaultShapes.panelRadius),
+      ),
+      child: content,
+    );
   }
 }
 
 /// Always there: the latest entry and how many problems came in unseen.
 class _TopLine extends ConsumerWidget {
-  const _TopLine({required this.isOpen});
+  const _TopLine({required this.isOpen, required this.hasFilters});
 
   final bool isOpen;
+  final bool hasFilters;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -170,18 +191,25 @@ class _TopLine extends ConsumerWidget {
                   Tooltip(
                     message: appText.newProblems(unseen),
                     child: Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 1,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.red,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(unseen > 999 ? '999+' : '$unseen',
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                      child: Text(
+                        unseen > 999 ? '999+' : '$unseen',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 if (isOpen) ...[
-                  const Spacer(),
+                  if (hasFilters)
+                    const Expanded(child: _Filters(isInTopLine: true))
+                  else
+                    const Spacer(),
                   _ToolButton(
                     icon: Icons.copy_all,
                     tooltip: appText.copyWhatIsShown,
@@ -189,10 +217,14 @@ class _TopLine extends ConsumerWidget {
                       final shown = ref.read(shownLogProvider);
                       if (shown.isEmpty) return;
                       copyToClipboard(
-                          context, shown.map((entry) => entry.toText()).join('\n'),
-                          showSnackBarAfterCopying: false);
-                      showSnackBar(context,
-                          appText.copiedLogEntries(shown.length));
+                        context,
+                        shown.map((entry) => entry.toText()).join('\n'),
+                        showSnackBarAfterCopying: false,
+                      );
+                      showSnackBar(
+                        context,
+                        appText.copiedLogEntries(shown.length),
+                      );
                     },
                   ),
                   _ToolButton(
@@ -206,16 +238,23 @@ class _TopLine extends ConsumerWidget {
                     onPressed: openLogFile,
                   ),
                 ] else if (latest != null) ...[
-                  Icon(latest.level.icon,
-                      size: 18,
-                      color: latest.level.color,
-                      semanticLabel: latest.level.label),
-                  Expanded(
-                    child: Text(latest.message,
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Icon(
+                    latest.level.icon,
+                    size: 18,
+                    color: latest.level.color,
+                    semanticLabel: latest.level.label,
                   ),
-                  Text(latest.clock,
-                      style: const TextStyle(color: Colors.white54)),
+                  Expanded(
+                    child: Text(
+                      latest.message,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text(
+                    latest.clock,
+                    style: const TextStyle(color: Colors.white54),
+                  ),
                 ],
               ],
             ),
@@ -227,8 +266,11 @@ class _TopLine extends ConsumerWidget {
 }
 
 class _ToolButton extends StatelessWidget {
-  const _ToolButton(
-      {required this.icon, required this.tooltip, required this.onPressed});
+  const _ToolButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
 
   final IconData icon;
   final String tooltip;
@@ -236,68 +278,96 @@ class _ToolButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        icon: Icon(icon, size: 20),
-        tooltip: tooltip,
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        onPressed: onPressed,
-      );
+    icon: Icon(icon, size: 20),
+    tooltip: tooltip,
+    visualDensity: VisualDensity.compact,
+    padding: EdgeInsets.zero,
+    onPressed: onPressed,
+  );
 }
 
 class _Filters extends HookConsumerWidget {
-  const _Filters();
+  const _Filters({this.isInTopLine = false});
+
+  final bool isInTopLine;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final counts = ref.watch(logProvider).counts;
     final levels = ref.watch(logPanelProvider.select((panel) => panel.levels));
     final panel = ref.read(logPanelProvider.notifier);
-    final text =
-        useTextEditingController(text: ref.read(logPanelProvider).query);
-    const border = OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(14)),
-      borderSide: BorderSide(color: Colors.white70),
+    final text = useTextEditingController(
+      text: ref.read(logPanelProvider).query,
+    );
+    final border = OutlineInputBorder(
+      borderRadius: const BorderRadius.all(Radius.circular(14)),
+      borderSide: BorderSide.none,
     );
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        children: [
-          SizedBox(
-            width: 200,
-            height: _filterHeight,
-            child: TextField(
-              controller: text,
-              onChanged: panel.setQuery,
-              cursorColor: Colors.white,
-              style: const TextStyle(fontSize: 14, color: Colors.white),
-              decoration: InputDecoration(
-                hintText: appText.filter,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                enabledBorder: border,
-                focusedBorder: border,
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.clear, size: 14),
-                  tooltip: appText.clearTheFilter,
-                  padding: EdgeInsets.zero,
-                  onPressed: () {
-                    text.clear();
-                    panel.setQuery('');
-                  },
-                ),
+    final children = [
+      SizedBox(
+        width: 200,
+        height: _filterHeight,
+        child: TextField(
+          controller: text,
+          onChanged: panel.setQuery,
+          cursorColor: Colors.white,
+          style: const TextStyle(fontSize: 14, color: Colors.white),
+          decoration: InputDecoration(
+            hintText: appText.filter,
+            fillColor: VaultColors.chip,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            enabledBorder: border,
+            focusedBorder: border,
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.clear, size: 14),
+              tooltip: appText.clearTheFilter,
+              padding: EdgeInsets.zero,
+              onPressed: () {
+                text.clear();
+                panel.setQuery('');
+              },
+            ),
+          ),
+        ),
+      ),
+      for (final level in LogLevel.values)
+        _LevelButton(
+          level: level,
+          count: counts[level] ?? 0,
+          isOn: levels.contains(level),
+          onPressed: () => panel.toggleLevel(level),
+        ),
+    ];
+    if (!isInTopLine) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+        child: Wrap(spacing: 8, runSpacing: 6, children: children),
+      );
+    }
+    // Smaller when high counts need more than the width.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      // A click between the filters doesn't close the log.
+      child: MouseRegion(
+        cursor: SystemMouseCursors.basic,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {},
+          excludeFromSemantics: true,
+          child: SizedBox(
+            height: _topLineHeight,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: children,
               ),
             ),
           ),
-          for (final level in LogLevel.values)
-            _LevelButton(
-              level: level,
-              count: counts[level] ?? 0,
-              isOn: levels.contains(level),
-              onPressed: () => panel.toggleLevel(level),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -329,12 +399,15 @@ class _LevelButton extends StatelessWidget {
           visualDensity: VisualDensity.standard,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          backgroundColor: isOn ? Colors.white : null,
-          foregroundColor: isOn ? Colors.black : Colors.white,
-          side: BorderSide(color: isOn ? Colors.white : Colors.white54),
+          backgroundColor: isOn ? VaultColors.accent : VaultColors.chip,
+          foregroundColor: isOn ? VaultColors.onAccent : Colors.white,
+          side: BorderSide.none,
         ),
-        icon: Icon(level.icon,
-            size: 16, color: isOn ? Colors.black : level.color),
+        icon: Icon(
+          level.icon,
+          size: 16,
+          color: isOn ? VaultColors.onAccent : level.color,
+        ),
         label: Text('${level.label} $count'),
       ),
     );
@@ -424,16 +497,21 @@ class _Entries extends HookConsumerWidget {
                     isOpen: opened.value.contains(entry.id),
                     onToggle: () => toggle(entry),
                     onCopy: () {
-                      copyToClipboard(context, entry.toText(),
-                          showSnackBarAfterCopying: false);
+                      copyToClipboard(
+                        context,
+                        entry.toText(),
+                        showSnackBarAfterCopying: false,
+                      );
                       showSnackBar(context, appText.copiedTheDetails);
                     },
                     onGoToMod: actionInProgress || mod == null
                         ? null
                         : () {
                             if (!revealMod(ref, mod.path, mod.type)) {
-                              showSnackBar(context,
-                                  appText.notInLibraryAnymore(mod.name));
+                              showSnackBar(
+                                context,
+                                appText.notInLibraryAnymore(mod.name),
+                              );
                             }
                           },
                   );

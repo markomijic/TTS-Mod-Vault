@@ -1,6 +1,7 @@
 import 'dart:io' show File;
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -13,10 +14,8 @@ import 'package:tts_mod_vault/src/assets/ui/shared_asset_helpers.dart'
     show buildSharedAssetSummary, sharingUnknown, showSharedAssetDialog;
 import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
     show ContextMenuActionEnum;
-import 'package:tts_mod_vault/src/assets/asset.dart'
-    show Asset;
-import 'package:tts_mod_vault/src/assets/asset_type.dart'
-    show AssetTypeEnum;
+import 'package:tts_mod_vault/src/assets/asset.dart' show Asset;
+import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show deleteAssetsProvider;
 import 'package:tts_mod_vault/src/downloads/download_rules.dart' show UrlStatus;
@@ -51,11 +50,8 @@ class ImagesViewerGridCard extends HookConsumerWidget {
     ) {
       showMenu(
         context: context,
-        color: Theme.of(context).scaffoldBackgroundColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: Colors.white, width: 2),
-        ),
+        color: VaultColors.chip,
+        shape: VaultShapes.panel,
         position: RelativeRect.fromLTRB(
           position.dx,
           position.dy,
@@ -67,10 +63,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
             value: ContextMenuActionEnum.openFile,
             child: Row(
               spacing: 8,
-              children: [
-                Icon(Icons.file_open),
-                Text(appText.openFile),
-              ],
+              children: [Icon(Icons.file_open), Text(appText.openFile)],
             ),
           ),
           ClickablePopupMenuItem(
@@ -97,60 +90,42 @@ class ImagesViewerGridCard extends HookConsumerWidget {
             value: ContextMenuActionEnum.checkUrl,
             child: Row(
               spacing: 8,
-              children: [
-                Icon(Icons.link),
-                Text(appText.checkIfInvalid),
-              ],
+              children: [Icon(Icons.link), Text(appText.checkIfInvalid)],
             ),
           ),
           ClickablePopupMenuItem(
             value: ContextMenuActionEnum.checkShared,
             child: Row(
               spacing: 8,
-              children: [
-                Icon(Icons.share),
-                Text(appText.checkIfShared),
-              ],
+              children: [Icon(Icons.share), Text(appText.checkIfShared)],
             ),
           ),
           ClickablePopupMenuItem(
             value: ContextMenuActionEnum.copyUrl,
             child: Row(
               spacing: 8,
-              children: [
-                Icon(Icons.copy),
-                Text(appText.copyUrl),
-              ],
+              children: [Icon(Icons.copy), Text(appText.copyUrl)],
             ),
           ),
           ClickablePopupMenuItem(
             value: ContextMenuActionEnum.copyFilename,
             child: Row(
               spacing: 8,
-              children: [
-                Icon(Icons.file_copy),
-                Text(appText.copyFilename),
-              ],
+              children: [Icon(Icons.file_copy), Text(appText.copyFilename)],
             ),
           ),
           ClickablePopupMenuItem(
             value: ContextMenuActionEnum.deleteAsset,
             child: Row(
               spacing: 8,
-              children: [
-                Icon(Icons.delete),
-                Text(appText.deleteAssetFile),
-              ],
+              children: [Icon(Icons.delete), Text(appText.deleteAssetFile)],
             ),
           ),
           ClickablePopupMenuItem(
             value: ContextMenuActionEnum.replaceUrl,
             child: Row(
               spacing: 8,
-              children: [
-                Icon(Icons.find_replace),
-                Text(appText.replaceUrl),
-              ],
+              children: [Icon(Icons.find_replace), Text(appText.replaceUrl)],
             ),
           ),
         ],
@@ -192,7 +167,12 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               final mod = ref.read(selectedModProvider);
               if (context.mounted && mod != null) {
                 showReplaceUrlDialog(
-                    context, ref, asset, AssetTypeEnum.image, mod);
+                  context,
+                  ref,
+                  asset,
+                  AssetTypeEnum.image,
+                  mod,
+                );
               }
               break;
 
@@ -204,14 +184,11 @@ class ImagesViewerGridCard extends HookConsumerWidget {
                   .checkUrl(asset.url);
 
               if (!context.mounted) break;
-              showSnackBar(
-                context,
-                switch (status) {
-                  UrlStatus.live => appText.urlIsValid,
-                  UrlStatus.invalid => appText.urlIsNotValid,
-                  UrlStatus.unknown => appText.urlIsUnchecked,
-                },
-              );
+              showSnackBar(context, switch (status) {
+                UrlStatus.live => appText.urlIsValid,
+                UrlStatus.invalid => appText.urlIsNotValid,
+                UrlStatus.unknown => appText.urlIsUnchecked,
+              });
               break;
 
             case ContextMenuActionEnum.checkShared:
@@ -225,10 +202,11 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               if (!context.mounted) break;
               if (sharingMods.isEmpty) {
                 showSnackBar(
-                context,
-                ref.read(deleteAssetsProvider.notifier).canCheckSharing
-                    ? appText.assetNotShared
-                    : sharingUnknown);
+                  context,
+                  ref.read(deleteAssetsProvider.notifier).canCheckSharing
+                      ? appText.assetNotShared
+                      : sharingUnknown,
+                );
               } else {
                 showSharedAssetDialog(context, sharingMods);
               }
@@ -245,8 +223,8 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               final isShared = sharingMods.isNotEmpty;
               final warning =
                   ref.read(deleteAssetsProvider.notifier).canCheckSharing
-                      ? ''
-                      : '$sharingUnknown\n\n';
+                  ? ''
+                  : '$sharingUnknown\n\n';
               if (!context.mounted) break;
               final confirmed = await showDialog<bool>(
                 context: context,
@@ -280,6 +258,7 @@ class ImagesViewerGridCard extends HookConsumerWidget {
                         child: Text(appText.cancel),
                       ),
                       ElevatedButton.icon(
+                        style: primaryButtonStyle,
                         onPressed: () => Navigator.of(dialogContext).pop(true),
                         icon: Icon(Icons.delete),
                         label: Text(appText.delete),
@@ -293,7 +272,10 @@ class ImagesViewerGridCard extends HookConsumerWidget {
               final deleted = await ref
                   .read(deleteAssetsProvider.notifier)
                   .deleteSingleAsset(
-                      asset.filePath, AssetTypeEnum.image, selectedMod);
+                    asset.filePath,
+                    AssetTypeEnum.image,
+                    selectedMod,
+                  );
 
               if (!context.mounted) break;
               if (deleted) {
@@ -303,8 +285,9 @@ class ImagesViewerGridCard extends HookConsumerWidget {
                 final filename = getFileNameFromURL(asset.url);
                 await ref
                     .read(modsProvider.notifier)
-                    .refreshModsWithSharedAssets({filename},
-                        excludeEntryKey: selectedMod.entryKey);
+                    .refreshModsWithSharedAssets({
+                      filename,
+                    }, excludeEntryKey: selectedMod.entryKey);
                 // The log isn't visible from this page.
                 if (context.mounted) showSnackBar(context, appText.fileDeleted);
               } else {
@@ -322,42 +305,52 @@ class ImagesViewerGridCard extends HookConsumerWidget {
     final isHovered = useState(false);
     return Stack(
       children: [
-        Image.file(
-          File(asset.filePath!),
-          height: 256,
-          cacheHeight: (256 * MediaQuery.devicePixelRatioOf(context)).ceil(),
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) {
-            return Container(
-              color: Colors.black,
-              child: Center(
+        ClipRRect(
+          borderRadius: BorderRadius.circular(VaultShapes.cardRadius),
+          child: Image.file(
+            File(asset.filePath!),
+            height: 256,
+            cacheHeight: (256 * MediaQuery.devicePixelRatioOf(context)).ceil(),
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) {
+              return Container(
+                color: VaultColors.onControl,
+                child: Center(
                   child: Text(
-                appText.failedToLoadImage,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
+                    appText.failedToLoadImage,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white, fontSize: 24),
+                  ),
                 ),
-              )),
-            );
-          },
+              );
+            },
+          ),
         ),
         GestureDetector(
           onTapUp: (details) => showImagesViewerGridCardContextMenu(
-              context, ref, details.globalPosition, asset),
+            context,
+            ref,
+            details.globalPosition,
+            asset,
+          ),
           onDoubleTap: () {
             if (asset.filePath != null && asset.filePath!.isNotEmpty) {
               openFile(asset.filePath!);
             }
           },
           onSecondaryTapUp: (details) => showImagesViewerGridCardContextMenu(
-              context, ref, details.globalPosition, asset),
+            context,
+            ref,
+            details.globalPosition,
+            asset,
+          ),
           child: MouseRegion(
             onEnter: (event) => isHovered.value = true,
             onExit: (event) => isHovered.value = false,
             child: AnimatedContainer(
               duration: Duration(milliseconds: 150),
               decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(VaultShapes.cardRadius),
                 border: Border.all(
                   width: 4,
                   color: isHovered.value ? Colors.white : Colors.transparent,

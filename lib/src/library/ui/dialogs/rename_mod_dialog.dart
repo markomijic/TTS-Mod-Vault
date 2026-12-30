@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useState, useTextEditingController;
@@ -33,11 +34,9 @@ class RenameModDialog extends HookConsumerWidget {
 
       isRenaming.value = true;
 
-      await ref.read(modsProvider.notifier).renameMod(
-            mod,
-            name,
-            renameBackup: hasBackup && renameBackup.value,
-          );
+      await ref
+          .read(modsProvider.notifier)
+          .renameMod(mod, name, renameBackup: hasBackup && renameBackup.value);
 
       if (context.mounted) Navigator.of(context).pop();
     }
@@ -71,14 +70,16 @@ class RenameModDialog extends HookConsumerWidget {
                   TextField(
                     controller: nameController,
                     autofocus: true,
-                    cursorColor: Colors.black,
+                    cursorColor: VaultColors.onControl,
                     style: TextStyle(
-                        color: Colors.black, fontWeight: FontWeight.bold),
+                      color: VaultColors.onControl,
+                      fontWeight: FontWeight.bold,
+                    ),
                     onSubmitted: (_) {
                       if (!isRenaming.value) rename();
                     },
                     decoration: InputDecoration(
-                      fillColor: Colors.white,
+                      fillColor: VaultColors.field,
                       filled: true,
                       border: OutlineInputBorder(),
                     ),
@@ -88,8 +89,8 @@ class RenameModDialog extends HookConsumerWidget {
               if (hasBackup)
                 CheckboxListTile(
                   value: renameBackup.value,
-                  checkColor: Colors.black,
-                  activeColor: Colors.white,
+                  checkColor: VaultColors.onAccent,
+                  activeColor: VaultColors.accent,
                   visualDensity: VisualDensity.compact,
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,

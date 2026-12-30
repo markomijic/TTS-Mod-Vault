@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/app/help/links.dart'
     show nexusModsDownloadPageUrl;
@@ -33,6 +34,7 @@ Future<void> showDownloadLatestVersionDialog(
               child: Text(appText.nexusMods),
             ),
             ElevatedButton(
+              style: primaryButtonStyle,
               onPressed: () => Navigator.of(context).pop('github'),
               child: Text(appText.github),
             ),

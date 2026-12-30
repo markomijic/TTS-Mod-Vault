@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
+import 'package:tts_mod_vault/src/assets/asset_type.dart' show AssetTypeEnum;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
@@ -79,6 +80,52 @@ void main() {
       'showTitleOnCards': !container.read(settingsProvider).showTitleOnCards,
     }));
     expect(container.read(modsProvider), same(loaded));
+  });
+
+  test('the green tick is off by default and for older settings', () {
+    expect(SettingsState.defaultState().showCompleteTick, isFalse);
+    final older = SettingsState.defaultState().toJson()
+      ..remove('showCompleteTick');
+    expect(SettingsState.fromJson(older).showCompleteTick, isFalse);
+    final on = SettingsState.fromJson({...older, 'showCompleteTick': true});
+    expect(SettingsState.fromJson(on.toJson()).showCompleteTick, isTrue);
+  });
+
+  test('stored and compared names stay the same whatever their text', () {
+    for (final (key, names) in [
+      (
+        'defaultSortOption',
+        ['A-Z', 'Newest', 'Recently updated', 'Missing assets']
+      ),
+      (
+        'defaultBackupSortOption',
+        ['A-Z', 'Z-A', 'Largest', 'Smallest', 'Newest', 'Oldest']
+      ),
+    ]) {
+      expect([
+        for (final name in names) SettingsState.fromJson({key: name}).toJson()[key],
+      ], names);
+    }
+    expect([for (final type in AssetTypeEnum.values) type.folderName],
+        ['Assetbundles', 'Audio', 'Images', 'Models', 'PDF']);
+  });
+
+  test('a folder with Mods at the end of its name is searched first', () async {
+    final root = await Directory.systemTemp.createTemp('vault-folders-');
+    addTearDown(() => root.delete(recursive: true));
+    final dirs = container.read(directoriesProvider.notifier);
+    Future<String> make(String path) async =>
+        (await Directory(p.join(root.path, path)).create(recursive: true)).path;
+    final inside = await make(p.join('My TTS Mods', 'Mods'));
+    final custom = await make('TTS_Mods');
+    final usual = await make('Mods');
+    final none = await make('Empty');
+    expect(await dirs.resolveModsDirectory(p.dirname(inside)), inside);
+    expect(await dirs.resolveModsDirectory(inside), inside);
+    // Earlier versions took this, so it still has to work.
+    expect(await dirs.resolveModsDirectory(custom), custom);
+    expect(await dirs.resolveModsDirectory(root.path), usual);
+    expect(await dirs.resolveModsDirectory(none), isNull);
   });
 
   test('malformed preferences survive startup and failed writes stay private',

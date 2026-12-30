@@ -1,5 +1,4 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hooks_riverpod/legacy.dart' show StateProvider;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show cleanupProvider, deleteAssetsProvider;
 import 'package:tts_mod_vault/src/assets/cleanup/cleanup_state.dart'
@@ -17,16 +16,16 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider, refreshingSharedAssetsProvider;
-
-enum AppPage { mods, backups }
-
-final selectedPageProvider = StateProvider<AppPage>((ref) => AppPage.mods);
+    show
+        changingEntriesProvider,
+        modsProvider,
+        refreshingSharedAssetsProvider;
 
 final actionInProgressProvider = Provider<bool>((ref) {
   final modsAsyncValue = ref.watch(modsProvider);
   final downloadBusy = ref.watch(
-    downloadProvider.select((s) => s.isDownloading || s.isCheckingUrls),
+    downloadProvider.select(
+        (s) => s.isDownloading || s.isDownloadingMods || s.isCheckingUrls),
   );
   final bulkActionStatus = ref.watch(bulkActionsProvider).status;
   final cleanUpStatus = ref.watch(cleanupProvider).status;
@@ -34,6 +33,7 @@ final actionInProgressProvider = Provider<bool>((ref) {
   final backupStatus = ref.watch(backupProvider).status;
   final deletingBackup = ref.watch(existingBackupsProvider).deletingBackup;
   final refreshingSharedAssets = ref.watch(refreshingSharedAssetsProvider);
+  final isChangingEntry = ref.watch(changingEntriesProvider) > 0;
 
   return deleteAssetsStatus != DeleteAssetsStatusEnum.idle ||
       cleanUpStatus != CleanUpStatusEnum.idle ||
@@ -42,5 +42,6 @@ final actionInProgressProvider = Provider<bool>((ref) {
       downloadBusy ||
       modsAsyncValue is AsyncLoading ||
       deletingBackup ||
-      refreshingSharedAssets;
+      refreshingSharedAssets ||
+      isChangingEntry;
 });

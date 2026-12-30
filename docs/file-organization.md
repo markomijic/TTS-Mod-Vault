@@ -7,17 +7,27 @@ feature can stay flat.
 | Area under `lib/src/` | Responsibility |
 | --- | --- |
 | `app/` | Startup, navigation, application shell, theme, help and release checks |
-| `library/` | Mods, saves and saved objects, loading, selection, editing and filtering |
+| `library/` | Mods, saves and saved objects, loading, selection, editing and filtering, and the page that also shows the backups |
 | `assets/` | Asset names and types, local index, deletion, cleanup and previews |
-| `backups/` | Catalog, archive creation, inspection and restore |
+| `backups/` | Catalog, its list and details, archive creation, inspection and restore |
 | `downloads/` | Asset transfer, URL validation and download progress |
 | `workshop/` | Steam Workshop installation and replacement of local files |
 | `bulk_actions/` | Operations on multiple entries and their results |
 | `settings/` | Preferences and directory configuration |
-| `logging/` | Log entries, filtering and display |
-| `storage/` | Local persistence and migrations |
+| `logging/` | Log of actions and failures, its files and the panel |
+| `storage/` | Local persistence, its folder and migrations |
 | `shared/` | Reused widgets, dialogs, formatting, desktop integration and the shared Dio client |
-| `localization/` | Translation sources and generated localizations |
+| `localization/` | All text that users see, its generated code and `appText` to get it |
+
+The Mods and Backups grids share layout and reveal scrolling through
+[LibraryGrid](../lib/src/library/ui/grid/library_grid.dart). Their cards share
+[border and title styling](../lib/src/shared/widgets/grid_card_style.dart).
+Each feature owns selection, pointer actions, badges and title rules. Only the
+Mods grid pauses badge blur while scrolling. The log panel and the asset view share
+[ResizeHandle](../lib/src/shared/widgets/resize_handle.dart), the space to drag. The views
+of a mod, a backup and several of them share their
+[title, search and menu](../lib/src/shared/widgets/asset_view_parts.dart). The colors and shapes
+of the app are in [vault_style.dart](../lib/src/shared/widgets/vault_style.dart).
 
 ## Imports and ownership
 

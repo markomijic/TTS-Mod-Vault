@@ -1,3 +1,5 @@
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+
 typedef BulkResult<T> = ({List<T> results, bool wasCancelled});
 
 enum BulkActionsStatusEnum {
@@ -8,28 +10,33 @@ enum BulkActionsStatusEnum {
   downloadAndBackupAll,
   updateModsAll,
   importingBackups,
+  deletingBackups,
   deleteAssetsAll,
   checkUrlsAll;
 }
 
 enum BulkBackupBehaviorEnum {
-  skip('Skip'),
-  replace('Replace'),
-  replaceIfOutOfDate('Replace if out of date');
+  skip,
+  replace,
+  replaceIfOutOfDate;
 
-  final String label;
-
-  const BulkBackupBehaviorEnum(this.label);
+  String get label => switch (this) {
+        skip => appText.skip,
+        replace => appText.replace,
+        replaceIfOutOfDate => appText.replaceIfOutOfDate,
+      };
 }
 
 enum PostBackupDeletionEnum {
-  none('None'),
-  deleteNonSharedAssets('Delete non-shared assets'),
-  deleteAllAssets('Delete all assets');
+  none,
+  deleteNonSharedAssets,
+  deleteAllAssets;
 
-  final String label;
-
-  const PostBackupDeletionEnum(this.label);
+  String get label => switch (this) {
+        none => appText.none,
+        deleteNonSharedAssets => appText.deleteNonSharedAssets,
+        deleteAllAssets => appText.deleteAllAssets,
+      };
 }
 
 class BulkActionsState {

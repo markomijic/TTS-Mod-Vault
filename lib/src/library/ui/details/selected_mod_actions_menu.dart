@@ -1,8 +1,11 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:tts_mod_vault/src/shared/widgets/asset_view_parts.dart';
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'dart:ui' show ImageFilter;
 import 'package:tts_mod_vault/src/library/ui/dialogs/update_urls_dialog.dart'
     show showUpdateUrlsDialog;
 import 'package:tts_mod_vault/src/downloads/ui/url_check_results_dialog.dart'
@@ -22,6 +25,7 @@ import 'package:tts_mod_vault/src/assets/deletion/delete_assets_state.dart'
     show DeleteAssetsStatusEnum, SharedAssetInfo;
 import 'package:tts_mod_vault/src/assets/deletion/delete_assets.dart'
     show DeleteAssetsNotifier;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class SelectedModActionsMenu extends HookConsumerWidget {
   final Mod selectedMod;
@@ -33,18 +37,12 @@ class SelectedModActionsMenu extends HookConsumerWidget {
     final actionInProgress = ref.watch(actionInProgressProvider);
     final modsNotifier = ref.watch(modsProvider.notifier);
 
-    return MenuAnchor(
-      style: MenuStyle(
-        backgroundColor: WidgetStateProperty.all(Colors.white),
-      ),
-      menuChildren: <Widget>[
-        MenuItemButton(
-          style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-          ),
-          leadingIcon: Icon(Icons.image, color: Colors.black),
-          child: Text('View Images', style: TextStyle(color: Colors.black)),
+    return AssetViewMenu(
+      isEnabled: !actionInProgress,
+      children: [
+        AssetViewMenuItem(
+          icon: Icons.image,
+          text: appText.viewImages,
           onPressed: () async {
             if (actionInProgress) return;
 
@@ -53,14 +51,9 @@ class SelectedModActionsMenu extends HookConsumerWidget {
             }
           },
         ),
-        MenuItemButton(
-          style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-          ),
-          leadingIcon: Icon(Icons.link, color: Colors.black),
-          child: Text('Check for invalid URLs',
-              style: TextStyle(color: Colors.black)),
+        AssetViewMenuItem(
+          icon: Icons.link,
+          text: appText.checkForInvalidUrls,
           onPressed: () {
             if (actionInProgress) return;
 
@@ -68,14 +61,9 @@ class SelectedModActionsMenu extends HookConsumerWidget {
             showUrlCheckResults(navigator, ref, selectedMod);
           },
         ),
-        MenuItemButton(
-          style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-          ),
-          leadingIcon: Icon(Icons.copy, color: Colors.black),
-          child:
-              Text('Copy missing URLs', style: TextStyle(color: Colors.black)),
+        AssetViewMenuItem(
+          icon: Icons.copy,
+          text: appText.copyMissingUrls,
           onPressed: () async {
             if (actionInProgress) return;
 
@@ -85,7 +73,7 @@ class SelectedModActionsMenu extends HookConsumerWidget {
                 .toList();
 
             if (missingAssets.isEmpty && context.mounted) {
-              showSnackBar(context, 'No missing assets found');
+              showSnackBar(context, appText.noMissingAssetsFound);
 
               return;
             }
@@ -95,18 +83,13 @@ class SelectedModActionsMenu extends HookConsumerWidget {
 
             if (context.mounted) {
               showSnackBar(context,
-                  'Copied ${missingAssets.length} missing ${missingAssets.length > 1 ? 'URLs' : 'URL'} to clipboard');
+                  appText.copiedMissingUrls(missingAssets.length));
             }
           },
         ),
-        MenuItemButton(
-          style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-          ),
-          leadingIcon: Icon(Icons.delete_sweep, color: Colors.black),
-          child:
-              Text('Delete asset files', style: TextStyle(color: Colors.black)),
+        AssetViewMenuItem(
+          icon: Icons.delete_sweep,
+          text: appText.deleteAssetFiles,
           onPressed: () async {
             if (actionInProgress) return;
 
@@ -125,8 +108,6 @@ class SelectedModActionsMenu extends HookConsumerWidget {
                 break;
               case DeleteAssetsStatusEnum.awaitingConfirmation:
                 if (context.mounted) {
-                  final multipleAssets =
-                      deleteAssetsState.filesToDelete.length > 1;
                   final sharedInfo = deleteAssetsState.sharedAssetInfo;
 
                   // Build message about shared assets
@@ -134,26 +115,28 @@ class SelectedModActionsMenu extends HookConsumerWidget {
                   if (sharedInfo != null) {
                     if (sharedInfo.sharedWithMods > 0) {
                       sharedParts.add(
-                          '${sharedInfo.sharedWithMods} ${sharedInfo.sharedWithMods > 1 ? "mods" : "mod"}');
+                          appText.modCount(sharedInfo.sharedWithMods));
                     }
                     if (sharedInfo.sharedWithSaves > 0) {
                       sharedParts.add(
-                          '${sharedInfo.sharedWithSaves} ${sharedInfo.sharedWithSaves > 1 ? "saves" : "save"}');
+                          appText.saveCount(sharedInfo.sharedWithSaves));
                     }
                     if (sharedInfo.sharedWithSavedObjects > 0) {
                       sharedParts.add(
-                          '${sharedInfo.sharedWithSavedObjects} saved ${sharedInfo.sharedWithSavedObjects > 1 ? "objects" : "object"}');
+                        appText.savedObjectCount(
+                          sharedInfo.sharedWithSavedObjects,
+                        ),
+                      );
                     }
                   }
 
                   final sharedMessage = sharedParts.isNotEmpty
-                      ? '\n\nAssets shared with other ${sharedParts.join(", ")} will NOT be deleted.'
+                      ? appText.sharedAssetsKept(sharedParts.join(", "))
                       : '';
 
                   _showDeleteConfirmDialog(
                     context,
                     deleteAssetsState,
-                    multipleAssets,
                     sharedMessage,
                     sharedInfo,
                     deleteAssetsNotifier,
@@ -164,31 +147,17 @@ class SelectedModActionsMenu extends HookConsumerWidget {
                 }
                 break;
 
+              // The log says why there's nothing to confirm.
               case DeleteAssetsStatusEnum.completed:
-                if (context.mounted) {
-                  showSnackBar(context,
-                      deleteAssetsState.statusMessage ?? 'Operation completed');
-                }
-                deleteAssetsNotifier.resetState();
-                break;
-
               case DeleteAssetsStatusEnum.error:
-                if (context.mounted) {
-                  showSnackBar(context,
-                      deleteAssetsState.statusMessage ?? 'An error occurred');
-                }
                 deleteAssetsNotifier.resetState();
                 break;
             }
           },
         ),
-        MenuItemButton(
-          style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-          ),
-          leadingIcon: Icon(Icons.edit, color: Colors.black),
-          child: Text('Update URLs', style: TextStyle(color: Colors.black)),
+        AssetViewMenuItem(
+          icon: Icons.edit,
+          text: appText.updateUrls,
           onPressed: () async {
             if (actionInProgress) return;
 
@@ -207,30 +176,6 @@ class SelectedModActionsMenu extends HookConsumerWidget {
           },
         ),
       ],
-      builder: (
-        BuildContext context,
-        MenuController controller,
-        Widget? child,
-      ) {
-        return IconButton(
-          style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-            minimumSize: Size(32, 32),
-            maximumSize: Size(32, 32),
-          ),
-          onPressed: () {
-            if (actionInProgress) return;
-
-            if (controller.isOpen) {
-              controller.close();
-            } else {
-              controller.open();
-            }
-          },
-          icon: Icon(Icons.more_vert, size: 16),
-        );
-      },
     );
   }
 }
@@ -238,7 +183,6 @@ class SelectedModActionsMenu extends HookConsumerWidget {
 void _showDeleteConfirmDialog(
   BuildContext context,
   deleteAssetsState,
-  bool multipleAssets,
   String sharedMessage,
   SharedAssetInfo? sharedInfo,
   DeleteAssetsNotifier deleteAssetsNotifier,
@@ -256,17 +200,14 @@ void _showDeleteConfirmDialog(
         builder: (context, setState) {
           final safeCount = deleteAssetsState.filesToDelete.length;
           final sharedCount = deleteAssetsState.sharedFilesToDelete.length;
-          final totalCount =
-              includeShared ? safeCount + sharedCount : safeCount;
-          final isMultiple = totalCount != 1;
 
           String message;
           if (safeCount > 0) {
             message =
-                'Delete $safeCount ${isMultiple ? "asset files" : "asset file"} that ${isMultiple ? "are" : "is"} only used by this mod?$sharedMessage';
+                '${appText.deleteUnsharedAssets(safeCount)}$sharedMessage';
           } else {
             message =
-                'All assets are shared with other mods. Check the box below to delete them anyway.';
+                appText.onlySharedAssets;
           }
 
           return BackdropFilter(
@@ -283,8 +224,8 @@ void _showDeleteConfirmDialog(
                     if (hasSharedAssets) ...[
                       CheckboxListTile(
                         value: includeShared,
-                        checkColor: Colors.black,
-                        activeColor: Colors.white,
+                        checkColor: VaultColors.onAccent,
+                        activeColor: VaultColors.accent,
                         visualDensity: VisualDensity.compact,
                         onChanged: (value) {
                           setState(() {
@@ -292,7 +233,7 @@ void _showDeleteConfirmDialog(
                           });
                         },
                         title: Text(
-                          'Also delete $sharedCount shared ${sharedCount == 1 ? "asset" : "assets"}',
+                          appText.alsoDeleteShared(sharedCount),
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         controlAffinity: ListTileControlAffinity.leading,
@@ -304,7 +245,7 @@ void _showDeleteConfirmDialog(
                       spacing: 8,
                       children: [
                         Icon(Icons.warning_amber_rounded),
-                        Text('This action cannot be undone.'),
+                        Text(appText.thisActionCannotBeUndone),
                       ],
                     ),
                   ],
@@ -319,7 +260,7 @@ void _showDeleteConfirmDialog(
                       Navigator.of(context).pop('details');
                     },
                     icon: Icon(Icons.list),
-                    label: const Text('View Details'),
+                    label: Text(appText.viewDetails),
                   )
                 else
                   SizedBox.shrink(),
@@ -330,15 +271,16 @@ void _showDeleteConfirmDialog(
                   children: [
                     ElevatedButton(
                       onPressed: () => Navigator.of(context).pop('cancel'),
-                      child: const Text('Cancel'),
+                      child: Text(appText.cancel),
                     ),
                     ElevatedButton.icon(
+                      style: primaryButtonStyle,
                       onPressed: (safeCount > 0 || includeShared)
                           ? () => Navigator.of(context)
                               .pop(includeShared ? 'confirm_shared' : 'confirm')
                           : null,
                       icon: Icon(Icons.delete_outline),
-                      label: const Text('Delete'),
+                      label: Text(appText.delete),
                     ),
                   ],
                 ),
@@ -355,7 +297,7 @@ void _showDeleteConfirmDialog(
   switch (result) {
     case 'confirm':
       final deletedFilenames =
-          await deleteAssetsNotifier.executeDelete(includeShared: false);
+          await deleteAssetsNotifier.executeDelete(selectedMod);
       await modsNotifier.updateSelectedMod(selectedMod);
       if (deletedFilenames.isNotEmpty) {
         await modsNotifier.refreshModsWithSharedAssets(deletedFilenames.toSet(),
@@ -365,7 +307,8 @@ void _showDeleteConfirmDialog(
       break;
     case 'confirm_shared':
       final deletedSharedFilenames =
-          await deleteAssetsNotifier.executeDelete(includeShared: true);
+          await deleteAssetsNotifier.executeDelete(selectedMod,
+              includeShared: true);
       await modsNotifier.updateSelectedMod(selectedMod);
       if (deletedSharedFilenames.isNotEmpty) {
         await modsNotifier.refreshModsWithSharedAssets(
@@ -382,7 +325,6 @@ void _showDeleteConfirmDialog(
           _showDeleteConfirmDialog(
             context,
             deleteAssetsState,
-            multipleAssets,
             sharedMessage,
             sharedInfo,
             deleteAssetsNotifier,
@@ -409,6 +351,7 @@ Future<void> _showSharedAssetsDetailsDialog(
   // Get all mods to map entry keys to display names
   final allMods = ref.read(modsProvider.notifier).getAllMods();
   final modNameMap = {
+    ...ref.read(deleteAssetsProvider.notifier).hiddenNames,
     for (final mod in allMods)
       mod.entryKey: mod.saveName.isEmpty ? mod.jsonFileName : mod.saveName
   };
@@ -430,14 +373,14 @@ Future<void> _showSharedAssetsDetailsDialog(
       return BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
         child: AlertDialog(
-          title: const Text('Shared Assets Details'),
+          title: Text(appText.sharedAssetsDetails),
           content: SizedBox(
             width: 1000,
             //  height: 600,
             child: Theme(
               data: Theme.of(builderContext).copyWith(
                 textSelectionTheme: TextSelectionThemeData(
-                  selectionColor: Colors.grey[850],
+                  selectionColor: VaultColors.row,
                 ),
               ),
               child: SelectionArea(
@@ -481,9 +424,10 @@ Future<void> _showSharedAssetsDetailsDialog(
           actions: [
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
+              child: Text(appText.close),
             ),
             ElevatedButton.icon(
+              style: primaryButtonStyle,
               onPressed: () async {
                 final allText = modEntries.map((entry) {
                   final name = modNameMap[entry.key] ?? entry.key;
@@ -493,11 +437,11 @@ Future<void> _showSharedAssetsDetailsDialog(
                 await copyToClipboard(builderContext, allText,
                     showSnackBarAfterCopying: false);
                 if (builderContext.mounted) {
-                  showSnackBar(builderContext, 'Copied to clipboard');
+                  showSnackBar(builderContext, appText.copiedToClipboard);
                 }
               },
               icon: Icon(Icons.copy_all),
-              label: const Text('Copy All'),
+              label: Text(appText.copyAll),
             ),
           ],
         ),

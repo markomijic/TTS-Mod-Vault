@@ -8,9 +8,7 @@ import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter_state.d
 
 class BackupSortAndFilterNotifier
     extends StateNotifier<BackupSortAndFilterState> {
-  final Ref ref;
-
-  BackupSortAndFilterNotifier(this.ref)
+  BackupSortAndFilterNotifier(Ref ref)
       : super(BackupSortAndFilterState.initial(
             ref.read(settingsProvider).defaultBackupSortOption));
 
@@ -58,9 +56,5 @@ class BackupSortAndFilterNotifier
 
   void clearFilteredMatchStatuses() {
     state = state.copyWith(filteredMatchStatuses: {});
-  }
-
-  void resetState() {
-    state = BackupSortAndFilterState.initial();
   }
 }

@@ -15,42 +15,71 @@ import 'package:tts_mod_vault/src/backups/backup_state.dart'
         BackupState,
         BackupStatusEnum,
         FilepathsIsolateData;
+import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
+    show FileVersion, SharedBackups;
 import 'package:tts_mod_vault/src/backups/creation/backup_writer.dart'
-    show writeBackup;
+    show nameInBackup, writeBackup;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkActionsStatusEnum;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
+import 'package:tts_mod_vault/src/library/library_providers.dart'
+    show modsProvider;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show existingBackupsProvider;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
     show bulkActionsProvider;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/backups/backup_filename.dart'
     show getBackupFilenameByMod;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BackupNotifier extends StateNotifier<BackupState> {
   final Ref ref;
 
   BackupNotifier(this.ref) : super(const BackupState());
 
-  void resetMessage() {
-    state = state.copyWith(message: "");
+  /// Which entries of the library as it is now can share a backup.
+  SharedBackups sharedBackups() {
+    final directories = ref.read(directoriesProvider);
+    return SharedBackups(
+      ref.read(modsProvider.notifier).getAllMods(),
+      forceJsonName: ref.read(settingsProvider).forceBackupJsonFilename,
+      nameInBackup: (mod) => nameInBackup(
+        mod.jsonFilePath,
+        savesPath: directories.savesDir,
+        savesParentPath: p.dirname(directories.savesDir),
+        modsParentPath: p.dirname(directories.modsDir),
+      ),
+    );
   }
 
   /// Metadata-only archives succeed with an empty set of asset paths.
-  Future<BackupOutcome> createBackup(Mod mod, [String? backupDirectory]) async {
+  /// Fails without [replaceExisting] if there's already a file to be replaced,
+  /// and with [replaceOnly] if that file has another version.
+  Future<BackupOutcome> createBackup(
+    Mod mod, {
+    String? backupDirectory,
+    required bool replaceExisting,
+    FileVersion? replaceOnly,
+  }) async {
     final hasFolder = backupDirectory != null && backupDirectory.isNotEmpty;
     state = BackupState(
       status: hasFolder
           ? BackupStatusEnum.backingUp
           : BackupStatusEnum.awaitingBackupFolder,
     );
+    final log = ref.read(logProvider.notifier);
+    // A bulk action has its own first and last line.
+    final isBulk =
+        ref.read(bulkActionsProvider).status != BulkActionsStatusEnum.idle;
 
     try {
       final defaultDir = ref.read(directoriesProvider).backupsDir;
@@ -61,6 +90,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
             );
       if (folder == null) return const BackupOutcome.cancelled();
       state = state.copyWith(status: BackupStatusEnum.backingUp);
+      if (!isBulk) log.info(appText.backupStarted(mod.saveName), mod: mod);
 
       final directories = ref.read(directoriesProvider);
       final notifier = ref.read(directoriesProvider.notifier);
@@ -88,6 +118,8 @@ class BackupNotifier extends StateNotifier<BackupState> {
         await _runWriter(BackupIsolateData(
           filePaths: sources.files,
           targetBackupFilePath: target.path,
+          replaceExisting: replaceExisting,
+          replaceOnly: replaceOnly,
           modsParentPath: Directory(directories.modsDir).parent.path,
           savesParentPath: Directory(directories.savesDir).parent.path,
           savesPath: directories.savesDir,
@@ -100,7 +132,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
       final stat = await target.stat();
       if (stat.type != FileSystemEntityType.file || stat.size <= 0) {
         throw FileSystemException(
-          'Backup unavailable after writing',
+          appText.backupUnavailableAfterWriting,
           target.path,
         );
       }
@@ -113,21 +145,24 @@ class BackupNotifier extends StateNotifier<BackupState> {
         fileSize: stat.size,
       ));
 
-      var message = 'Backup created and verified at ${target.path}';
       if (sources.missing > 0 || sources.ambiguous > 0) {
-        final warning = 'Skipped assets: ${sources.missing} missing, '
-            '${sources.ambiguous} ambiguous.';
-        ref.read(logProvider.notifier).addWarning('${mod.saveName}: $warning');
-        message = '$message\n$warning';
-      }
-      if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
-        state = state.copyWith(message: message);
+        log.warning(
+          appText.backupFinishedIncomplete(
+            mod.saveName,
+            sources.missing,
+            sources.ambiguous,
+          ),
+          details: {appText.detailBackup: target.path},
+          mod: mod,
+        );
+      } else if (!isBulk) {
+        log.success(appText.backupFinishedAndVerified(mod.saveName),
+            details: {appText.detailBackup: target.path}, mod: mod);
       }
       return BackupOutcome.created(sources.assets);
     } catch (error) {
-      final message = 'Backup failed for ${mod.saveName}: $error';
-      ref.read(logProvider.notifier).addError(message);
-      state = state.copyWith(message: message);
+      log.error(appText.backupFailed(mod.saveName, failureReason(error)),
+          mod: mod);
       return const BackupOutcome.failed();
     } finally {
       state = state.copyWith(status: BackupStatusEnum.idle);

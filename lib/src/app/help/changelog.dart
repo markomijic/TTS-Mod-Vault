@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 void showChangelogDialog(BuildContext context) {
   showDialog(
@@ -9,7 +10,7 @@ void showChangelogDialog(BuildContext context) {
       return BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
         child: AlertDialog(
-          title: Text('Changelog'),
+          title: Text(appText.changelog),
           content: SizedBox(
             width: 950,
             child: SingleChildScrollView(
@@ -24,7 +25,7 @@ void showChangelogDialog(BuildContext context) {
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: Text('Close'),
+              child: Text(appText.close),
             )
           ],
         ),

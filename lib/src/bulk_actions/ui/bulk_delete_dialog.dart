@@ -1,11 +1,13 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show PostBackupDeletionEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkDeleteDialog extends HookConsumerWidget {
   final String title;
@@ -19,8 +21,9 @@ class BulkDeleteDialog extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedDeletion =
-        useState(PostBackupDeletionEnum.deleteNonSharedAssets);
+    final selectedDeletion = useState(
+      PostBackupDeletionEnum.deleteNonSharedAssets,
+    );
 
     final options = PostBackupDeletionEnum.values
         .where((e) => e != PostBackupDeletionEnum.none)
@@ -36,14 +39,15 @@ class BulkDeleteDialog extends HookConsumerWidget {
               const Spacer(),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+                child: Text(appText.cancel),
               ),
               ElevatedButton(
+                style: primaryButtonStyle,
                 onPressed: () {
                   onConfirm.call(selectedDeletion.value);
                   Navigator.pop(context);
                 },
-                child: const Text('Confirm'),
+                child: Text(appText.delete),
               ),
             ],
           ),
@@ -60,18 +64,14 @@ class BulkDeleteDialog extends HookConsumerWidget {
             Row(
               spacing: 8,
               children: [
-                const Expanded(
-                  child: Text('Shared assets:'),
-                ),
+                Expanded(child: Text(appText.sharedAssets)),
                 DropdownButton<PostBackupDeletionEnum>(
                   mouseCursor: SystemMouseCursors.click,
                   value: selectedDeletion.value,
-                  dropdownColor: Colors.white,
+                  dropdownColor: VaultColors.menu,
+                  borderRadius: BorderRadius.circular(VaultShapes.radius),
                   style: TextStyle(color: Colors.white),
-                  underline: Container(
-                    height: 2,
-                    color: Colors.white,
-                  ),
+                  underline: Container(height: 2, color: VaultColors.line),
                   focusColor: Colors.transparent,
                   selectedItemBuilder: (BuildContext context) {
                     return options.map<Widget>((item) {
@@ -89,7 +89,7 @@ class BulkDeleteDialog extends HookConsumerWidget {
                       value: deletion,
                       child: Text(
                         deletion.label,
-                        style: const TextStyle(color: Colors.black),
+                        style: const TextStyle(color: VaultColors.onControl),
                       ),
                     );
                   }).toList(),

@@ -1,4 +1,6 @@
-import 'dart:io' show File;
+import 'dart:async' show unawaited;
+import 'dart:io' show File, Platform, RedirectException;
+import 'dart:isolate' show Isolate;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:dio/dio.dart'
@@ -8,7 +10,7 @@ import 'package:dio/dio.dart'
         DioException,
         DioExceptionType,
         Options,
-        Response,
+        ResponseBody,
         ResponseType;
 import 'package:tts_mod_vault/src/workshop/workshop_install.dart'
     show InstallResult, InstallStatus, installWorkshopItem;
@@ -16,14 +18,18 @@ import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:image/image.dart' as img;
+import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
+    show coverChanged;
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
     show DownloadModUpdatesResult, ModUpdateResult, ModUpdateStatus;
 import 'package:tts_mod_vault/src/workshop/download_by_id_result.dart'
     show DownloadByIdResult, DownloadByIdSummary;
+import 'package:tts_mod_vault/src/downloads/download_rules.dart';
 import 'package:tts_mod_vault/src/downloads/download_state.dart'
     show DownloadState;
-import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
-    show DownloadValidationResult, DomainReachabilityResult;
+import 'package:tts_mod_vault/src/downloads/transfer.dart' show downloadToFile;
+import 'package:tts_mod_vault/src/downloads/domain_reachability_result.dart'
+    show DomainReachabilityResult;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/mod.dart'
@@ -31,18 +37,23 @@ import 'package:tts_mod_vault/src/library/mod.dart'
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider;
+    show libraryUrlsProvider, modsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
+    show BulkActionsStatusEnum;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
-import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show storageProvider;
 import 'package:tts_mod_vault/src/assets/asset_extension.dart'
     show getExtensionByType;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
-    show getFileNameFromURL, newSteamUserContentUrl;
+    show getFileNameFromURL;
 
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum DownloadStatus { completed, cancelled, busy }
 
@@ -56,14 +67,32 @@ Future<Uint8List> readDownloadHeader(File file) async {
   }
 }
 
+/// The cover for a Workshop image, or null if it can't be decoded.
+Uint8List? _coverFrom(Uint8List bytes) {
+  final original = img.decodeImage(bytes);
+  if (original == null) return null;
+  final resized = img.copyResizeCropSquare(
+    original,
+    size: 256,
+    interpolation: img.Interpolation.cubic,
+  );
+  return img.encodePng(resized, level: 0);
+}
+
+// Outside of the notifier, because a closure there would also send the notifier.
+Future<Uint8List?> _coverInWorker(Uint8List bytes) =>
+    Isolate.run(() => _coverFrom(bytes));
+
 class DownloadOutcome {
   final DownloadStatus status;
   final Set<String> filenames;
   final Mod? mod;
-  final DownloadValidationResult? validation;
+
+  /// How many files could not be downloaded. The log has a line for each.
+  final int failed;
 
   const DownloadOutcome(this.status,
-      {this.filenames = const {}, this.mod, this.validation});
+      {this.filenames = const {}, this.mod, this.failed = 0});
 }
 
 class DownloadNotifier extends StateNotifier<DownloadState> {
@@ -79,6 +108,9 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
   DownloadNotifier(this.ref, this.dio) : super(const DownloadState());
 
   CancelToken? _activeDownload;
+
+  bool get _isBusy =>
+      _activeDownload != null || state.isDownloading || state.isCheckingUrls;
 
   Future<void> cancelAllDownloads() async {
     if (_activeDownload == null && _cancelTokens.isEmpty) return;
@@ -109,42 +141,53 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
 
   Future<DownloadOutcome> _runDownloads(Map<AssetTypeEnum, List<String>> groups,
       {Mod? mod, bool deferSharedRefresh = false}) async {
-    if (_activeDownload != null ||
-        state.isDownloading ||
-        state.isCheckingUrls) {
-      return const DownloadOutcome(DownloadStatus.busy);
-    }
+    if (_isBusy) return const DownloadOutcome(DownloadStatus.busy);
     final token = _activeDownload = CancelToken();
     final downloaded = <String>{};
+    final log = ref.read(logProvider.notifier);
+    var failed = 0;
     try {
-      state = const DownloadState(
-          isDownloading: true, statusMessage: 'Starting download');
-      if (mod != null) {
-        ref
-            .read(logProvider.notifier)
-            .addInfo('Starting download for: ${mod.saveName}');
-      }
+      state = DownloadState(
+          isDownloading: true, statusMessage: appText.startingDownload);
+      // A bulk action has its own first and last line.
+      final isBulk =
+          ref.read(bulkActionsProvider).status != BulkActionsStatusEnum.idle;
+      final title = mod?.saveName ?? appText.filesWord;
+      if (!isBulk) log.info(appText.downloadStarted(title), mod: mod);
       for (final group in groups.entries) {
         if (token.isCancelled) break;
-        downloaded.addAll(await _downloadGroup(group.value, group.key, token));
+        final result =
+            await _downloadGroup(group.value, group.key, token, mod);
+        downloaded.addAll(result.filenames);
+        failed += result.failed;
       }
+      // Before the refresh, because Cancel can't undo finished downloads.
+      final wasCancelled = token.isCancelled;
       Mod? updated;
-      DownloadValidationResult? validation;
       if (mod != null) {
         final library = ref.read(modsProvider.notifier);
         updated = await library.updateSelectedMod(mod);
         if (!deferSharedRefresh && downloaded.isNotEmpty) {
-          await library.refreshModsWithSharedAssets(downloaded,
-              excludeEntryKey: mod.entryKey);
+          try {
+            await library.refreshModsWithSharedAssets(downloaded,
+                excludeEntryKey: mod.entryKey);
+          } catch (error) {
+            log.error(appText.fileCountsMayBeOld(failureReason(error)));
+          }
         }
-        if (!token.isCancelled) {
-          validation = await validateModAfterDownload(updated);
-        }
-        final log = ref.read(logProvider.notifier);
-        if (token.isCancelled) {
-          log.addWarning('Download cancelled: ${mod.saveName}');
+      }
+      // Last, so that it appears when the progress bar goes away.
+      if (!isBulk) {
+        final counts = appText.downloadedCounts(
+          appText.fileCount(downloaded.length),
+          failed > 0 ? appText.andFailed(failed) : '',
+        );
+        if (wasCancelled) {
+          log.warning(appText.modDownloadCancelled(title, counts), mod: mod);
+        } else if (failed > 0) {
+          log.warning(appText.modDownloadFinished(title, counts), mod: mod);
         } else {
-          log.addSuccess('Download completed: ${mod.saveName}');
+          log.success(appText.modDownloadFinished(title, counts), mod: mod);
         }
       }
       return DownloadOutcome(
@@ -153,84 +196,53 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
               : DownloadStatus.completed,
           filenames: downloaded,
           mod: updated,
-          validation: token.isCancelled ? null : validation);
+          failed: failed);
     } finally {
       _activeDownload = null;
       state = const DownloadState();
     }
   }
 
-  // MARK: DL URL
-  Future<void> _downloadUrl(
+  // MARK: DL FILE
+  /// Downloads [url] to [file]. Tries Steam links also with a / at the end.
+  /// Returns whether the server only had a web page.
+  Future<bool> _downloadFile(
     String url,
-    String tempPath,
+    File file,
     CancelToken cancelToken, {
     void Function(double fraction)? onProgress,
   }) async {
-    await dio.download(
-      url,
-      tempPath,
-      cancelToken: cancelToken,
-      options: Options(receiveTimeout: const Duration(seconds: 60)),
-      onReceiveProgress: (received, total) {
-        if (total <= 0) return;
-        onProgress?.call(received / total);
-      },
-    );
-  }
+    final other = steamUrlWithSlash(url);
+    Future<bool> attempt(String url) async {
+      final headers = await downloadToFile(dio, url, file,
+          cancelToken: cancelToken, onProgress: onProgress);
+      return isWebPage(await readDownloadHeader(file),
+          contentType: headers['content-type']?.firstOrNull);
+    }
 
-  // MARK: DL URL w/ retry
-  /// Wraps [_downloadUrl] with exponential backoff for transient failures.
-  /// Retries on connection/receive timeouts, connection errors, and 5xx.
-  /// Does not retry on cancel or 4xx.
-  Future<void> _downloadUrlWithRetry(
-    String url,
-    String tempPath,
-    CancelToken cancelToken, {
-    void Function(double fraction)? onProgress,
-    int maxAttempts = 3,
-  }) async {
-    int attempt = 0;
-    while (true) {
-      attempt++;
-      try {
-        await _downloadUrl(url, tempPath, cancelToken, onProgress: onProgress);
-        return;
-      } on DioException catch (e) {
-        if (attempt >= maxAttempts ||
-            cancelToken.isCancelled ||
-            !_isRetryableDioError(e)) {
-          rethrow;
-        }
-        final delayMs = 500 * (1 << (attempt - 1)); // 500, 1000, 2000
-        debugPrint(
-          'Retrying download (attempt ${attempt + 1}/$maxAttempts) '
-          'after ${delayMs}ms for $url: ${e.type}',
-        );
-        await Future.any<void>([
-          Future.delayed(Duration(milliseconds: delayMs)),
-          cancelToken.whenCancel.then<void>((_) {})
-        ]);
-        if (cancelToken.isCancelled) rethrow;
+    try {
+      if (!await attempt(url)) return false;
+    } on DioException catch (e) {
+      if (other == null ||
+          cancelToken.isCancelled ||
+          e.response == null ||
+          urlStatusOf(e.response!.statusCode, isHtml: false) !=
+              UrlStatus.invalid) {
+        rethrow;
       }
     }
-  }
-
-  bool _isRetryableDioError(DioException e) {
-    if (e.type == DioExceptionType.cancel) return false;
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.receiveTimeout ||
-        e.type == DioExceptionType.connectionError) {
-      return true;
-    }
-    final code = e.response?.statusCode;
-    return code != null && code >= 500 && code < 600;
+    return other == null || cancelToken.isCancelled || await attempt(other);
   }
 
   // MARK: DL FILES
-  Future<List<String>> _downloadGroup(List<String> modAssetListUrls,
-      AssetTypeEnum type, CancelToken cancelToken) async {
-    if (modAssetListUrls.isEmpty || cancelToken.isCancelled) return [];
+  Future<({List<String> filenames, int failed})> _downloadGroup(
+      List<String> modAssetListUrls,
+      AssetTypeEnum type,
+      CancelToken cancelToken,
+      Mod? mod) async {
+    if (modAssetListUrls.isEmpty || cancelToken.isCancelled) {
+      return (filenames: const <String>[], failed: 0);
+    }
 
     final urls = modAssetListUrls.where((url) {
       final fileName = getFileNameFromURL(url);
@@ -239,14 +251,40 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           .doesAssetFileExist(fileName, type);
     }).toList();
 
+    // Links can differ only in characters that the file name leaves out. They
+    // share a file, so one worker takes them, and the next one is only needed
+    // if the one before fails. Linux keeps names apart that differ in case.
+    final jobs = <String, List<String>>{};
+    for (final url in urls) {
+      final name = getFileNameFromURL(url);
+      (jobs[Platform.isLinux ? name : name.toLowerCase()] ??= []).add(url);
+    }
+    final queue = jobs.values.toList();
+
     // Track successful downloads
     final List<(String, String)> successfulDownloads = [];
+
+    var failed = 0;
+    void logFailure(String url, String reason) {
+      failed++;
+      ref
+          .read(logProvider.notifier)
+          .error(
+            appText.assetNotDownloaded(
+              mod == null ? '' : '${mod.saveName}: ',
+              type.fileLabel,
+              reason,
+            ),
+            details: {appText.detailUrl: url, appText.detailReason: reason},
+            mod: mod,
+          );
+    }
 
     try {
       state = state.copyWith(
         isDownloading: true,
         progress: 0.01,
-        statusMessage: 'Downloading ${type.label}',
+        statusMessage: appText.downloadingType(type.label),
       );
 
       final ignoredDomains = ref.read(settingsProvider).ignoredDomains;
@@ -264,24 +302,23 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         );
         final p = ((completed + fractional) / urls.length).clamp(0.0, 1.0);
         state = state.copyWith(
-          statusMessage: 'Downloading ${type.label} $completed/${urls.length}',
+          statusMessage: appText.downloadingTypeProgress(
+            type.label,
+            completed,
+            urls.length,
+          ),
           progress: p,
         );
       }
 
-      Future<void> processOne(int jobId, String originalUrl) async {
+      Future<bool> processOne(int jobId, String originalUrl,
+          void Function(String url, String reason) onFailure) async {
         String? tempPath;
         String urlForLog = originalUrl;
 
         try {
           // Skip if URL domain is in ignored list
-          if (ignoredDomains.isNotEmpty) {
-            final uri = Uri.tryParse(originalUrl);
-            if (uri != null &&
-                ignoredDomains.any((d) => uri.host.contains(d))) {
-              return;
-            }
-          }
+          if (isExcludedDomain(originalUrl, ignoredDomains)) return false;
 
           // Set filename and path
           final fileName = getFileNameFromURL(originalUrl);
@@ -289,7 +326,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
               ref.read(directoriesProvider.notifier).getDirectoryByType(type);
           final url =
               await resolveUrlWithScheme(originalUrl, cancelToken: cancelToken);
-          if (cancelToken.isCancelled) return;
+          if (cancelToken.isCancelled) return false;
           urlForLog = url;
           tempPath = p.join(directory, '${fileName}_temp');
 
@@ -298,44 +335,21 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
             publishProgress();
           }
 
-          try {
-            await _downloadUrlWithRetry(
-              url,
-              tempPath,
-              cancelToken,
-              onProgress: onProgress,
-            );
-          } on DioException catch (e) {
-            // Check is Steam CDN url missing a trailing '/'
-            if (e.response?.statusCode == 404 &&
-                url.startsWith(newSteamUserContentUrl) &&
-                !url.endsWith('/')) {
-              await _downloadUrlWithRetry(
-                '$url/',
-                tempPath,
-                cancelToken,
-                onProgress: onProgress,
-              );
-            } else {
-              rethrow;
-            }
-          }
-
           final tempFile = File(tempPath);
+          final isPage = await _downloadFile(url, tempFile, cancelToken,
+              onProgress: onProgress);
           final bytes = await readDownloadHeader(tempFile);
-          final firstContent = String.fromCharCodes(bytes);
-          bool isErrorPage = false;
 
-          // Check for HTML error pages
-          if (firstContent.contains('<html>') ||
-              firstContent.contains('<!DOCTYPE')) {
-            debugPrint("File is a HTML error page");
-            isErrorPage = true;
-          }
-
-          if (cancelToken.isCancelled || isErrorPage) {
+          if (cancelToken.isCancelled || isPage || bytes.isEmpty) {
             if (await tempFile.exists()) {
               await tempFile.delete();
+            }
+            if (!cancelToken.isCancelled) {
+              onFailure(
+                  url,
+                  isPage
+                      ? appText.serverSentWebPage
+                      : appText.serverSentEmptyFile);
             }
           } else {
             final finalPath = p.join(
@@ -346,6 +360,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
 
             // Track successful download
             successfulDownloads.add((fileName, finalPath));
+            return true;
           }
         } catch (e) {
           if (tempPath != null) {
@@ -362,13 +377,12 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           if (e is DioException && e.type == DioExceptionType.cancel) {
             debugPrint('Download cancelled for $urlForLog');
           } else {
-            debugPrint('Error occurred while downloading files: $e');
+            onFailure(urlForLog, failureReason(e));
           }
         } finally {
           progressByJob.remove(jobId);
-          completed++;
-          publishProgress();
         }
+        return false;
       }
 
       // Hand-rolled worker pool: each worker pulls the next URL by atomic
@@ -379,15 +393,41 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       final workers = List.generate(workerCount, (_) async {
         while (true) {
           if (cancelToken.isCancelled) return;
-          if (nextIndex >= urls.length) return;
+          if (nextIndex >= queue.length) return;
           final myIndex = nextIndex++;
-          await processOne(myIndex, urls[myIndex]);
+          final sameFile = queue[myIndex];
+          // Only failures if none of the links gave the file.
+          final failures = <(String, String)>[];
+          for (final url in sameFile) {
+            final isDone = await processOne(
+                myIndex, url, (url, reason) => failures.add((url, reason)));
+            if (isDone) {
+              failures.clear();
+              break;
+            }
+            if (cancelToken.isCancelled) break;
+          }
+          for (final (url, reason) in failures) {
+            logFailure(url, reason);
+          }
+          completed += sameFile.length;
+          publishProgress();
         }
       });
 
       await Future.wait(workers);
     } catch (e) {
-      debugPrint('downloadAllFiles error: $e');
+      failed++;
+      ref
+          .read(logProvider.notifier)
+          .error(
+            appText.assetNotDownloaded(
+              mod == null ? '' : '${mod.saveName}: ',
+              type.label,
+              failureReason(e),
+            ),
+            mod: mod,
+          );
     } finally {
       // Add successful downloads to existing assets list
       if (successfulDownloads.isNotEmpty) {
@@ -400,7 +440,10 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       }
     }
 
-    return successfulDownloads.map((e) => e.$1).toList();
+    return (
+      filenames: successfulDownloads.map((e) => e.$1).toList(),
+      failed: failed,
+    );
   }
 
   // MARK: Resolve URL
@@ -409,111 +452,111 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
     CancelToken? cancelToken,
   }) async {
     // If URL already starts with http/https, return it directly
-    if (url.startsWith('http://') || url.startsWith('https://')) {
+    if (url.startsWith(RegExp('https?://', caseSensitive: false))) {
       return url;
     }
 
     final httpsUrl = 'https://$url';
     final httpUrl = 'http://$url';
 
-    if (await _checkUrl(httpsUrl, cancelToken: cancelToken)) {
+    if (_parseHttpUri(url) == null) return url;
+
+    final secure = await _checkUrl(httpsUrl, cancelToken: cancelToken);
+    if (secure == UrlStatus.live || cancelToken?.isCancelled == true) {
       return httpsUrl;
-    } else if (cancelToken?.isCancelled != true &&
-        await _checkUrl(httpUrl, cancelToken: cancelToken)) {
-      return httpUrl;
-    } else {
-      return url; // Could not resolve; return original
     }
+    final plain = await _checkUrl(httpUrl, cancelToken: cancelToken);
+    // If neither works, the one with a clear answer gives the real reason.
+    return plain == UrlStatus.live ||
+            secure == UrlStatus.unknown && plain == UrlStatus.invalid
+        ? httpUrl
+        : httpsUrl;
   }
 
   // MARK: Check URL
   /// Core URL checking logic (no scheme resolution to avoid circular dependency)
-  /// Returns true if the URL returns a valid response (200-399 status code)
-  /// First tries HEAD request, then falls back to GET if HEAD fails (some servers don't support HEAD)
-  Future<bool> _checkUrl(String url, {CancelToken? cancelToken}) async {
-    // Steam/Akamai serves dead UGC assets as an HTML error page. Depending on
-    // the edge node this can come back with a 200 status (not just 404), so a
-    // status-only check would wrongly mark it live. A real asset never has an
-    // HTML content type, so treat text/html as a dead asset.
-    bool isHtmlErrorPage(Response response) {
-      final contentType =
-          response.headers.value('content-type')?.toLowerCase() ?? '';
-      return contentType.contains('text/html');
-    }
+  Future<UrlStatus> _checkUrl(String url, {CancelToken? cancelToken}) async {
+    if (_parseHttpUri(url) == null) return UrlStatus.invalid;
+    final status = await _probeUrl(url, cancelToken);
+    final other = steamUrlWithSlash(url);
+    // The same second attempt as in a download.
+    return status == UrlStatus.invalid && other != null
+        ? _probeUrl(other, cancelToken)
+        : status;
+  }
 
-    try {
-      // Try HEAD request first (faster, doesn't download content)
+  /// First tries HEAD request, then falls back to GET if HEAD fails (some servers don't support HEAD)
+  Future<UrlStatus> _probeUrl(String url, CancelToken? cancelToken) async {
+    Future<UrlStatus> request(String method) async {
+      // Ends the connection if the server sends more than the wanted part.
+      final requestToken = CancelToken();
+      if (cancelToken != null) {
+        if (cancelToken.isCancelled) throw cancelToken.cancelError!;
+        unawaited(cancelToken.whenCancel.then(requestToken.cancel));
+      }
       try {
-        final headResponse = await dio.request(
+        final response = await dio.request<ResponseBody>(
           url,
-          cancelToken: cancelToken,
+          cancelToken: requestToken,
           options: Options(
-            method: 'HEAD',
-            validateStatus: (status) => status != null && status < 500,
+            method: method,
+            responseType: ResponseType.stream,
+            // Only the start, to check if the URL works
+            headers: method == 'GET' ? {'Range': 'bytes=0-99'} : null,
+            validateStatus: (_) => true,
             followRedirects: true,
             maxRedirects: 5,
             sendTimeout: const Duration(seconds: 15),
             receiveTimeout: const Duration(seconds: 15),
           ),
         );
-
-        // Consider 2xx and 3xx as live, unless it's an HTML error page
-        if (headResponse.statusCode != null &&
-            headResponse.statusCode! < 400 &&
-            !isHtmlErrorPage(headResponse)) {
-          return true;
+        final contentType = response.headers['content-type']?.firstOrNull ?? '';
+        var isHtml = contentType.toLowerCase().contains('text/html');
+        final status = response.statusCode ?? 0;
+        final body = response.data;
+        if (isHtml &&
+            body != null &&
+            method == 'GET' &&
+            status >= 200 &&
+            status < 300) {
+          // Some servers say so for every file. The content decides, as in a
+          // download.
+          final start = <int>[];
+          await for (final data in body.stream) {
+            start.addAll(data);
+            if (start.length >= 100) break;
+          }
+          isHtml = isWebPage(start.take(100).toList(), contentType: contentType);
         }
-      } catch (headError) {
-        if (headError is DioException &&
-            headError.type == DioExceptionType.cancel) {
-          rethrow;
-        }
-        debugPrint('HEAD request failed for $url, trying GET: $headError');
+        return urlStatusOf(response.statusCode, isHtml: isHtml);
+      } finally {
+        requestToken.cancel();
       }
+    }
 
-      // Fallback to GET request with range header (only download first byte to check if URL works)
-      final getResponse = await dio.request(
-        url,
-        cancelToken: cancelToken,
-        options: Options(
-          method: 'GET',
-          headers: {
-            'Range': 'bytes=0-0', // Only request first byte
-          },
-          validateStatus: (status) => status != null && status < 500,
-          followRedirects: true,
-          maxRedirects: 5,
-          sendTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 15),
-        ),
-      );
-
-      // Consider 2xx (200-299) and partial content (206) as live
-      // Also accept 3xx redirects, unless it's an HTML error page
-      return getResponse.statusCode != null &&
-          (getResponse.statusCode! < 400 || getResponse.statusCode == 206) &&
-          !isHtmlErrorPage(getResponse);
+    try {
+      try {
+        if (await request('HEAD') == UrlStatus.live) return UrlStatus.live;
+      } on DioException catch (e) {
+        if (e.type == DioExceptionType.cancel) rethrow;
+        debugPrint('HEAD request failed for $url, trying GET: $e');
+      }
+      return await request('GET');
     } catch (e) {
-      return false;
+      // Redirects without end don't go away.
+      return e is DioException && e.error is RedirectException
+          ? UrlStatus.invalid
+          : UrlStatus.unknown;
     }
   }
 
-  // MARK: Is URL Live
-  /// Checks if a URL is live (not invalid/404)
-  /// Returns true if the URL returns a valid response (200-399 status code)
-  /// First tries HEAD request, then falls back to GET if HEAD fails (some servers don't support HEAD)
-  Future<bool> isUrlLive(String url, {CancelToken? cancelToken}) async {
-    try {
-      // Resolve URL with scheme if needed
-      final resolvedUrl = await resolveUrlWithScheme(
-        url,
-        cancelToken: cancelToken,
-      );
-      return await _checkUrl(resolvedUrl, cancelToken: cancelToken);
-    } catch (e) {
-      debugPrint('Error checking URL $url: $e');
-      return false;
-    }
+  /// Whether the file behind [url] can be downloaded, as far as the server says.
+  Future<UrlStatus> checkUrl(String url, {CancelToken? cancelToken}) async {
+    final resolvedUrl = await resolveUrlWithScheme(
+      url,
+      cancelToken: cancelToken,
+    );
+    return _checkUrl(resolvedUrl, cancelToken: cancelToken);
   }
 
   Uri? _parseHttpUri(String url) {
@@ -637,7 +680,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         isCheckingUrls: true,
         cancelledDownloads: false,
         progress: 0.0,
-        statusMessage: 'Checked 0/${entries.length} domains',
+        statusMessage: appText.checkedDomainsNone(entries.length),
       );
 
       var nextIndex = 0;
@@ -664,7 +707,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           completed++;
           state = state.copyWith(
             progress: completed / entries.length,
-            statusMessage: 'Checked $completed/${entries.length} domains',
+            statusMessage: appText.checkedDomains(completed, entries.length),
           );
         }
       });
@@ -693,114 +736,10 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       ...modsState.mods,
       ...modsState.saves,
     }.map((mod) => mod.entryKey).toSet();
-    final allCachedUrls = ref.read(storageProvider).getAllModUrls();
-    final urls = allCachedUrls.entries
+    final urls = ref.read(libraryUrlsProvider).all.entries
         .where((entry) => includedEntryKeys.contains(entry.key))
-        .expand((entry) => entry.value?.keys ?? <String>[]);
+        .expand((entry) => entry.value.toMap().keys);
     return checkDomainsForUrls(urls, forceRefresh: true);
-  }
-
-  Future<DownloadValidationResult> validateModAfterDownload(Mod mod) async {
-    if (mod.modType == ModTypeEnum.savedObject) {
-      return DownloadValidationResult(modName: mod.saveName);
-    }
-
-    final missingAssets =
-        mod.getAllAssets().where((asset) => !asset.fileExists).toList();
-    if (missingAssets.isEmpty) {
-      await ref.read(modsProvider.notifier).updateModInvalidUrls(mod, []);
-      return DownloadValidationResult(modName: mod.saveName);
-    }
-
-    final domainResults = await checkDomainsForUrls(
-      missingAssets.map((asset) => asset.url),
-    );
-    if (_lastDomainCheckWasCancelled) {
-      return DownloadValidationResult(modName: mod.saveName);
-    }
-    final unreachableDomains = domainResults
-        .where((result) => !result.isReachable)
-        .map((result) => result.domain)
-        .toList();
-
-    final unreachableDomainSet = unreachableDomains.toSet();
-    final urls = missingAssets
-        .map((asset) => asset.url)
-        .where((url) {
-          final domain = _parseHttpUri(url)?.host.toLowerCase();
-          return domain == null || !unreachableDomainSet.contains(domain);
-        })
-        .toSet()
-        .toList();
-
-    // Do not classify URLs on inaccessible domains. Continue checking URLs on
-    // reachable domains so one blocked host does not hide unrelated invalid
-    // resources.
-    if (urls.isEmpty) {
-      return DownloadValidationResult(
-        modName: mod.saveName,
-        unreachableDomains: unreachableDomains,
-      );
-    }
-
-    final invalidUrls = <String>[];
-    final configuredWorkers = ref.read(settingsProvider).concurrentDownloads;
-    final workerCount =
-        configuredWorkers < urls.length ? configuredWorkers : urls.length;
-    final checkToken = CancelToken();
-    _cancelTokens.add(checkToken);
-
-    try {
-      state = state.copyWith(
-        isCheckingUrls: true,
-        cancelledDownloads: false,
-        progress: 0.0,
-        statusMessage: 'Checked 0/${urls.length} resources',
-      );
-
-      var nextIndex = 0;
-      var completed = 0;
-      final workers = List.generate(workerCount, (_) async {
-        while (!checkToken.isCancelled && nextIndex < urls.length) {
-          final url = urls[nextIndex++];
-          if (!await isUrlLive(url, cancelToken: checkToken)) {
-            invalidUrls.add(url);
-          }
-          if (checkToken.isCancelled) return;
-
-          completed++;
-          state = state.copyWith(
-            progress: completed / urls.length,
-            statusMessage: 'Checked $completed/${urls.length} resources',
-          );
-        }
-      });
-      await Future.wait(workers);
-    } finally {
-      _cancelTokens.remove(checkToken);
-      state = state.copyWith(
-        isCheckingUrls: false,
-        progress: 0.0,
-        statusMessage: null,
-        cancelledDownloads: false,
-      );
-    }
-
-    if (checkToken.isCancelled) {
-      return DownloadValidationResult(modName: mod.saveName);
-    }
-
-    if (unreachableDomains.isEmpty) {
-      await ref
-          .read(modsProvider.notifier)
-          .updateModInvalidUrls(mod, invalidUrls);
-    }
-
-    return DownloadValidationResult(
-      modName: mod.saveName,
-      unreachableDomains: unreachableDomains,
-      invalidUrls: invalidUrls,
-    );
   }
 
   // MARK: Check all URLs
@@ -811,9 +750,21 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       ({
         List<String> invalidUrls,
         List<String> unreachableDomains,
+        List<String> uncheckedUrls,
         bool cancelled,
       })> checkModUrlsLive(Mod mod, {bool forceDomainRefresh = true}) async {
     final invalidUrls = <String>[];
+    final uncheckedUrls = <String>[];
+    final log = ref.read(logProvider.notifier);
+    final isBulk =
+        ref.read(bulkActionsProvider).status != BulkActionsStatusEnum.idle;
+    void logCancelled() {
+      if (!isBulk) {
+        log.warning(appText.urlCheckOfEntryCancelled(mod.saveName), mod: mod);
+      }
+    }
+
+    if (!isBulk) log.info(appText.urlCheckStarted(mod.saveName), mod: mod);
 
     final allAssets = mod.getAllAssets();
     final domainResults = await checkDomainsForUrls(
@@ -821,9 +772,11 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       forceRefresh: forceDomainRefresh,
     );
     if (_lastDomainCheckWasCancelled) {
+      logCancelled();
       return (
         invalidUrls: invalidUrls,
         unreachableDomains: const <String>[],
+        uncheckedUrls: uncheckedUrls,
         cancelled: true,
       );
     }
@@ -849,7 +802,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         // "Cancelling" at the start of a fresh check.
         cancelledDownloads: false,
         progress: 0.0,
-        statusMessage: 'Checked 0/${assetsToCheck.length} URLs',
+        statusMessage: appText.checkedUrlsNone(assetsToCheck.length),
       );
 
       // Worker-pool (same pattern as downloadFiles): each worker pulls the next
@@ -861,7 +814,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
 
       void publishProgress() {
         state = state.copyWith(
-          statusMessage: 'Checked $completed/${assetsToCheck.length} URLs',
+          statusMessage: appText.checkedUrls(completed, assetsToCheck.length),
           progress: assetsToCheck.isEmpty
               ? 1.0
               : (completed / assetsToCheck.length).clamp(0.0, 1.0),
@@ -875,9 +828,10 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           final myIndex = nextIndex++;
 
           final asset = assetsToCheck[myIndex];
-          final isLive = await isUrlLive(asset.url, cancelToken: checkToken);
+          final status = await checkUrl(asset.url, cancelToken: checkToken);
           if (checkToken.isCancelled) return;
-          if (!isLive) invalidUrls.add(asset.url);
+          if (status == UrlStatus.invalid) invalidUrls.add(asset.url);
+          if (status == UrlStatus.unknown) uncheckedUrls.add(asset.url);
 
           completed++;
           publishProgress();
@@ -896,22 +850,52 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       );
     }
     if (checkToken.isCancelled) {
+      logCancelled();
       // Return partial results without persisting them on the mod.
       return (
         invalidUrls: invalidUrls,
         unreachableDomains: unreachableDomains,
+        uncheckedUrls: uncheckedUrls,
         cancelled: true,
       );
     }
 
     if (unreachableDomains.isEmpty) {
-      await ref
+      ref
           .read(modsProvider.notifier)
-          .updateModInvalidUrls(mod, invalidUrls);
+          .updateModInvalidUrls(mod, invalidUrls,
+              isComplete: uncheckedUrls.isEmpty);
+    }
+    if (invalidUrls.isNotEmpty ||
+        unreachableDomains.isNotEmpty ||
+        uncheckedUrls.isNotEmpty) {
+      log.warning(
+        '${mod.saveName}: ${[
+          if (invalidUrls.isNotEmpty)
+            appText.invalidUrlCount(invalidUrls.length),
+          if (unreachableDomains.isNotEmpty)
+            appText.unreachableDomainCount(unreachableDomains.length),
+          if (uncheckedUrls.isNotEmpty)
+            appText.uncheckedUrlCount(uncheckedUrls.length),
+        ].join(', ')}',
+        details: {
+          if (invalidUrls.isNotEmpty)
+            appText.detailInvalid: invalidUrls.join('\n'),
+          if (unreachableDomains.isNotEmpty)
+            appText.detailUnreachable: unreachableDomains.join('\n'),
+          if (uncheckedUrls.isNotEmpty)
+            appText.detailUnchecked: uncheckedUrls.join('\n'),
+        },
+        mod: mod,
+      );
+    } else if (!isBulk) {
+      log.success(appText.urlCheckOfEntryFinished(mod.saveName),
+          mod: mod);
     }
     return (
       invalidUrls: invalidUrls,
       unreachableDomains: unreachableDomains,
+      uncheckedUrls: uncheckedUrls,
       cancelled: false,
     );
   }
@@ -921,22 +905,35 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
     required List<Mod> mods,
     bool forceUpdate = false,
   }) async {
-    if (mods.isEmpty) {
+    if (mods.isEmpty || _isBusy) {
       return const DownloadModUpdatesResult(
         results: [],
         successCount: 0,
         failCount: 0,
         skippedCount: 0,
-        summaryMessage: 'No mods selected',
       );
+    }
+    final token = _activeDownload = CancelToken();
+    if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
+      ref
+          .read(logProvider.notifier)
+          .info(
+            appText.modUpdateStarted(
+              mods.length == 1
+                  ? mods.first.saveName
+                  : appText.modCount(mods.length),
+            ),
+            mod: mods.length == 1 ? mods.first : null,
+          );
     }
 
     try {
       state = state.copyWith(
         isDownloading: true,
         progress: 0.01,
-        statusMessage:
-            mods.length == 1 ? 'Updating ${mods[0].saveName}' : 'Updating mods',
+        statusMessage: mods.length == 1
+            ? appText.updatingMod(mods[0].saveName)
+            : appText.updatingMods,
       );
 
       final results = <ModUpdateResult>[];
@@ -944,6 +941,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
       int updated = 0;
       int current = 0;
       for (var i = 0; i < mods.length; i++) {
+        if (token.isCancelled) break;
         final mod = mods[i];
         final id = mod.jsonFileName;
         final result = await _downloadSingleMod(
@@ -951,54 +949,73 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           targetDirectory: p.dirname(mod.jsonFilePath),
           currentIndex: i,
           totalCount: mods.length,
+          cancelToken: token,
           localEpoch:
               forceUpdate ? null : int.tryParse(mod.dateTimeStamp ?? '') ?? 0,
         );
+        if (result.status == InstallStatus.cancelled) break;
         final status = switch (result.status) {
           InstallStatus.installed => ModUpdateStatus.updated,
           InstallStatus.current => ModUpdateStatus.upToDate,
           InstallStatus.needsReindex ||
-          InstallStatus.failed =>
+          InstallStatus.failed ||
+          InstallStatus.cancelled =>
             ModUpdateStatus.failed,
         };
         if (status == ModUpdateStatus.updated) updated++;
         if (status == ModUpdateStatus.upToDate) current++;
-        if (result.error != null) errors.add('[$id] ${result.error}');
+        if (result.error != null) {
+          errors.add('[$id] ${result.error}');
+          final log = ref.read(logProvider.notifier);
+          if (result.status == InstallStatus.needsReindex) {
+            log.warning(appText.updatedNotInLibrary(mod.saveName),
+                details: {appText.detailReason: result.error!}, mod: mod);
+          } else {
+            log.error(appText.modNotUpdated(mod.saveName, '${result.error}'),
+                mod: mod);
+          }
+        }
         results.add(ModUpdateResult(
-            modId: id,
             modName: mod.saveName,
             status: status,
             errorMessage: result.error));
         state = state.copyWith(
             progress: (i + 1) / mods.length,
-            statusMessage: 'Updating mods ${i + 1}/${mods.length}');
+            statusMessage: appText.updatingModsProgress(i + 1, mods.length));
       }
-      String summary = 'Updated $updated of ${mods.length - current} mods';
-      if (current > 0) summary += ' ($current already up to date)';
-      if (current == mods.length) {
-        summary = mods.length == 1
-            ? 'Mod is already up to date'
-            : 'All mods are already up to date';
-      } else if (updated == 1 && mods.length == 1) {
-        summary = 'Updated ${mods.first.saveName}';
-      }
-      if (errors.isNotEmpty) {
-        ref
-            .read(logProvider.notifier)
-            .addWarning('$summary (${errors.length} failed)');
-        summary += '\n\nFailed:\n${errors.join('\n')}';
-      } else if (updated > 0) {
-        ref.read(logProvider.notifier).addSuccess(summary);
+      // Each failure has a line already, and a bulk action adds its own result.
+      if (token.isCancelled && results.length < mods.length) {
+        if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
+          ref.read(logProvider.notifier).warning(
+              appText.modUpdateCancelled(mods.length == 1
+                  ? mods.first.saveName
+                  : appText.modCount(mods.length)),
+              mod: mods.length == 1 ? mods.first : null);
+        }
+      } else if (errors.isEmpty &&
+          ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
+        final only = mods.length == 1 ? mods.first : null;
+        final String summary;
+        if (only != null && current == 1) {
+          summary = appText.modUpToDate(only.saveName);
+        } else if (only != null && updated == 1) {
+          summary = appText.updatedMod(only.saveName);
+        } else if (current == mods.length) {
+          summary = appText.allModsUpToDate;
+        } else {
+          summary = appText.updatedModsOf(updated, mods.length - current) +
+              (current > 0 ? appText.andUpToDate(current) : '');
+        }
+        ref.read(logProvider.notifier).success(summary, mod: only);
       }
       return DownloadModUpdatesResult(
           results: results,
           successCount: updated,
           failCount: errors.length,
-          skippedCount: current,
-          summaryMessage: summary);
+          skippedCount: current);
     } finally {
-      state = state.copyWith(
-          isDownloading: false, progress: 0, statusMessage: null);
+      _activeDownload = null;
+      state = const DownloadState();
     }
   }
 
@@ -1008,19 +1025,24 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
     required String targetDirectory,
   }) async {
     if (modIds.isEmpty) {
-      return 'No mod IDs provided';
+      return appText.noModIdsProvided;
     }
+    if (_isBusy) return appText.anotherActionRunning;
+    final token = _activeDownload = CancelToken();
 
+    final log = ref.read(logProvider.notifier);
+    log.info(appText.workshopDownloadStarted(appText.modCount(modIds.length)));
     try {
       state = state.copyWith(
-        // isDownloading: true, // Commented out to not show download progress bar in selected mod view
+        isDownloadingMods: true,
         progress: 0.01,
-        statusMessage: 'Downloading mods',
+        statusMessage: appText.downloadingMods,
       );
 
       final downloadResults = <DownloadByIdResult>[];
 
       for (int i = 0; i < modIds.length; i++) {
+        if (token.isCancelled) break;
         final modId = modIds[i].trim();
         if (modId.isEmpty) continue;
 
@@ -1029,57 +1051,56 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
           targetDirectory: targetDirectory,
           currentIndex: i,
           totalCount: modIds.length,
+          cancelToken: token,
         );
+        if (result.status == InstallStatus.cancelled) break;
         downloadResults.add(DownloadByIdResult(
           modId: modId,
           modName: result.name,
           success: result.status == InstallStatus.installed,
           errorMessage: result.error,
         ));
+        if (result.status != InstallStatus.installed) {
+          log.error(
+            appText.workshopMod(modId, result.error ?? appText.notDownloaded),
+          );
+        }
 
         // Update progress after completing current mod
         state = state.copyWith(
-          statusMessage: 'Downloading mods ${i + 1}/${modIds.length}',
+          statusMessage: appText.downloadingModsProgress(i + 1, modIds.length),
           progress: ((i + 1) / modIds.length).clamp(0.0, 1.0),
         );
       }
 
-      state = state.copyWith(
-        isDownloading: false,
-        progress: 0.0,
-        statusMessage: null,
-      );
-
       final summary = DownloadByIdSummary(downloadResults);
+      final attempted = downloadResults.isNotEmpty;
+      if (token.isCancelled && downloadResults.length < modIds.length) {
+        log.warning(appText.workshopDownloadCancelled(
+          summary.successCount,
+          appText.modCount(modIds.length),
+        ));
+        return attempted ? summary.toDisplayString() : '';
+      }
       final message = summary.toDisplayString();
 
-      if (modIds.length == 1) {
-        if (summary.successCount > 0) {
-          ref.read(logProvider.notifier).addSuccess(message);
-        } else {
-          ref.read(logProvider.notifier).addError(message);
-        }
+      final result = appText.workshopDownloadFinished(
+        summary.successCount,
+        appText.modCount(summary.totalCount),
+      );
+      if (summary.failCount > 0) {
+        log.warning(result);
       } else {
-        if (summary.failCount > 0) {
-          ref.read(logProvider.notifier).addWarning(
-                'Downloaded ${summary.successCount} of ${summary.totalCount} mods successfully (${summary.failCount} failed)',
-              );
-        } else {
-          ref.read(logProvider.notifier).addSuccess(
-                'Downloaded ${summary.successCount} of ${summary.totalCount} mods successfully',
-              );
-        }
+        log.success(result);
       }
 
       return message;
     } catch (e) {
-      state = state.copyWith(
-        isDownloading: false,
-        progress: 0.0,
-        statusMessage: null,
-      );
-      ref.read(logProvider.notifier).addError('Download mods by ID error: $e');
-      return 'Error: $e';
+      log.error(appText.workshopDownloadFailed(failureReason(e)));
+      return appText.errorReason(e);
+    } finally {
+      _activeDownload = null;
+      state = const DownloadState();
     }
   }
 
@@ -1089,6 +1110,7 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
     required String targetDirectory,
     required int currentIndex,
     required int totalCount,
+    required CancelToken cancelToken,
     int? localEpoch,
   }) =>
       installWorkshopItem(
@@ -1096,12 +1118,15 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         id: modId,
         directory: targetDirectory,
         localEpoch: localEpoch,
+        cancelToken: cancelToken,
         progress: (fraction) {
           state =
               state.copyWith(progress: (currentIndex + fraction) / totalCount);
         },
         savePreview: (url) => _downloadAndResizeImage(
-            imageUrl: url, modId: modId, targetDirectory: targetDirectory),
+            imageUrl: url,
+            modId: modId,
+            targetDirectory: targetDirectory),
         index: (path) async {
           final mod = await ref
               .read(modsProvider.notifier)
@@ -1131,19 +1156,15 @@ class DownloadNotifier extends StateNotifier<DownloadState> {
         return;
       }
 
-      final originalImage = img.decodeImage(bytes);
-      if (originalImage == null) {
+      final cover = await _coverInWorker(bytes);
+      if (cover == null) {
         debugPrint('Failed to decode image');
         return;
       }
 
-      final resizedImage = img.copyResizeCropSquare(
-        originalImage,
-        size: 256,
-        interpolation: img.Interpolation.cubic,
-      );
       final finalPath = p.join(targetDirectory, '$modId.png');
-      await File(finalPath).writeAsBytes(img.encodePng(resizedImage, level: 0));
+      await File(finalPath).writeAsBytes(cover);
+      coverChanged(finalPath);
       debugPrint('Image saved to: $finalPath');
     } catch (e) {
       debugPrint('Error processing image: $e');

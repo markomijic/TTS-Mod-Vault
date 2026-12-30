@@ -20,9 +20,14 @@ for n in [100, 1000, 5000, 10000]:
             if size != n or mode != m:
                 continue
             trials.add(t)
-            assert u == {"cold": n, "warm": 0, "one": 1}[mode]
+            # Newer runs read all definitions in every mode.
+            assert u in ({"cold": n, "warm": 0, "one": 1}[mode], n)
+            # Runs before 25 December 2026 have the first set. Newer ones have no
+            # separate preparation.
             a, h, d, w = [marks[k] for k in (
-                "getting initial", "creating adaptive", "Starting ", "All isolates")]
+                ("getting initial", "creating adaptive", "Starting ", "All isolates")
+                if "creating adaptive" in marks
+                else ("scanned", "looked up", "looked up", "read"))]
             assert 0 <= a <= h <= d <= w <= total
             data.append([
                 total/1000, a/1000, (h-a)/1000, (d-h)/1000, (w-d)/1000,

@@ -22,6 +22,17 @@ import 'package:tts_mod_vault/src/storage/storage_providers.dart'
     show storageProvider;
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
 
+/// Makes a junction on Windows, because links need special rights there.
+Future<void> _linkFolder(String link, String target) async {
+  if (Platform.isWindows) {
+    final result =
+        await Process.run('cmd', ['/c', 'mklink', '/J', link, target]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+  } else {
+    await Link(link).create(target);
+  }
+}
+
 void main() {
   late ProviderContainer container;
   late Directory root;
@@ -111,6 +122,47 @@ void main() {
     expect(paths(), live);
     await catalog.deleteBackup(renamed);
     expect(container.read(backupSortAndFilterProvider).backupFolders, isEmpty);
+  });
+
+  test('a scan covers subfolders at any depth but not linked folders', () async {
+    final direct = await add('.', 1, 'Direct.ttsmod');
+    final deep = await add(p.join('A', 'B', 'C', 'D', 'E'), 2);
+    final outside = await Directory(p.join(root.path, 'Outside')).create();
+    await File(p.join(outside.path, 'Hidden.ttsmod')).create();
+    for (final (name, target) in [
+      ('Shortcut', outside.path),
+      ('Folder.ttsmod', outside.path),
+      ('Loop', backups.path),
+    ]) {
+      await _linkFolder(p.join(backups.path, 'A', name), target);
+    }
+    await catalog.loadExistingBackups();
+    expect(paths(),
+        unorderedEquals([p.normalize(direct.filepath), deep.filepath]));
+  });
+
+  test('a scan finds linked backup files, and ignores broken links', () async {
+    final elsewhere = await File(p.join(root.path, 'Elsewhere', 'Game.ttsmod'))
+        .create(recursive: true);
+    await elsewhere.writeAsBytes(ZipEncoder().encode(Archive()
+      ..addFile(ArchiveFile.string('Mods/Workshop/piece.json', '{}'))));
+    final linked = p.join(backups.path, 'Linked.TTSMOD');
+    await Link(linked).create(elsewhere.path);
+    await Link(p.join(backups.path, 'Broken.ttsmod'))
+        .create(p.join(root.path, 'Missing.ttsmod'));
+    await catalog.loadExistingBackups();
+    expect(paths(), [linked]);
+    final backup = container.read(existingBackupsProvider).backups.single;
+    expect(backup.fileSize, await elsewhere.length());
+  }, skip: Platform.isWindows ? 'Links to files need special rights' : false);
+
+  test('the backup folder can be a link', () async {
+    await add(p.join('A', 'B'), 1);
+    final link = p.join(root.path, 'Link to backups');
+    await _linkFolder(link, backups.path);
+    container.read(directoriesProvider.notifier).updateBackupsDirectory(link);
+    await catalog.loadExistingBackups();
+    expect(paths(), [p.join(link, 'A', 'B', 'Game.ttsmod')]);
   });
 
   test('a tied match is stable across rescans and deleting it falls back',

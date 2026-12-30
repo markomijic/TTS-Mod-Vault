@@ -1,3 +1,4 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
@@ -20,7 +21,7 @@ class BackupSortButton extends HookConsumerWidget {
 
     return MenuAnchor(
       style: MenuStyle(
-        backgroundColor: WidgetStateProperty.all(Colors.white),
+        backgroundColor: WidgetStateProperty.all(VaultColors.menu),
       ),
       builder: (context, controller, child) {
         return ElevatedButton.icon(
@@ -34,8 +35,8 @@ class BackupSortButton extends HookConsumerWidget {
             }
           },
           style: ButtonStyle(
-            backgroundColor: WidgetStateProperty.all(Colors.white),
-            foregroundColor: WidgetStateProperty.all(Colors.black),
+            backgroundColor: WidgetStateProperty.all(VaultColors.button),
+            foregroundColor: WidgetStateProperty.all(VaultColors.onControl),
           ),
           icon: const Icon(
             Icons.sort,
@@ -56,9 +57,9 @@ class BackupSortButton extends HookConsumerWidget {
             return MenuItemButton(
               closeOnActivate: true,
               style: MenuItemButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                iconColor: Colors.black,
+                backgroundColor: VaultColors.menu,
+                foregroundColor: VaultColors.onControl,
+                iconColor: VaultColors.onControl,
               ),
               child: Row(
                 spacing: 8,

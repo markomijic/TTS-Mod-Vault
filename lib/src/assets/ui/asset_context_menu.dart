@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' show WidgetRef;
 import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
@@ -7,9 +8,7 @@ import 'package:tts_mod_vault/src/shared/widgets/clickable_popup_menu_item.dart'
 import 'package:tts_mod_vault/src/library/ui/dialogs/replace_url_dialog.dart'
     show showReplaceUrlDialog;
 import 'package:tts_mod_vault/src/assets/ui/shared_asset_helpers.dart'
-    show buildSharedAssetSummary, showSharedAssetDialog;
-import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
-    show showDownloadValidationResultsDialog;
+    show buildSharedAssetSummary, sharingUnknown, showSharedAssetDialog;
 import 'package:tts_mod_vault/src/library/ui/menus/context_menu_action.dart'
     show ContextMenuActionEnum;
 import 'package:tts_mod_vault/src/assets/asset.dart'
@@ -18,6 +17,7 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show deleteAssetsProvider;
+import 'package:tts_mod_vault/src/downloads/download_rules.dart' show UrlStatus;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
@@ -32,6 +32,7 @@ import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show getFileNameFromURL;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 /// Shows the shared asset context menu (Open File, Open in Explorer, Open URL,
 /// Check if invalid/shared, Copy, Download, Delete, Replace URL) at [position].
@@ -47,11 +48,8 @@ void showAssetContextMenu(
 ) {
   showMenu(
     context: context,
-    color: Theme.of(context).scaffoldBackgroundColor,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-      side: BorderSide(color: Colors.white, width: 2),
-    ),
+    color: VaultColors.chip,
+    shape: VaultShapes.panel,
     position: RelativeRect.fromLTRB(
       position.dx,
       position.dy,
@@ -69,7 +67,7 @@ void showAssetContextMenu(
           value: ContextMenuActionEnum.openFile,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.file_open), Text('Open File')],
+            children: [Icon(Icons.file_open), Text(appText.openFile)],
           ),
         ),
       if (asset.fileExists)
@@ -77,39 +75,48 @@ void showAssetContextMenu(
           value: ContextMenuActionEnum.openInExplorer,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.folder_open), Text('Open in File Explorer')],
+            children: [
+              Icon(Icons.folder_open),
+              Text(appText.openInFileExplorer),
+            ],
           ),
         ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.openInBrowser,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.open_in_browser), Text('Open URL in Browser')],
+          children: [
+            Icon(Icons.open_in_browser),
+            Text(appText.openUrlInBrowser),
+          ],
         ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.checkUrl,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.link), Text('Check if invalid')],
+          children: [Icon(Icons.link), Text(appText.checkIfInvalid)],
         ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.checkShared,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.share), Text('Check if shared')],
+          children: [Icon(Icons.share), Text(appText.checkIfShared)],
         ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.copyUrl,
-        child: Row(spacing: 8, children: [Icon(Icons.copy), Text('Copy URL')]),
+        child: Row(
+          spacing: 8,
+          children: [Icon(Icons.copy), Text(appText.copyUrl)],
+        ),
       ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.copyFilename,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.file_copy), Text('Copy Filename')],
+          children: [Icon(Icons.file_copy), Text(appText.copyFilename)],
         ),
       ),
       if (!asset.fileExists)
@@ -117,7 +124,7 @@ void showAssetContextMenu(
           value: ContextMenuActionEnum.download,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.download), Text('Download')],
+            children: [Icon(Icons.download), Text(appText.download)],
           ),
         ),
       if (asset.fileExists)
@@ -125,14 +132,14 @@ void showAssetContextMenu(
           value: ContextMenuActionEnum.deleteAsset,
           child: Row(
             spacing: 8,
-            children: [Icon(Icons.delete), Text('Delete asset file')],
+            children: [Icon(Icons.delete), Text(appText.deleteAssetFile)],
           ),
         ),
       ClickablePopupMenuItem(
         value: ContextMenuActionEnum.replaceUrl,
         child: Row(
           spacing: 8,
-          children: [Icon(Icons.find_replace), Text('Replace URL')],
+          children: [Icon(Icons.find_replace), Text(appText.replaceUrl)],
         ),
       ),
     ],
@@ -154,7 +161,7 @@ void showAssetContextMenu(
         case ContextMenuActionEnum.openInBrowser:
           final result = await openUrl(asset.url);
           if (!result && context.mounted) {
-            showSnackBar(context, "Failed to open: ${asset.url}");
+            showSnackBar(context, appText.failedToOpen(asset.url));
           }
           break;
 
@@ -186,29 +193,31 @@ void showAssetContextMenu(
           final selectedMod = ref.read(selectedModProvider);
           if (selectedMod == null) break;
 
-          final downloaded = await ref
+          await ref
               .read(downloadProvider.notifier)
               .downloadFiles(
                 modAssetListUrls: [asset.url],
                 type: type,
                 mod: selectedMod,
               );
-          if (context.mounted && downloaded.validation != null) {
-            await showDownloadValidationResultsDialog(context, [
-              downloaded.validation!,
-            ]);
-          }
           break;
 
         case ContextMenuActionEnum.checkUrl:
           if (!context.mounted) break;
 
-          final isLive = await ref
+          final status = await ref
               .read(downloadProvider.notifier)
-              .isUrlLive(asset.url);
+              .checkUrl(asset.url);
 
           if (!context.mounted) break;
-          showSnackBar(context, isLive ? 'URL is valid' : 'URL is not valid');
+          showSnackBar(
+            context,
+            switch (status) {
+              UrlStatus.live => appText.urlIsValid,
+              UrlStatus.invalid => appText.urlIsNotValid,
+              UrlStatus.unknown => appText.urlIsUnchecked,
+            },
+          );
           break;
 
         case ContextMenuActionEnum.checkShared:
@@ -221,7 +230,11 @@ void showAssetContextMenu(
 
           if (!context.mounted) break;
           if (sharingMods.isEmpty) {
-            showSnackBar(context, 'Asset is not shared with other mods');
+            showSnackBar(
+                context,
+                ref.read(deleteAssetsProvider.notifier).canCheckSharing
+                    ? appText.assetNotShared
+                    : sharingUnknown);
           } else {
             showSharedAssetDialog(context, sharingMods);
           }
@@ -236,6 +249,10 @@ void showAssetContextMenu(
               .getModsSharingAsset(asset.url, selectedMod.entryKey);
 
           final isShared = sharingMods.isNotEmpty;
+          final warning =
+              ref.read(deleteAssetsProvider.notifier).canCheckSharing
+                  ? ''
+                  : '$sharingUnknown\n\n';
           if (!context.mounted) break;
           final confirmed = await showDialog<bool>(
             context: context,
@@ -243,28 +260,36 @@ void showAssetContextMenu(
               filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
               child: AlertDialog(
                 title: Text(
-                  isShared ? 'Delete shared asset file' : 'Delete asset file',
+                  isShared
+                      ? appText.deleteSharedAssetFile
+                      : appText.deleteAssetFile,
                 ),
                 content: Text(
                   isShared
-                      ? '${buildSharedAssetSummary(sharingMods)}\n\nDelete anyway?'
-                      : 'Are you sure you want to delete this file?\n\n${getFileNameFromURL(asset.url)}',
+                      ? appText.deleteAnywayConfirm(
+                          buildSharedAssetSummary(sharingMods),
+                        )
+                      : appText.deleteFileConfirm(
+                          warning,
+                          getFileNameFromURL(asset.url),
+                        ),
                 ),
                 actions: [
                   if (isShared)
                     ElevatedButton(
                       onPressed: () =>
                           showSharedAssetDialog(dialogContext, sharingMods),
-                      child: const Text('View Details'),
+                      child: Text(appText.viewDetails),
                     ),
                   ElevatedButton(
                     onPressed: () => Navigator.of(dialogContext).pop(false),
-                    child: const Text('Cancel'),
+                    child: Text(appText.cancel),
                   ),
                   ElevatedButton.icon(
+                    style: primaryButtonStyle,
                     onPressed: () => Navigator.of(dialogContext).pop(true),
                     icon: Icon(Icons.delete),
-                    label: const Text('Delete'),
+                    label: Text(appText.delete),
                   ),
                 ],
               ),
@@ -274,7 +299,7 @@ void showAssetContextMenu(
 
           final deleted = await ref
               .read(deleteAssetsProvider.notifier)
-              .deleteSingleAsset(asset.filePath, type);
+              .deleteSingleAsset(asset.filePath, type, selectedMod);
 
           if (!context.mounted) break;
           if (deleted) {
@@ -285,9 +310,6 @@ void showAssetContextMenu(
             await ref.read(modsProvider.notifier).refreshModsWithSharedAssets({
               filename,
             }, excludeEntryKey: selectedMod.entryKey);
-            if (context.mounted) showSnackBar(context, 'File deleted');
-          } else {
-            showSnackBar(context, 'Failed to delete file');
           }
           break;
 

@@ -1,7 +1,7 @@
 """Check and summarize the desktop harness JSONL. Times in ms, memory in MiB."""
 import json
 import sys
-from itertools import product
+from itertools import chain, product
 from math import ceil
 from statistics import median
 
@@ -13,11 +13,24 @@ def stats(values):
 
 
 def summarize(rows):
-    for size, view, mode in product(("4220", "50000"), ("grid", "list"), ("blank", "covers")):
+    first = next(rows)
+    rows = chain([first], rows)
+    costs = len(first["scenario"]) == 4
+    if costs:
+        scenarios = [("4220", view, "covers", variant)
+                     for variant in ("base", "noCheck", "noBlur")
+                     for view in ("grid", "backups")]
+    else:
+        scenarios = product(("4220", "50000"), ("grid", "list"), ("blank", "covers"))
+    for scenario in scenarios:
+        size, view, mode = scenario[:3]
         header = next(rows)
-        if header["scenario"] != [size, view, mode]:
+        if header["scenario"] != list(scenario):
             raise ValueError(header)
-        print(size, view, mode, header["width"], header["height"], header["scale"], header["hz"])
+        display = ("width", "height", "scale", "hz")
+        if costs and any(header[k] != first[k] for k in display):
+            raise ValueError("Display changed during grid comparison")
+        print(*scenario, *(header[k] for k in display))
         memory = []
 
         def snapshot(phase):
@@ -42,15 +55,20 @@ def summarize(rows):
                     raise ValueError(e)
             print(query or "erase", *(stats(e[k] for e in samples) for k in ("publish", "rasterEnd")))
         snapshot("searched")
+        pooled = []
         for direction in (0, 1):
             row = next(rows)
             frames = row["frames"]
             if row["pass"] != direction or len(frames) < 10:
                 raise ValueError(direction)
+            pooled.extend(frames)
             print("scroll", direction, len(frames), *(stats(f[i] for f in frames) for i in range(3)),
                   sum(max(f[:2]) > 1e6 / 60 for f in frames),
                   sum(max(f[:2]) > 1e6 / header["hz"] for f in frames))
             snapshot(f"scroll{direction}")
+        if costs:
+            print("pooled", len(pooled), *(stats(f[i] for f in pooled) for i in range(3)),
+                  sum(max(f[:2]) > 1e6 / header["hz"] for f in pooled))
         snapshot("disposed")
         for k in ("heap", "rss", "images", "peak"):
             print(k, *(round(m[k] / 2**20, 2) for m in memory))

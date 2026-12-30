@@ -1,9 +1,13 @@
 import 'dart:io' show File;
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart'
     show kPrimaryButton, kSecondaryButton, PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/shared/widgets/grid_card_style.dart'
+    show GridCardTitle, gridCardDecoration;
 import 'package:tts_mod_vault/src/shared/widgets/grid_cover.dart'
     show GridCover;
 import 'package:flutter/services.dart' show HardwareKeyboard;
@@ -25,16 +29,20 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
 import 'package:tts_mod_vault/src/library/ui/menus/mod_context_menu.dart'
     show showModContextMenu;
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ModsGridCard extends HookConsumerWidget {
   final Mod mod;
+  final ValueListenable<bool> badgeBlur;
 
-  const ModsGridCard({super.key, required this.mod});
+  const ModsGridCard({super.key, required this.mod, required this.badgeBlur});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (showTitleOnCards, showBackupState) = ref.watch(
-      settingsProvider.select((s) => (s.showTitleOnCards, s.showBackupState)),
+    final (showTitleOnCards, showBackupState, showCompleteTick) = ref.watch(
+      settingsProvider.select(
+        (s) => (s.showTitleOnCards, s.showBackupState, s.showCompleteTick),
+      ),
     );
     final isSelected = ref.watch(
       multiModsProvider.select((paths) => paths.contains(mod.jsonFilePath)),
@@ -51,9 +59,8 @@ class ModsGridCard extends HookConsumerWidget {
     final filesMessage = useMemoized(() {
       final missingCount = mod.missingAssetCount;
       if (missingCount <= 0) return '';
-      final fileLabel = missingCount == 1 ? 'file' : 'files';
-      return '$missingCount missing $fileLabel';
-    }, [mod.existingAssetCount]);
+      return appText.missingFiles(missingCount);
+    }, [mod.missingAssetCount]);
 
     final backupStatusColor = useMemoized(
       () => switch (mod.backupStatus) {
@@ -64,10 +71,6 @@ class ModsGridCard extends HookConsumerWidget {
       },
       [mod.backupStatus],
     );
-
-    final completionMessage = mod.missingInvalidAssetCount > 0
-        ? 'All available assets downloaded\n${mod.missingInvalidAssetCount} invalid resource URL(s)'
-        : 'All assets downloaded';
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -111,154 +114,159 @@ class ModsGridCard extends HookConsumerWidget {
         },
         child: AnimatedContainer(
           duration: Duration(milliseconds: 150),
-          decoration: BoxDecoration(
-            border: Border.all(
-              width: 4,
-              color: isSelected
-                  ? Colors.white
-                  : isHovered.value
-                  ? Colors.white70
-                  : Colors.transparent,
-            ),
+          decoration: gridCardDecoration(
+            selected: isSelected,
+            hovered: isHovered.value,
           ),
-          child: Stack(
-            children: [
-              if (imageExists)
-                Positioned.fill(child: GridCover(mod.imageFilePath!)),
-              if (!imageExists && !showTitleOnCards)
-                Container(
-                  color: Colors.grey[850],
-                  alignment: Alignment.center,
-                  child: Text(
-                    mod.saveName.isNotEmpty ? mod.saveName : mod.jsonFileName,
-                    maxLines: 5,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w500),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(VaultShapes.cardRadius - 4),
+            child: Stack(
+              children: [
+                if (imageExists)
+                  Positioned.fill(child: GridCover(mod.imageFilePath!)),
+                if (!imageExists && !showTitleOnCards)
+                  Container(
+                    color: VaultColors.row,
+                    alignment: Alignment.center,
+                    child: Text(
+                      mod.saveName.isNotEmpty ? mod.saveName : mod.jsonFileName,
+                      maxLines: 5,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
                   ),
-                ),
-              if (!imageExists && showTitleOnCards)
-                Container(
-                  color: Colors.grey[850],
-                  alignment: Alignment.center,
-                  child: Icon(Icons.extension_sharp, size: 48),
-                ),
-              if (showTitleOnCards || mod.modType == ModTypeEnum.save)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
-                      child: Container(
-                        color: Colors.black.withAlpha(140),
-                        width: double.infinity,
-                        padding: EdgeInsets.all(4),
-                        child: Text(
-                          mod.modType != ModTypeEnum.save
-                              ? mod.saveName
-                              : '${mod.jsonFileName}\n${mod.saveName}',
-                          style: TextStyle(fontWeight: FontWeight.w500),
+                if (!imageExists && showTitleOnCards)
+                  Container(
+                    color: VaultColors.row,
+                    alignment: Alignment.center,
+                    child: Icon(Icons.extension_sharp, size: 48),
+                  ),
+                if (showTitleOnCards || mod.modType == ModTypeEnum.save)
+                  GridCardTitle(
+                    mod.modType != ModTypeEnum.save
+                        ? mod.saveName
+                        : '${mod.jsonFileName}\n${mod.saveName}',
+                  ),
+                if (showCompleteTick &&
+                    mod.modType != ModTypeEnum.savedObject &&
+                    mod.isDownloadComplete)
+                  Align(
+                    alignment: Alignment.topLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: CustomTooltip(
+                        waitDuration: const Duration(milliseconds: 300),
+                        message: appText.allAssetsDownloaded,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(4),
+                            ),
+                            color: Colors.black.withAlpha(180),
+                          ),
+                          padding: const EdgeInsets.all(2),
+                          child: const Icon(
+                            Icons.check_circle,
+                            size: 22,
+                            color: Colors.green,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              if (mod.modType != ModTypeEnum.savedObject &&
-                  mod.isDownloadComplete)
                 Align(
-                  alignment: Alignment.topLeft,
+                  alignment: Alignment.topRight,
                   child: Padding(
                     padding: const EdgeInsets.all(4),
-                    child: CustomTooltip(
-                      waitDuration: const Duration(milliseconds: 300),
-                      message: completionMessage,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(4),
+                    child: ClipRect(
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: badgeBlur,
+                        builder: (context, enabled, child) => BackdropFilter(
+                          enabled: enabled,
+                          filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                          child: child,
+                        ),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.all(Radius.circular(4)),
+                            color: Colors.black.withAlpha(180),
                           ),
-                          color: Colors.black.withAlpha(180),
-                        ),
-                        padding: const EdgeInsets.all(2),
-                        child: const Icon(
-                          Icons.check_circle,
-                          size: 22,
-                          color: Colors.green,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 2.0, sigmaY: 2.0),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.all(Radius.circular(4)),
-                          color: Colors.black.withAlpha(180),
-                        ),
-                        padding: EdgeInsets.all(2),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 4,
-                          children: [
-                            CustomTooltip(
-                              waitDuration: Duration(milliseconds: 300),
-                              message: filesMessage,
-                              child: Text(
-                                "${mod.existingAssetCount}/${mod.assetCount}",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w500,
-                                  color:
-                                      mod.existingAssetCount == mod.assetCount
-                                      ? Colors.green
-                                      : Colors.white,
+                          padding: EdgeInsets.all(2),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 4,
+                              children: [
+                                CustomTooltip(
+                                  waitDuration: Duration(milliseconds: 300),
+                                  message: filesMessage,
+                                  child: Text(
+                                    "${mod.existingAssetCount}/${mod.assetCount}",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                      color:
+                                          mod.existingAssetCount ==
+                                              mod.assetCount
+                                          ? Colors.green
+                                          : Colors.white,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                if (mod.audioVisibility !=
+                                    AudioAssetVisibility.useGlobalSetting)
+                                  CustomTooltip(
+                                    waitDuration: Duration(milliseconds: 300),
+                                    message:
+                                        mod.audioVisibility ==
+                                            AudioAssetVisibility.alwaysShow
+                                        ? appText.overrideShowAudioAssets
+                                        : appText.audioAlwaysHiddenCard,
+                                    child: Icon(
+                                      mod.audioVisibility ==
+                                              AudioAssetVisibility.alwaysShow
+                                          ? Icons.volume_up
+                                          : Icons.volume_off,
+                                      size: 20,
+                                      color: Colors.blue,
+                                    ),
+                                  ),
+                                if (mod.backup != null && showBackupState)
+                                  CustomTooltip(
+                                    waitDuration: Duration(milliseconds: 300),
+                                    message: appText.backupDates(
+                                      formatTimestamp(mod.dateTimeStamp) ??
+                                          appText.notAvailable,
+                                      formatTimestamp(
+                                            mod.backup!.lastModifiedTimestamp
+                                                .toString(),
+                                          ) ??
+                                          '',
+                                      mod.backupStatus ==
+                                              ExistingBackupStatusEnum.upToDate
+                                          ? ''
+                                          : appText.backupCounts(
+                                              mod.backup!.totalAssetCount,
+                                              mod.existingAssetCount,
+                                            ),
+                                    ),
+                                    child: Icon(
+                                      Icons.folder_zip_outlined,
+                                      size: 20,
+                                      color: backupStatusColor,
+                                    ),
+                                  ),
+                              ],
                             ),
-                            if (mod.audioVisibility !=
-                                AudioAssetVisibility.useGlobalSetting)
-                              CustomTooltip(
-                                waitDuration: Duration(milliseconds: 300),
-                                message:
-                                    mod.audioVisibility ==
-                                        AudioAssetVisibility.alwaysShow
-                                    ? 'Override: Show audio assets'
-                                    : 'Override: hide audio assets',
-                                child: Icon(
-                                  mod.audioVisibility ==
-                                          AudioAssetVisibility.alwaysShow
-                                      ? Icons.volume_up
-                                      : Icons.volume_off,
-                                  size: 20,
-                                  color: Colors.blue,
-                                ),
-                              ),
-                            if (mod.backup != null && showBackupState)
-                              CustomTooltip(
-                                waitDuration: Duration(milliseconds: 300),
-                                message:
-                                    'Update: ${formatTimestamp(mod.dateTimeStamp) ?? 'N/A'}\n'
-                                    'Backup: ${formatTimestamp(mod.backup!.lastModifiedTimestamp.toString())}'
-                                    '${mod.backupStatus == ExistingBackupStatusEnum.upToDate ? '' : '\n\nBackup asset files count: ${mod.backup!.totalAssetCount}\nExisting asset files count: ${mod.existingAssetCount}'}',
-                                child: Icon(
-                                  Icons.folder_zip_outlined,
-                                  size: 20,
-                                  color: backupStatusColor,
-                                ),
-                              ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

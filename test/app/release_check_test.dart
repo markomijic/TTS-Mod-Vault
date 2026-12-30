@@ -69,7 +69,18 @@ void main() {
     });
   }
 
-  test('failed GitHub requests do not offer an update or retry', () async {
+  test('a page of the network instead of an answer is a failure', () async {
+    for (final page in ['<html>Log in</html>', '[]', '']) {
+      dio.httpClientAdapter =
+          FixtureAdapter((_, _) => ResponseBody.fromString(page, 200));
+      await expectLater(
+        checkForUpdatesOnGitHub(dio: dio, installed: '2.2.0'),
+        throwsFormatException,
+      );
+    }
+  });
+
+  test('failed GitHub requests are failures and not tried again', () async {
     for (final status in [403, 503, 0]) {
       final adapter = FixtureAdapter((options, _) {
         if (status == 0) {
@@ -81,7 +92,10 @@ void main() {
         return ResponseBody.fromString('{"tag_name":"v9.0.0"}', status);
       });
       dio.httpClientAdapter = adapter;
-      expect(await checkForUpdatesOnGitHub(dio: dio, installed: '2.2.0'), '');
+      await expectLater(
+        checkForUpdatesOnGitHub(dio: dio, installed: '2.2.0'),
+        throwsA(isA<DioException>()),
+      );
       final request = adapter.requests.single;
       expect(request.method, 'GET');
       expect(

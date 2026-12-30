@@ -1,24 +1,39 @@
 import 'dart:convert' show LineSplitter, jsonEncode, utf8;
+import 'dart:typed_data' show Uint8List;
 import 'dart:io'
-    show Directory, File, FileSystemEntityType, FileSystemException, RandomAccessFile;
+    show Directory, File, FileSystemEntity, FileSystemEntityType, FileSystemException, Link, Platform, RandomAccessFile;
 
-import 'package:tts_mod_vault/src/workshop/workshop_file.dart'
-    show recoverWorkshopJson;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
+import 'package:tts_mod_vault/src/shared/platform/created_time.dart'
+    show createdSeconds;
+import 'package:tts_mod_vault/src/shared/platform/json_file.dart'
+    show copyFile, isDisplacedJson, recoverJsonFile, replaceJsonFile;
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:path/path.dart' as path;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart'
     show AssetLists;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart'
+    show EntryUrls, addRole, isAssetOfType;
 import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
     show ExistingBackupStatusEnum;
+import 'package:tts_mod_vault/src/library/loading/asset_url_scanner.dart'
+    show scanAssetUrls;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/mod.dart'
-    show AudioAssetVisibility, Mod, ModTypeEnum, InitialMod, ModStorageUpdate;
+    show AudioAssetVisibility, ModTypeEnum, InitialMod;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
-    show assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
+    show
+        assetStemKey,
+        assetUrlKey,
+        getFileNameFromURL,
+        newSteamUserContentUrl,
+        oldCloudUrl;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 // Two branches:
 // 1. Anything with a scheme (https://, steam://, s3://, ...) is taken verbatim
@@ -32,45 +47,20 @@ final urlRegex = RegExp(
   r'[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^{}"]+|[a-zA-Z0-9.-]+\.[a-z]{2,}(?:\/[^{}"]*)?',
   caseSensitive: false,
 );
-final nicknameRegex = RegExp(r'"Nickname"\s*:\s*"([^"]*)"');
-final saveNameRegex = RegExp(r'"SaveName"\s*:\s*"([^"]*)"');
+// The whole value, with escaped quotes such as in "The \"Big\" Game".
+final _nicknameRegex =
+    RegExp(r'"Nickname"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"');
+final _saveNameRegex =
+    RegExp(r'"SaveName"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"');
 final _epochRegex = RegExp(r'"EpochTime"\s*:\s*(\d+)');
 
-class IsolateWorkData {
-  final List<List<InitialMod>> batches;
-  final Map<String, Map<String, String>?> cachedAssetLists;
-  final bool ignoreAudioAssets;
-  final Map<String, AudioAssetVisibility> modAudioPreferences;
-  // Asset existence maps for O(1) lookups
-  final Map<String, String> existingAssetBundles;
-  final Map<String, String> existingAudio;
-  final Map<String, String> existingImages;
-  final Map<String, String> existingModels;
-  final Map<String, String> existingPdf;
-
-  IsolateWorkData({
-    required this.batches,
-    required this.cachedAssetLists,
-    required this.ignoreAudioAssets,
-    required this.modAudioPreferences,
-    required this.existingAssetBundles,
-    required this.existingAudio,
-    required this.existingImages,
-    required this.existingModels,
-    required this.existingPdf,
-  });
-}
-
-class IsolateWorkResult {
+class ExtractedUrls {
   final Map<String, String> skippedPaths;
-  final List<Mod> processedMods;
-  final List<ModStorageUpdate> storageUpdates;
 
-  IsolateWorkResult({
-    required this.skippedPaths,
-    required this.processedMods,
-    required this.storageUpdates,
-  });
+  /// By entry key
+  final Map<String, EntryUrls> urls;
+
+  ExtractedUrls({required this.skippedPaths, required this.urls});
 }
 
 class UpdateUrlPrefixesParams {
@@ -78,24 +68,38 @@ class UpdateUrlPrefixesParams {
   final List<String> oldPrefixes;
   final String newPrefix;
   final bool renameFile;
-  final Map<String, String?> assets;
+
+  /// The files of each URL. There can be one for each type of asset.
+  final Map<String, List<String>> assets;
+
+  /// The keys of files that other entries use, or null if that isn't known.
+  final Set<String>? usedByOthers;
 
   UpdateUrlPrefixesParams(
     this.modJsonFilePath,
     this.oldPrefixes,
     this.newPrefix,
     this.renameFile,
-    this.assets,
-  );
+    this.assets, {
+    this.usedByOthers,
+  });
 }
 
 class UpdateUrlPrefixesResult {
   final bool updated;
   final String jsonString;
 
+  /// All URLs that the definition has now, if it was [updated].
+  final List<String> urls;
+
+  /// Files that kept their old name, by path, with the reason.
+  final Map<String, String> failedRenames;
+
   UpdateUrlPrefixesResult({
     required this.updated,
     required this.jsonString,
+    required this.urls,
+    this.failedRenames = const {},
   });
 }
 
@@ -106,6 +110,30 @@ class RenameModParams {
   RenameModParams(this.jsonFilePath, this.newSaveName);
 }
 
+/// The name in a definition, or null. A saved object usually has no name of its
+/// own, so the first object with one counts.
+String? gameNameIn(String json) {
+  for (final pattern in [_saveNameRegex, _nicknameRegex]) {
+    for (final match in pattern.allMatches(json)) {
+      final name = _decoded(match[1]!).trim();
+      if (name.isNotEmpty) return name;
+    }
+  }
+  return null;
+}
+
+final _nameEscape = RegExp(r'\\(?:(["\\/])|u([0-9a-fA-F]{4}))');
+
+/// Reads the escapes in a name. Line breaks and the like stay as they are
+/// written, because a name is one line and also becomes a file name.
+String _decoded(String text) => !text.contains(r'\')
+    ? text
+    : text.replaceAllMapped(_nameEscape, (match) {
+        if (match[1] != null) return match[1]!;
+        final code = int.parse(match[2]!, radix: 16);
+        return code < 0x20 ? match[0]! : String.fromCharCode(code);
+      });
+
 /// Replaces the top-level "SaveName" value in the mod's JSON file with
 /// [params.newSaveName]. Only the captured value is replaced so the key,
 /// spacing and surrounding quotes are preserved. Returns `false` when the file
@@ -114,7 +142,7 @@ Future<bool> renameModSaveNameIsolate(RenameModParams params) async {
   final file = File(params.jsonFilePath);
   final jsonString = await file.readAsString();
 
-  final match = saveNameRegex.firstMatch(jsonString);
+  final match = _saveNameRegex.firstMatch(jsonString);
   if (match == null) return false;
 
   // jsonEncode returns a quoted, escaped string; strip the surrounding quotes
@@ -132,73 +160,63 @@ Future<bool> renameModSaveNameIsolate(RenameModParams params) async {
 
   final newJson = jsonString.replaceRange(innerStart, innerEnd, escapedInner);
 
-  await file.writeAsString(newJson);
+  await replaceJsonFile(file, newJson, mustParse: false);
   return true;
 }
 
-Future<IsolateWorkResult> processMultipleBatchesInIsolate(
-  IsolateWorkData workData,
-) async {
-  final List<Mod> allProcessedMods = [];
-  final List<ModStorageUpdate> allStorageUpdates = [];
+/// Reads the asset URLs of entries.
+ExtractedUrls extractUrlsInIsolate(List<InitialMod> batch) {
   final skippedPaths = <String, String>{};
-
-  for (int batchIndex = 0; batchIndex < workData.batches.length; batchIndex++) {
-    final batch = workData.batches[batchIndex];
-
-    for (final mod in batch) {
+  final urls = <String, EntryUrls>{};
+  // One buffer for all, because a new one for each file costs as much as reading.
+  var buffer = Uint8List(1024 * 1024);
+  for (final mod in batch) {
+    try {
+      final file = File(mod.jsonFilePath).openSync();
+      final int length;
       try {
-        var jsonURLs = workData.cachedAssetLists[mod.entryKey];
-        if (jsonURLs == null) {
-          final content = await File(mod.jsonFilePath).readAsString();
-          // Keep the permissive TTS URL extractor. Reject obvious truncation
-          // without building a second full object tree in each worker.
-          if (!content.trimLeft().startsWith('{') ||
-              !content.trimRight().endsWith('}')) {
-            throw const FormatException('Expected a complete JSON object');
-          }
-          jsonURLs = extractUrlsFromJsonString(content);
-        }
-
-        // Build asset lists eagerly in isolate with O(1) lookups
-        final assetLists = buildAssetListsFromUrls(
-          jsonURLs,
-          workData.existingAssetBundles,
-          workData.existingAudio,
-          workData.existingImages,
-          workData.existingModels,
-          workData.existingPdf,
-          workData.ignoreAudioAssets,
-          mod.entryKey,
-          workData.modAudioPreferences,
-        );
-
-        final completeMod = Mod.fromInitial(
-          mod,
-          assetLists: assetLists.$1,
-          assetCount: assetLists.$2,
-          existingAssetCount: assetLists.$3,
-          missingAssetCount: assetLists.$2 - assetLists.$3,
-          hasAudioAssets: assetLists.$4,
-          audioVisibility: workData.modAudioPreferences[mod.entryKey] ??
-              AudioAssetVisibility.useGlobalSetting,
-        );
-
-        allProcessedMods.add(completeMod);
-        if (workData.cachedAssetLists[mod.entryKey] == null) {
-          allStorageUpdates.add(mod.cacheUpdate(jsonURLs));
-        }
-      } catch (e) {
-        skippedPaths[mod.jsonFilePath] = e.toString();
+        length = file.lengthSync();
+        if (length > buffer.length) buffer = Uint8List(length * 2);
+        readFully(file, buffer, length);
+      } finally {
+        file.closeSync();
       }
+      final bytes = Uint8List.sublistView(buffer, 0, length);
+      urls[mod.entryKey] =
+          EntryUrls.of(mod.revision, extractUrlsFromJsonBytes(bytes));
+    } catch (e) {
+      skippedPaths[mod.jsonFilePath] = e.toString();
     }
   }
+  return ExtractedUrls(skippedPaths: skippedPaths, urls: urls);
+}
 
-  return IsolateWorkResult(
-    skippedPaths: skippedPaths,
-    processedMods: allProcessedMods,
-    storageUpdates: allStorageUpdates,
-  );
+/// One read may return less than asked for, for example from a network folder.
+/// Part of a definition can look complete, so that must not go unnoticed.
+void readFully(RandomAccessFile file, Uint8List buffer, int length) {
+  for (var end = 0; end < length;) {
+    final count = file.readIntoSync(buffer, end, length);
+    if (count <= 0) {
+      throw FileSystemException(appText.bytesRead(end, length), file.path);
+    }
+    end += count;
+  }
+}
+
+/// Same result as [extractUrlsFromJsonString], for a complete definition.
+/// Throws a [FormatException] if it's cut off or isn't text.
+Map<String, String> extractUrlsFromJsonBytes(Uint8List bytes) {
+  final urls = scanAssetUrls(bytes);
+  if (urls != null) return _cleanUrls(urls);
+
+  final content = utf8.decode(bytes);
+  // Keep the permissive TTS URL extractor. Reject obvious truncation
+  // without building a second full object tree in each worker.
+  if (!content.trimLeft().startsWith('{') ||
+      !content.trimRight().endsWith('}')) {
+    throw FormatException(appText.expectedACompleteJsonObject);
+  }
+  return extractUrlsFromJsonString(content);
 }
 
 Future<Map<String, String>> extractUrlsFromJson(String filePath) async {
@@ -219,21 +237,47 @@ Map<String, String> extractUrlsFromJsonString(String jsonString) {
     debugPrint('extractUrlsFromJson error: $e');
   }
 
-  Map<String, String> finalUrls = {};
+  return _cleanUrls(urls);
+}
+
+Map<String, String> _cleanUrls(Map<String, String> urls) {
+  // The usual case, in which a copy would only take time.
+  if (!urls.keys.any((url) =>
+      url.startsWith('file:/') ||
+      !_isPlainUrl(url) ||
+      url.contains(oldCloudUrl))) {
+    return urls;
+  }
+
+  final finalUrls = <String, String>{};
+  void add(String url, String role) {
+    final shown = url.replaceAll(oldCloudUrl, newSteamUserContentUrl);
+    finalUrls[shown] = addRole(finalUrls[shown], role);
+  }
 
   for (final url in urls.entries) {
     if (url.key.startsWith("file:/")) {
       continue;
     }
+    if (_isPlainUrl(url.key)) {
+      add(url.key, url.value);
+      continue;
+    }
 
-    final processedUrls = _processUrl(url.key, url.value);
-    finalUrls.addAll(processedUrls);
+    _processUrl(url.key, url.value).forEach(add);
   }
 
-  return finalUrls.map((key, value) => MapEntry(
-        key.replaceAll(oldCloudUrl, newSteamUserContentUrl),
-        value,
-      ));
+  return finalUrls;
+}
+
+/// [_processUrl] returns these unchanged.
+bool _isPlainUrl(String url) {
+  final host = url.startsWith('https://')
+      ? 8
+      : url.startsWith('http://')
+          ? 7
+          : url.length;
+  return url.length > host && !url.contains('{') && !url.contains('}');
 }
 
 // Separates one url into multiple entries and/or removes {prefix} such as {en}
@@ -258,14 +302,15 @@ Map<String, String> _processUrl(String urlKey, String value) {
 // - \\* before each quote tolerates escaped JSON embedded in Lua scripts
 //   (e.g. \"MeshURL\": \"https://...\" spawned at runtime via spawnObjectJSON)
 // - value capture (group 2) stops at the first " or \, i.e. the quote or the
-//   \" that closes the value
+//   \" that closes the value, except for the escapes in [unescapeUrl]
 final _assetUrlRegex = (() {
   final assetKeys = [
     for (final value in AssetTypeEnum.values) ...value.subtypes,
   ].map(RegExp.escape).join('|');
 
   return RegExp(
-    '\\\\*"($assetKeys)\\\\*"\\s*:\\s*\\\\*"([^"\\\\]*)',
+    '\\\\*"($assetKeys)\\\\*"\\s*:\\s*\\\\*"'
+    r'([^"\\]*(?:\\(?:/|u[0-9a-fA-F]{4})[^"\\]*)*)',
     caseSensitive: true,
   );
 })();
@@ -280,7 +325,8 @@ Map<String, String> _extractUrlsWithRegex(String jsonString) {
     final key = match.group(1);
     final url = match.group(2);
     if (key != null && url != null && url.isNotEmpty) {
-      urls[url] = key;
+      final decoded = unescapeUrl(url);
+      urls[decoded] = addRole(urls[decoded], key);
     }
   }
 
@@ -311,7 +357,7 @@ Map<String, String> _extractUrlsWithRegex(String jsonString) {
 
   for (final entry in urlsData.entries) {
     for (final assetType in AssetTypeEnum.values) {
-      if (assetType.subtypes.contains(entry.value)) {
+      if (isAssetOfType(entry.value, assetType)) {
         // Check if this is an audio asset
         if (assetType == AssetTypeEnum.audio) {
           hasAudioInJson = true;
@@ -327,12 +373,11 @@ Map<String, String> _extractUrlsWithRegex(String jsonString) {
           };
 
           if (ignoreAudio) {
-            break; // Skip adding to urlsByType
+            continue; // Skip adding to urlsByType
           }
         }
 
         urlsByType[assetType]!.add(entry.key);
-        break;
       }
     }
   }
@@ -405,63 +450,211 @@ Map<String, String> _extractUrlsWithRegex(String jsonString) {
   return urls;
 } */
 
+/// The keys of the files that [updateUrlPrefixesFilesIsolate] can rename.
+Set<String> filesToRename(
+        Map<String, List<String>> assets, List<String> oldPrefixes) =>
+    {
+      for (final MapEntry(key: url, value: files) in assets.entries)
+        if (_usable(oldPrefixes)
+                .any((prefix) => url.startsWith(_asShown(prefix))))
+          ...files.map(AssetRenamer.keyOf),
+    };
+
 Future<UpdateUrlPrefixesResult> updateUrlPrefixesFilesIsolate(
   UpdateUrlPrefixesParams params,
 ) async {
-  bool updatedFiles = false;
-  String jsonString = await File(params.modJsonFilePath).readAsString();
+  final file = File(params.modJsonFilePath);
+  final before = await file.readAsString();
+  var jsonString = before;
 
-  for (final asset in params.assets.entries) {
-    final url = asset.key;
-    final filePath = asset.value;
+  final prefixes = <String>[];
+  for (final prefix in _usable(params.oldPrefixes)) {
+    if (prefix.contains(_oldSteam) && params.newPrefix.contains(_newSteam)) {
+      // The app shows these as the same URL, so there is no asset to go by.
+      jsonString = jsonString.replaceAll(prefix, params.newPrefix);
+    } else {
+      prefixes.add(_asShown(prefix));
+    }
+  }
+  final newUrls = <String, String>{};
+  for (final url in params.assets.keys) {
+    final prefix = prefixes.where(url.startsWith).firstOrNull;
+    if (prefix != null) {
+      newUrls[url] = url.replaceFirst(prefix, params.newPrefix);
+    }
+  }
+  final replaced = replaceUrls(jsonString, prefixes, newUrls);
+  jsonString = replaced.json;
 
-    for (final oldPrefix in params.oldPrefixes) {
-      if (oldPrefix.contains('http://cloud-3.steamusercontent.com') &&
-          params.newPrefix
-              .contains('https://steamusercontent-a.akamaihd.net')) {
-        jsonString = jsonString.replaceAll(oldPrefix, params.newPrefix);
-        updatedFiles = true;
-        continue;
-      }
+  final isChanged = jsonString != before;
+  if (isChanged) await replaceJsonFile(file, jsonString, mustParse: false);
+  final urls = isChanged
+      ? extractUrlsFromJsonString(jsonString).keys.toList()
+      : const <String>[];
 
-      if (url.startsWith(oldPrefix)) {
-        final newUrl = url.replaceFirst(oldPrefix, params.newPrefix);
-        jsonString = jsonString.replaceAll(url, newUrl);
-        updatedFiles = true;
-
-        if (params.renameFile && filePath != null) {
-          await renameAssetFile(filePath, newUrl);
-        }
+  // After the definition, so that no file loses its entry if writing fails.
+  final failedRenames = <String, String>{};
+  if (params.renameFile && replaced.urls.isNotEmpty) {
+    final others = params.usedByOthers;
+    // The entry can still have a link to the old file, for example an audio link
+    // while audio is hidden.
+    final renamer = AssetRenamer(
+        others == null ? null : {...others, ...urls.map(assetUrlKey)});
+    for (final url in replaced.urls) {
+      for (final filePath in params.assets[url]!) {
+        final reason = await renamer.rename(filePath, newUrls[url]!);
+        if (reason != null) failedRenames[filePath] = reason;
       }
     }
   }
 
-  if (updatedFiles) {
-    await File(params.modJsonFilePath).writeAsString(jsonString);
-  }
-
   return UpdateUrlPrefixesResult(
-    updated: updatedFiles,
+    updated: isChanged,
     jsonString: jsonString,
+    urls: urls,
+    failedRenames: failedRenames,
   );
 }
 
-Future<void> renameAssetFile(
-  String currentFilePath,
-  String newAssetUrl,
-) async {
-  try {
-    final file = File(currentFilePath);
+/// An empty part, as after a | at the end, would fit every URL.
+Iterable<String> _usable(List<String> prefixes) => prefixes
+    .map((prefix) => prefix.trim())
+    .where((prefix) => prefix.isNotEmpty);
 
-    if (!file.existsSync()) return;
+/// Whether [url] can be in a definition. The game splits values at braces, and
+/// the others would end the text or change it.
+bool isUsableUrl(String url) => !url.contains(RegExp(r'["\\{}\x00-\x1f]'));
 
-    final newFileName = getFileNameFromURL(newAssetUrl);
-    final fileExtension = path.extension(currentFilePath);
-    final newPath = path.join(file.parent.path, '$newFileName$fileExtension');
+final _oldSteam = oldCloudUrl.substring(0, oldCloudUrl.length - 1);
+final _newSteam =
+    newSteamUserContentUrl.substring(0, newSteamUserContentUrl.length - 1);
 
-    await file.rename(newPath);
-  } catch (e) {
-    debugPrint('_renameAssetFileError: $e');
+/// The address that the app shows and uses for [url], see [_cleanUrls].
+String _asShown(String url) => url.replaceFirst(_oldSteam, _newSteam);
+
+/// Replaces whole URLs in a definition, also in its Lua scripts and in one pass,
+/// so that nothing is replaced twice. [newUrls] is by the URL that the app shows.
+/// Each of them begins with one of [starts]. Returns the URLs that it found.
+({String json, Set<String> urls}) replaceUrls(
+    String json, List<String> starts, Map<String, String> newUrls) {
+  final found = <String>{};
+  if (newUrls.isEmpty) return (json: json, urls: found);
+  final forms = {
+    for (final start in starts) ...[
+      start,
+      // The definition can still have the old Steam address.
+      if (start.startsWith(_newSteam))
+        start.replaceFirst(_newSteam, _oldSteam)
+      else if (_newSteam.startsWith(start))
+        _oldSteam,
+    ],
+  }.map(_withEscapes);
+  // Not inside another URL. An escaped line break ends with a letter.
+  final start = r'(?:(?<=\\[nrt])|(?<![\w.~:/?#@!$&*+%=-]))'
+      '(?:${forms.join('|')})';
+  const escapes = r'\\/|\\u[0-9a-fA-F]{4}';
+  final value = RegExp('$start(?:[^"\\\\{}]|$escapes)*');
+  // In other text, such as a script, the URL can also end before.
+  final part =
+      RegExp('$start(?:[^"\\\\{}\'<>\\s,;)\\]&]|&(?!quot;)|$escapes)*');
+
+  String? newFor(String text) {
+    final url = _asShown(unescapeUrl(text));
+    final newUrl = newUrls[url];
+    if (newUrl != null) found.add(url);
+    return newUrl;
+  }
+
+  final result = json.replaceAllMapped(value, (match) {
+    final text = match[0]!;
+    final whole = newFor(text);
+    if (whole != null) return whole;
+    // Between quotes or languages, only the whole value counts.
+    if (match.start == 0 || '"}'.contains(json[match.start - 1])) return text;
+    return text.replaceAllMapped(
+        part, (match) => newFor(match[0]!) ?? match[0]!);
+  });
+  return (json: result, urls: found);
+}
+
+/// A pattern for [text] that also takes the escapes in [unescapeUrl].
+String _withEscapes(String text) => text.splitMapJoin(
+      RegExp(r'[^\w.:-]'),
+      onMatch: (match) {
+        final char = match[0]!;
+        final code = char.codeUnitAt(0).toRadixString(16).padLeft(4, '0');
+        final hex = code.replaceAllMapped(
+            RegExp('[a-f]'), (m) => '[${m[0]}${m[0]!.toUpperCase()}]');
+        return '(?:${char == '/' ? r'\\?/' : RegExp.escape(char)}|\\\\u$hex)';
+      },
+      onNonMatch: RegExp.escape,
+    );
+
+final _urlEscape = RegExp(r'\\(?:/|u([0-9a-fA-F]{4}))');
+
+/// JSON allows \/ and codes such as \u0026 in a URL.
+String unescapeUrl(String url) => !url.contains(r'\')
+    ? url
+    : url.replaceAllMapped(
+        _urlEscape,
+        (match) => match[1] == null
+            ? '/'
+            : String.fromCharCode(int.parse(match[1]!, radix: 16)));
+
+/// Gives asset files the name for a new URL. Never replaces a file, and leaves
+/// one that is still in use in place.
+class AssetRenamer {
+  AssetRenamer(this._used);
+
+  /// The keys of files that are still in use, or null if that isn't known. Then
+  /// all of them count as used.
+  final Set<String>? _used;
+
+  /// The keys of the files by folder
+  final _taken = <String, Set<String>>{};
+
+  /// The part of a file name that [assetUrlKey] gives for a URL.
+  static String keyOf(String file) =>
+      assetStemKey(path.basenameWithoutExtension(file));
+
+  /// Returns the reason if the file couldn't get the new name. Without a file,
+  /// there is nothing to do.
+  Future<String?> rename(String current, String newUrl) async {
+    try {
+      final file = File(current);
+      if (!file.existsSync()) return null;
+
+      final folder = file.parent;
+      final newName = getFileNameFromURL(newUrl);
+      final target =
+          path.join(folder.path, '$newName${path.extension(current)}');
+      final oldKey = keyOf(current), newKey = assetStemKey(newName);
+      if (oldKey == newKey) {
+        // Another spelling of the same name. Some systems see one file there.
+        if (!File(target).existsSync() ||
+            FileSystemEntity.identicalSync(current, target)) {
+          await file.rename(target);
+        }
+        return null;
+      }
+
+      final taken = _taken[folder.path] ??= {
+        for (final entry in folder.listSync())
+          if (entry is File) keyOf(entry.path),
+      };
+      // The new URL has its file already, maybe with another extension.
+      if (taken.contains(newKey)) return null;
+
+      if (_used?.contains(oldKey) ?? true) {
+        await copyFile(file, target);
+      } else {
+        await file.rename(target);
+      }
+      taken.add(newKey);
+      return null;
+    } catch (e) {
+      return failureReason(e);
+    }
   }
 }
 
@@ -494,11 +687,21 @@ class InitialModsIsolateData {
   final List<String> jsonsPaths;
   final ModTypeEnum modType;
 
+  /// Definitions that the scan saw a preview next to. This saves looking for
+  /// it again. For all others, the file system decides.
+  final Set<String> withPreview;
+
   InitialModsIsolateData({
     required this.jsonsPaths,
     required this.modType,
+    this.withPreview = const {},
   });
 }
+
+/// An asynchronous call costs more than the read itself. Windows is different:
+/// its first access to a new file can be slow, so there many wait at once. See
+/// "Metadata reads" in docs/performance.md.
+final _syncHeaders = !Platform.isWindows;
 
 Future<List<InitialMod>> processInitialModsInIsolate(
   InitialModsIsolateData data,
@@ -512,7 +715,8 @@ Future<List<InitialMod>> processInitialModsInIsolate(
 
     // Process chunk in parallel
     final futures = chunk
-        .map((jsonPath) => _processSingleFileOptimized(jsonPath, data.modType))
+        .map((jsonPath) => _processSingleFileOptimized(
+            jsonPath, data.modType, data.withPreview.contains(jsonPath)))
         .toList();
 
     final results = await Future.wait(futures);
@@ -525,6 +729,7 @@ Future<List<InitialMod>> processInitialModsInIsolate(
 Future<InitialMod?> _processSingleFileOptimized(
   String jsonPath,
   ModTypeEnum modType,
+  bool hasPreview,
 ) async {
   final jsonFileName = path.basenameWithoutExtension(jsonPath);
 
@@ -537,9 +742,12 @@ Future<InitialMod?> _processSingleFileOptimized(
     final dateTimeStamp = initialModMetaData['dateTimeStamp']; // Can be null
 
     final parentFolder = path.basename(path.dirname(jsonPath));
-    final imageFilePath =
-        await _getImageFilePathIsolate(jsonPath, jsonFileName);
-    final jsonFileStat = await File(jsonPath).stat();
+    final imageFilePath = hasPreview
+        ? path.join(path.dirname(jsonPath), '$jsonFileName.png')
+        : await _getImageFilePathIsolate(jsonPath, jsonFileName);
+    final jsonFileStat = _syncHeaders
+        ? File(jsonPath).statSync()
+        : await File(jsonPath).stat();
     if (jsonFileStat.type != FileSystemEntityType.file) return null;
 
     return InitialMod(
@@ -551,7 +759,7 @@ Future<InitialMod?> _processSingleFileOptimized(
       parentFolderName: parentFolder,
       saveName: saveName.isNotEmpty ? saveName.trim() : jsonFileName,
       backupStatus: ExistingBackupStatusEnum.noBackup,
-      createdAtTimestamp: jsonFileStat.changed.millisecondsSinceEpoch ~/ 1000,
+      createdAtTimestamp: createdSeconds(jsonPath, jsonFileStat),
       lastModifiedTimestamp:
           jsonFileStat.modified.microsecondsSinceEpoch ~/ 1000,
       dateTimeStamp: dateTimeStamp,
@@ -570,9 +778,11 @@ Future<Map<String, String?>> _extractInitialModMetadataFromFile(
 ) async {
   const chunkSize = 10;
   // Keep file opens concurrent even when first access to a new file is slow.
-  final input = await File(jsonPath).open();
+  final input = _syncHeaders
+      ? File(jsonPath).openSync()
+      : await File(jsonPath).open();
   try {
-    final prefix = await input.read(1024);
+    final prefix = _syncHeaders ? input.readSync(1024) : await input.read(1024);
     final fixedName = modType == ModTypeEnum.savedObject ? jsonFileName : null;
     try {
       final chunk = const LineSplitter()
@@ -604,7 +814,7 @@ Future<Map<String, String?>> _extractInitialModMetadataFromFile(
       'dateTimeStamp': dateTimeStamp,
     };
   } finally {
-    await input.close();
+    _syncHeaders ? input.closeSync() : await input.close();
   }
 }
 
@@ -642,21 +852,10 @@ Stream<String> _readFileInChunks(
 }
 
 String? _extractSaveNameFromString(String jsonString, ModTypeEnum modType) {
-  try {
-    if (modType == ModTypeEnum.savedObject) {
-      // Look for "Nickname":"value" pattern in ObjectStates
-      final match = nicknameRegex.firstMatch(jsonString);
-      return match?.group(1);
-    } else {
-      // Look for "SaveName":"value" pattern
-      final match = saveNameRegex.firstMatch(jsonString);
-      return match?.group(1);
-    }
-  } catch (e) {
-    debugPrint('_extractSaveNameFromString error: $e');
-  }
-
-  return null;
+  final pattern =
+      modType == ModTypeEnum.savedObject ? _nicknameRegex : _saveNameRegex;
+  final name = pattern.firstMatch(jsonString)?.group(1);
+  return name == null ? null : _decoded(name);
 }
 
 String? extractDateTimeStampFromString(String jsonString) {
@@ -709,13 +908,25 @@ String? _dateTimeToUnixTimestampSync(String dateValue) {
   }
 }
 
-Future<({List<String> paths, List<String> warnings})> getJsonFilesInDirectory({
+/// On drives without a Mac format, macOS keeps extra data of each file in a hidden
+/// one next to it, such as `._Game.json`.
+bool isMacCompanion(String file) => path.basename(file).startsWith('._');
+
+typedef JsonScan = ({
+  List<String> paths,
+  Set<String> withPreview,
+  List<String> warnings,
+});
+
+Future<JsonScan> getJsonFilesInDirectory({
   bool optional = false,
-  bool recoverWorkshop = false,
+  bool recover = false,
+  bool includeDisplaced = false,
   required String directoryPath,
   required List<String> ignoredSubfolders,
 }) async {
   final List<String> jsonFilePaths = [];
+  final previews = <String>{};
   final warnings = <String>[];
   final List<String> excludeFiles = [
     'WorkshopFileInfos.json',
@@ -726,11 +937,40 @@ Future<({List<String> paths, List<String> warnings})> getJsonFilesInDirectory({
     final directory = Directory(directoryPath);
 
     if (optional && !await directory.exists()) {
-      return (paths:jsonFilePaths, warnings:warnings);
+      if (await FileSystemEntity.isLink(directoryPath)) {
+        warnings.add(appText.linkLeadsNowhere(directoryPath));
+      }
+      return (paths: jsonFilePaths, withPreview: const <String>{}, warnings: warnings);
     }
 
-    await for (final entity in directory.list(recursive: true)) {
-      final pending = recoverWorkshop && entity.path.endsWith('.json.vault-previous');
+    // An error is about one folder. The others are still listed.
+    final entities = directory.list(recursive: true).handleError(
+          (Object error) =>
+              warnings.add(appText.incompleteScanOf(directoryPath, error)),
+          test: (error) => error is FileSystemException,
+        );
+    await for (final entity in entities) {
+      if (isMacCompanion(entity.path)) continue;
+      if (entity is Link) {
+        // A folder that contains this link was listed already.
+        if (await FileSystemEntity.type(entity.path) !=
+            FileSystemEntityType.notFound) {
+          continue;
+        }
+        // Its target is missing, for example on a drive that isn't connected. It
+        // can be a folder full of entries.
+        final parts = path.split(path.relative(entity.path, from: directoryPath));
+        if (!entity.path.toLowerCase().endsWith('.png') &&
+            !ignoredSubfolders.any(parts.contains)) {
+          warnings.add(appText.linkLeadsNowhere(entity.path));
+        }
+        continue;
+      }
+      if (entity is File && entity.path.endsWith('.png')) {
+        previews.add(path.normalize(entity.path));
+        continue;
+      }
+      final pending = isDisplacedJson(entity.path);
       if (entity is File &&
           (pending || path.extension(entity.path).toLowerCase() == '.json')) {
         if (ignoredSubfolders.any((folder) {
@@ -745,12 +985,18 @@ Future<({List<String> paths, List<String> warnings})> getJsonFilesInDirectory({
           continue;
         }
 
-        if (pending) {
+        if (pending && !recover) {
+          // Without its definition, this is the entry.
+          if (includeDisplaced &&
+              !File(path.withoutExtension(entity.path)).existsSync()) {
+            jsonFilePaths.add(path.normalize(entity.path));
+          }
+        } else if (pending) {
           try {
-            final restored = await recoverWorkshopJson(entity);
+            final restored = await recoverJsonFile(entity);
             if (restored != null) jsonFilePaths.add(path.normalize(restored.path));
           } on FileSystemException catch (error) {
-            warnings.add('Could not recover Workshop file: $error');
+            warnings.add(appText.couldNotRecoverWorkshopFile(error));
           }
         } else {
           jsonFilePaths.add(path.normalize(entity.path));
@@ -758,50 +1004,34 @@ Future<({List<String> paths, List<String> warnings})> getJsonFilesInDirectory({
       }
     }
   } on FileSystemException catch (error) {
-    warnings.add('Incomplete scan of $directoryPath: $error');
+    warnings.add(appText.incompleteScanOf(directoryPath, error));
   }
 
-  return (paths: recoverWorkshop ? jsonFilePaths.toSet().toList() : jsonFilePaths,
-      warnings:warnings);
+  return (
+    paths: recover ? jsonFilePaths.toSet().toList() : jsonFilePaths,
+    withPreview: {
+      for (final json in jsonFilePaths)
+        if (previews.contains('${path.withoutExtension(json)}.png')) json,
+    },
+    warnings: warnings,
+  );
 }
 
-/// Use the same size snapshot as the cache revision, without reopening paths.
-List<List<InitialMod>> createAdaptiveBatchesInIsolate(List<InitialMod> mods) {
-  const int targetBatchSizeBytes = 50 * 1024 * 1024; // 50MB per batch
-  const int maxModsPerBatch = 100;
-  const int minModsPerBatch = 5;
-  List<List<InitialMod>> batches = [];
-  List<InitialMod> currentBatch = [];
-  int currentBatchSize = 0;
-
-  for (final mod in mods) {
-    final fileSizeInBytes = mod.sizeBytes;
-    if (fileSizeInBytes == 0) continue;
-
-    final shouldCreateNewBatch = currentBatch.isNotEmpty &&
-        (currentBatch.length >= maxModsPerBatch ||
-            (currentBatchSize + fileSizeInBytes > targetBatchSizeBytes &&
-                currentBatch.length >= minModsPerBatch));
-
-    if (shouldCreateNewBatch) {
-      batches.add(List.from(currentBatch));
-      currentBatch = [mod];
-      currentBatchSize = fileSizeInBytes;
-    } else {
-      currentBatch.add(mod);
-      currentBatchSize += fileSizeInBytes;
+/// Splits [mods] into at most [parts] lists that take about equally long to
+/// read. Uses the size from the header, without reopening files.
+List<List<InitialMod>> splitBySize(List<InitialMod> mods, int parts) {
+  final lists = [for (var i = 0; i < parts; i++) <InitialMod>[]];
+  final sizes = List.filled(parts, 0);
+  final largestFirst = [...mods]
+    ..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes));
+  for (final mod in largestFirst) {
+    var smallest = 0;
+    for (var i = 1; i < parts; i++) {
+      if (sizes[i] < sizes[smallest]) smallest = i;
     }
+    lists[smallest].add(mod);
+    // Opening a file costs about as much as reading this many bytes.
+    sizes[smallest] += mod.sizeBytes + 16 * 1024;
   }
-
-  // Add the last batch if it's not empty
-  if (currentBatch.isNotEmpty) {
-    batches.add(currentBatch);
-  }
-
-  // If there are no batches, create one with all mods
-  if (batches.isEmpty && mods.isNotEmpty) {
-    batches.add(mods);
-  }
-
-  return batches;
+  return lists.where((list) => list.isNotEmpty).toList();
 }

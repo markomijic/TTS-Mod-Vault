@@ -1,17 +1,20 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'dart:ui' show ImageFilter;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
     show copyToClipboard;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
-/// Entry point for the "Check for invalid URLs" action. If [mod] already has
+/// Entry point for the "Check URLs" action. If [mod] already has
 /// cached results from a previous check, shows them immediately; otherwise runs
-/// a fresh check first. Use the dialog's "Re-check" button (which calls
+/// a fresh check first. Use the dialog's "Check again" button (which calls
 /// [runUrlCheckThenShowResults] directly) to force a fresh check.
 void showUrlCheckResults(NavigatorState navigator, WidgetRef ref, Mod mod) {
   final cached = mod.invalidUrls;
@@ -48,6 +51,7 @@ Future<void> runUrlCheckThenShowResults(
       mod: mod,
       invalidUrls: r.invalidUrls,
       unreachableDomains: r.unreachableDomains,
+      uncheckedUrls: r.uncheckedUrls,
       wasCancelled: r.cancelled,
     ),
   );
@@ -57,6 +61,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
   final Mod mod;
   final List<String> invalidUrls;
   final List<String> unreachableDomains;
+  final List<String> uncheckedUrls;
   final bool wasCancelled;
 
   const UrlCheckResultsDialog({
@@ -64,6 +69,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
     required this.mod,
     required this.invalidUrls,
     this.unreachableDomains = const [],
+    this.uncheckedUrls = const [],
     this.wasCancelled = false,
   });
 
@@ -71,13 +77,15 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final String headingText;
     if (invalidUrls.isNotEmpty) {
-      headingText = 'Invalid URLs: ${invalidUrls.length}';
+      headingText = appText.invalidUrlsOf(invalidUrls.length);
     } else if (unreachableDomains.isNotEmpty) {
-      headingText = 'No invalid URLs found on reachable domains';
+      headingText = appText.noInvalidUrlsReachable;
+    } else if (uncheckedUrls.isNotEmpty) {
+      headingText = appText.noInvalidUrlsAnswered;
     } else if (wasCancelled) {
-      headingText = 'No invalid URLs found before cancelling';
+      headingText = appText.noInvalidUrlsCancelled;
     } else {
-      headingText = 'All URLs are valid';
+      headingText = appText.allUrlsAreValid;
     }
 
     return BackdropFilter(
@@ -91,7 +99,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
             ],
             Expanded(
               child: Text(
-                wasCancelled ? 'URL Check Cancelled' : mod.saveName,
+                wasCancelled ? appText.urlCheckCancelled : mod.saveName,
                 style: const TextStyle(fontSize: 18),
               ),
             ),
@@ -115,10 +123,21 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
               ),
               if (unreachableDomains.isNotEmpty) ...[
                 Text(
-                  'Domains unreachable: ${unreachableDomains.length}',
+                  appText.domainsUnreachableOf(unreachableDomains.length),
                   style: const TextStyle(color: Colors.orange, fontSize: 16),
                 ),
                 SelectableText(unreachableDomains.join('\n')),
+              ],
+              if (uncheckedUrls.isNotEmpty) ...[
+                Text(
+                  appText.uncheckedUrlsOf(uncheckedUrls.length),
+                  style: const TextStyle(color: Colors.orange, fontSize: 16),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: SelectableText(uncheckedUrls.join('\n')),
+                  ),
+                ),
               ],
               if (invalidUrls.isNotEmpty)
                 Flexible(
@@ -137,7 +156,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(appText.close),
           ),
           ElevatedButton.icon(
             onPressed: () {
@@ -146,10 +165,11 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
               runUrlCheckThenShowResults(navigator, ref, mod);
             },
             icon: const Icon(Icons.refresh),
-            label: const Text('Re-check'),
+            label: Text(appText.reCheck),
           ),
           if (invalidUrls.isNotEmpty)
             ElevatedButton.icon(
+              style: primaryButtonStyle,
               onPressed: () {
                 final invalidUrlsText = invalidUrls.join('\n');
                 copyToClipboard(
@@ -159,7 +179,7 @@ class UrlCheckResultsDialog extends HookConsumerWidget {
                 );
               },
               icon: const Icon(Icons.copy_all),
-              label: const Text('Copy all invalid URLs'),
+              label: Text(appText.copyAllInvalidUrls),
             ),
         ],
       ),
@@ -192,7 +212,7 @@ class _InvalidUrlRow extends HookConsumerWidget {
                 style: TextStyle(
                   fontSize: 16,
                   backgroundColor: isHovered.value
-                      ? Colors.grey[850]
+                      ? VaultColors.row
                       : Colors.transparent,
                 ),
               ),

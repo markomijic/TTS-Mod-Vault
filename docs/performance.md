@@ -3,6 +3,107 @@
 Use this protocol to compare a baseline and a candidate. Historical measurements
 apply only to the recorded fixture and builds. They set no performance budget.
 
+## Stored URLs again, 29 December 2026
+
+Getting the URLs from the definitions took 6.07 of 6.55 s (median of 5 starts, files in the
+system's cache) with a real library: 4,324 mods and 5 saves,
+7.3 GB of JSON (median 0.7 MB, largest 65 MB), 1.09 million assets. The synthetic libraries
+below have 0.3 MB for each entry, which hid that. The URLs are 129 MB in Hive.
+
+Windows 11 Pro, Ryzen 7 5700X3D, SATA SSD, hidden release builds of `4e679a6` with the
+candidate and timers. "Without" is the same build with a cache file that can't be opened.
+Median seconds from starting the process until the library is drawn (min to max, starts):
+
+| Start | Without | With | Change |
+|---|---:|---:|---:|
+| Definitions in the system's cache | 6.34 (6.27 to 6.65, 3) | 1.20 (1.14 to 1.20, 5) | -81% |
+| Definitions and URL cache not in the system's cache | 19.47 (1 start) | 1.41 (1.34 to 1.43, 5) | -93% |
+| First, which stores the URLs | 6.34 (as above) | 6.52 (6.43 to 6.73, 3) | +3% |
+
+For the second row, the files of a copy of the library were dropped from the system's
+cache. A start right after a reboot wasn't measured. The number of assets and of existing
+files was the same in all starts. In a trial with the same data, SQLite took 1.18 s and Hive
+1.22 s with the files in the system's cache (3 starts), and 2.06 s and 1.48 s without (5 starts).
+
+## Refresh after a download, 29 December 2026
+
+After a download, the other entries that use the same files get new counts, and the
+progress bar stays until then. Finding them created a string and a key for every URL
+of the library. Now the packed URLs are compared in place, in one worker instead of two.
+
+4,337 synthetic entries with 1.0 million URLs of about 104 characters and 8,501 images,
+sized after a real library. Windows 11 Pro, release builds from `4d9743b` and the
+candidate, five trials after a warm-up. The baseline had timers in the refresh.
+Times of `refreshModsWithSharedAssets` are median ms (min to max):
+
+| Other entries with the files | Before | After | Change |
+|---|---:|---:|---:|
+| None | 4,291 (4,240 to 4,382) | 479 (458 to 530) | -88.8% |
+| 9 | 4,324 (4,255 to 4,385) | 492 (491 to 553) | -88.6% |
+| 434 | 4,826 (4,791 to 4,967) | 951 (939 to 1,145) | -80.3% |
+
+Before, the search took 4.2 to 4.4 s of it in every trial, timed inside its worker.
+Starting that worker and copying the data to it took about 6 ms more. Building the new
+lists in the second worker took about 43 ms for 9 entries and 0.5 s for 434, which this
+change leaves as it was. Applying them took 2 to 4 ms. The table shows the comparison in
+place and the single worker together, since the search now runs where the lists are built.
+From the times above, nearly all of the gain is from the comparison. The entry itself took 5 to 11 ms, sorting the list again
+under 2 ms. The main isolate was never blocked for more than 22 ms in either build.
+Both builds gave the same counts and paths. Not measured: drawing the window.
+
+Run it with `./benchmark/windows.ps1 -SharedRefresh`. See the
+[benchmark guide](../benchmark/README.md#refresh-after-a-download).
+
+## Loading without cached URLs, 25 December 2026
+
+The stored URLs were removed after the measurements below, so every start then
+reads all definitions. [They are stored again](#stored-urls-again-29-december-2026) since.
+The "Later" rows below don't apply to that version. On an M2 Mac,
+release builds, files in the system's cache, medians of 10 starts:
+
+| Library | `main` | Stored URLs | Without | Without, asset files looked up during reading |
+|---|---:|---:|---:|---:|
+| 10,000 mods | 6.97 s | 3.37 s | 3.44 s | 3.24 s |
+| 1,000 mods with 2.9 MB each | 4.66 s | 2.89 s | 3.07 s | 2.96 s |
+
+The last column is the current one. Starts with definitions that aren't in the
+system's cache weren't measured. Large ones should be affected most.
+
+## Loading a large library, 25 December 2026
+
+10,000 entries with 2.9 GB of JSON, each with 100 asset files of its own and 10
+that are missing. Release builds from `bd3ee70` and the candidate, in a Linux
+container with 4 cores and no graphics card. Timed from starting the program
+until the grid shows, with the files in the system's cache.
+
+| Start | Before | After |
+|---|---:|---:|
+| First, without the Vault cache | 40.1 s (1 run) | 3.67 s (3.62 to 3.71, 3 runs) |
+| Later | 13.1 s (13.0 to 13.1, 3 runs) | 2.04 s (1.97 to 2.23, 5 runs) |
+| Memory when the list shows | 1014 MB | 497 MB |
+
+In a separate run with 12.8 s, matching URLs to files took about 5 s, listing the
+asset folders 4 to 5 s, headers 1.5 s and opening the cache 0.9 s. These overlap
+in part. The changes weren't each measured against the baseline, because the
+workers, the file map and the cache format depend on each other. Listing is the
+exception: with Dart's listing instead of `readdir`, later starts took 4.61 s
+instead of 2.14 s (6 runs each) and first starts 5.38 s instead of 4.29 s (3 each).
+
+The same comparison on an M2 Mac, release builds, files in the system's cache:
+
+| Start | Before | After |
+|---|---:|---:|
+| First, without the Vault cache | 12.18 s (12.14 to 12.22, 3 runs) | 3.35 s (3.21 to 3.42, 3 runs) |
+| Later | 6.55 s (6.51 to 6.61, 5 runs) | 2.90 s (2.89 to 2.92, 5 runs) |
+| Memory after a later start | 938 MB | 350 MB |
+
+Both builds gave identical entries, URLs, paths, counts and order for this
+library and for a mixed one with saves, saved objects, subfolders, links, Unicode, old
+Steam addresses and damaged files. That includes starts with a converted cache.
+The Mac gave identical results for the large library.
+Not measured: Windows and a library on a hard disk. Windows still lists
+folders and reads headers through Dart's asynchronous calls.
+
 ## Metadata reads, 15 December 2026
 
 The loader still opens each definition to verify the embedded timestamp.
@@ -72,6 +173,7 @@ Run `python benchmark/summary.py benchmark/size-after.jsonl 16` for one run.
 Each cell pools two launches of five trials. Times are medians in ms with
 min–max for loader totals. Prep spans the adaptive batching marker through
 worker dispatch preparation, including isolate transfer and map construction.
+Runs since 25 December 2026 have no such phase and show 0.
 Cold means empty initialized Hive boxes. Warm uses the same files and boxes.
 One is a full refresh after changing one title. No OS cache flush. Each
 launch adds newly written files at each size, which inflates the first

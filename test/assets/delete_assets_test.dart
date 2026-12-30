@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart';
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/assets/asset_name.dart';
+import 'package:tts_mod_vault/src/assets/deletion/asset_deletion.dart'
+    show deletePlannedAssets;
 import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
@@ -20,12 +23,10 @@ import 'package:tts_mod_vault/src/app/app_providers.dart'
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider, deleteAssetsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider;
+    show libraryUrlsProvider, modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
-import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show storageProvider;
-import 'package:tts_mod_vault/src/storage/storage.dart';
+import 'package:tts_mod_vault/src/library/library_urls.dart';
 
 const _url = 'https://example.org/shared.png';
 
@@ -69,23 +70,17 @@ class _Library extends ModsStateNotifier {
 String _key(String stem) =>
     libraryEntryKey(ModTypeEnum.mod, 'Workshop/$stem.json');
 
-class _Storage extends Storage {
+class _Urls extends LibraryUrls {
   bool unavailable = false;
   bool incomplete = false;
   String otherUrl = _url;
 
   @override
-  Map<String, Map<String, String>?> getAllModUrls() =>
-      getModUrlsBulk([_key('A'), _key('B')]);
-
-  @override
-  Map<String, Map<String, String>?> getModUrlsBulk(List<String> names) {
-    if (unavailable) throw StateError('Storage unavailable');
+  Map<String, EntryUrls> get all {
+    if (unavailable) throw StateError('URLs unavailable');
     return {
-      for (final name in names)
-        name: name == _key('B') && incomplete
-            ? null
-            : {(name == _key('A') ? _url : otherUrl): 'FaceURL'},
+      _key('A'): EntryUrls.of('', {_url: 'FaceURL'}),
+      if (!incomplete) _key('B'): EntryUrls.of('', {otherUrl: 'FaceURL'}),
     };
   }
 }
@@ -100,16 +95,17 @@ void main() {
   });
 
   late ProviderContainer container;
-  late _Storage storage;
+  late _Urls urls;
   late Mod selected;
   late File image;
   late File bundle;
 
   setUp(() async {
-    storage = _Storage();
+    urls = _Urls();
     final root = await Directory.systemTemp.createTemp('vault-deletion-');
     addTearDown(() => root.delete(recursive: true));
     final mods = Directory('${root.path}/Mods');
+    await Directory('${mods.path}/Workshop').create(recursive: true);
     image = await File('${mods.path}/Images/httpsexampleorgsharedpng.png')
         .create(recursive: true);
     bundle =
@@ -117,7 +113,7 @@ void main() {
             .create(recursive: true);
     container = ProviderContainer(overrides: [
       modsProvider.overrideWith(() => _Library(image.path)),
-      storageProvider.overrideWithValue(storage),
+      libraryUrlsProvider.overrideWithValue(urls),
     ]);
     addTearDown(container.dispose);
     await container
@@ -143,7 +139,7 @@ void main() {
   });
 
   test('deleting an image never picks a same-stem bundle', () async {
-    storage.otherUrl = 'https://example.org/unrelated.png';
+    urls.otherUrl = 'https://example.org/unrelated.png';
     expect(await deleteUnshared(), ['httpsexampleorgsharedpng']);
     expect(await bundle.exists(), isTrue);
     expect(await image.exists(), isFalse);
@@ -151,7 +147,7 @@ void main() {
 
   test('case variants of an indexed file need shared deletion consent',
       () async {
-    storage.otherUrl = 'https://example.org/shared.PNG';
+    urls.otherUrl = 'https://example.org/shared.PNG';
     await container.read(deleteAssetsProvider.notifier).scanModAssets(selected);
     final scan = container.read(deleteAssetsProvider);
     expect(scan.status, DeleteAssetsStatusEnum.awaitingConfirmation);
@@ -161,10 +157,10 @@ void main() {
   });
 
   test('explicit shared deletion only removes the confirmed image', () async {
-    storage.otherUrl = 'https://example.org/shared.PNG';
+    urls.otherUrl = 'https://example.org/shared.PNG';
     final notifier = container.read(deleteAssetsProvider.notifier);
     await notifier.scanModAssets(selected);
-    final deleted = await notifier.executeDelete(includeShared: true);
+    final deleted = await notifier.executeDelete(selected, includeShared: true);
     expect(deleted, hasLength(1));
     expect(await image.exists(), isFalse);
     expect(await bundle.exists(), isTrue);
@@ -179,13 +175,57 @@ void main() {
 
   test('a second matching extension after confirmation prevents deletion',
       () async {
-    storage.otherUrl = 'https://example.org/unrelated.png';
+    urls.otherUrl = 'https://example.org/unrelated.png';
     final notifier = container.read(deleteAssetsProvider.notifier);
     await notifier.scanModAssets(selected);
     final duplicate = await File(p.setExtension(image.path, '.jpg')).create();
-    expect(await notifier.executeDelete(), isEmpty);
+    expect(await notifier.executeDelete(selected), isEmpty);
     expect(await image.exists(), isTrue);
     expect(await duplicate.exists(), isTrue);
+  });
+
+  test('files under both Steam names go together', () async {
+    const steam = 'https://steamusercontent-a.akamaihd.net/ugc/1/A/';
+    final folder = image.parent;
+    Future<List<File>> files(List<String> contents) async => [
+          for (final (index, prefix) in [
+            'httpssteamusercontentaakamaihdnet',
+            'httpcloud3steamusercontentcom',
+          ].indexed)
+            await File(p.join(folder.path, '${prefix}ugc1A.png'))
+                .writeAsString(contents[index]),
+        ];
+    Future<List<String>> delete(File known,
+            {Set<String>? archived, Map<String, String>? failures}) =>
+        deletePlannedAssets([
+          Asset(
+              url: steam,
+              fileExists: true,
+              type: AssetTypeEnum.image,
+              filePath: known.path),
+        ], {
+          AssetTypeEnum.image: folder.path
+        }, archivedPaths: archived, failures: failures);
+
+    var both = await files(['same', 'same']);
+    expect(await delete(both[0]), hasLength(1));
+    expect(both.where((file) => file.existsSync()), isEmpty);
+
+    // Only what a backup has may go after it.
+    both = await files(['same', 'same']);
+    await delete(both[1], archived: {p.normalize(both[1].path)});
+    expect(both.where((file) => file.existsSync()), isEmpty);
+    both = await files(['this', 'that']);
+    await delete(both[1], archived: {p.normalize(both[1].path)});
+    expect([for (final file in both) file.existsSync()], [true, false]);
+
+    // Two files with one name stay a reason to stop.
+    both = await files(['same', 'same']);
+    await File(p.setExtension(both[0].path, '.jpg')).create();
+    final failures = <String, String>{};
+    expect(await delete(both[0], failures: failures), isEmpty);
+    expect(failures, hasLength(1));
+    expect(both.every((file) => file.existsSync()), isTrue);
   });
 
   test('cleanup respects archive coverage even with a partial file', () async {
@@ -204,7 +244,7 @@ void main() {
     expect(await bundle.exists(), isTrue);
   });
 
-  test('only an explicit bulk skip permits cleanup without fresh coverage',
+  test('only a new backup permits cleanup',
       () async {
     final notifier = container.read(deleteAssetsProvider.notifier);
     Future<List<String>> clean(BackupOutcome outcome) =>
@@ -219,12 +259,13 @@ void main() {
       expect(await clean(outcome), isEmpty);
       expect(await image.exists(), isTrue);
     }
-    expect(await clean(const BackupOutcome.skipped()), hasLength(1));
+    expect(await clean(BackupOutcome.created({p.normalize(image.path)})),
+        hasLength(1));
     expect(await image.exists(), isFalse);
   });
 
   test('missing ownership data cannot authorize deletion', () async {
-    storage.incomplete = true;
+    urls.incomplete = true;
     expect(await deleteUnshared(), isEmpty);
     expect(await image.exists(), isTrue);
     expect(container.read(actionInProgressProvider), isFalse);
@@ -240,10 +281,10 @@ void main() {
 
   test('a failed ownership scan releases the action gate and allows retry',
       () async {
-    storage.unavailable = true;
+    urls.unavailable = true;
     await expectLater(deleteUnshared(), throwsStateError);
     expect(container.read(actionInProgressProvider), isFalse);
-    storage.unavailable = false;
+    urls.unavailable = false;
     expect(await deleteUnshared(), isEmpty);
     expect(container.read(actionInProgressProvider), isFalse);
   });

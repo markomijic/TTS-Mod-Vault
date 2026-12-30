@@ -1,10 +1,12 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
     show ModUpdateResult, ModUpdateStatus;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkUpdateResultsDialog extends HookConsumerWidget {
   final List<ModUpdateResult> results;
@@ -19,12 +21,15 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Categorize results
-    final updated =
-        results.where((r) => r.status == ModUpdateStatus.updated).toList();
-    final upToDate =
-        results.where((r) => r.status == ModUpdateStatus.upToDate).toList();
-    final failed =
-        results.where((r) => r.status == ModUpdateStatus.failed).toList();
+    final updated = results
+        .where((r) => r.status == ModUpdateStatus.updated)
+        .toList();
+    final upToDate = results
+        .where((r) => r.status == ModUpdateStatus.upToDate)
+        .toList();
+    final failed = results
+        .where((r) => r.status == ModUpdateStatus.failed)
+        .toList();
 
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
@@ -36,7 +41,9 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
               color: wasCancelled ? Colors.orange : Colors.green,
             ),
             const SizedBox(width: 8),
-            Text(wasCancelled ? 'Update Cancelled' : 'Update Complete'),
+            Text(
+              wasCancelled ? appText.updateCancelled : appText.updateComplete,
+            ),
           ],
         ),
         content: SizedBox(
@@ -58,21 +65,21 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
                     children: [
                       if (updated.isNotEmpty)
                         _buildSection(
-                          'Updated',
+                          appText.updatedTitle,
                           updated,
                           Colors.green,
                           Icons.check_circle,
                         ),
                       if (upToDate.isNotEmpty)
                         _buildSection(
-                          'Already Up to Date',
+                          appText.upToDateTitle,
                           upToDate,
                           Colors.blue,
                           Icons.info,
                         ),
                       if (failed.isNotEmpty)
                         _buildSection(
-                          'Failed',
+                          appText.failedTitle,
                           failed,
                           Colors.red,
                           Icons.error,
@@ -87,7 +94,7 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(appText.close),
           ),
         ],
       ),
@@ -104,9 +111,13 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildSummaryItem('Updated', updatedCount, Colors.green),
-          _buildSummaryItem('Up to Date', upToDateCount, Colors.blue),
-          _buildSummaryItem('Failed', failedCount, Colors.red),
+          _buildSummaryItem(appText.updatedTitle, updatedCount, Colors.green),
+          _buildSummaryItem(
+            appText.upToDateSummary,
+            upToDateCount,
+            Colors.blue,
+          ),
+          _buildSummaryItem(appText.failedTitle, failedCount, Colors.red),
         ],
       ),
     );
@@ -164,7 +175,7 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(VaultShapes.radius),
       ),
       child: Row(
         children: [
@@ -172,10 +183,7 @@ class BulkUpdateResultsDialog extends HookConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  result.modName,
-                  style: const TextStyle(fontSize: 14),
-                ),
+                Text(result.modName, style: const TextStyle(fontSize: 14)),
                 if (result.errorMessage != null)
                   Text(
                     result.errorMessage!,

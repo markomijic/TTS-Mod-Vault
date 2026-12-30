@@ -23,12 +23,18 @@ failure with its stack. Recheck the full suite after the fix.
 | Change | Start with | What to exercise |
 | --- | --- | --- |
 | Scan, filtering or identity | [Library identity](../test/library/library_identity_test.dart) | Equal stems, changed length with unchanged time, partial load and retry |
-| Preferences or migration | [Audio storage](../test/storage/storage_audio_test.dart), [audio behavior](../test/library/mod_audio_test.dart), [settings](../test/settings/settings_test.dart) | Restart, exclusion, reset to global, failed writes, selection and immediate refresh |
-| Archive creation or import | [Writer](../test/backups/backup_writer_test.dart), [restore](../test/backups/restore_test.dart) | Verify before replacement, round trip all entry kinds, conflicts, failed writes |
-| Catalog or matching | [Backup catalog](../test/backups/backup_catalog_test.dart) | Forced names, ties, rescans, rename collisions, fallback and ambiguous destinations |
-| Download or multi-entry operation | [Cancellation](../test/downloads/download_cancellation_test.dart), [bulk results](../test/bulk_actions/bulk_results_test.dart) | First probe, busy state, partial results and skipped later steps |
-| Asset removal or Workshop replacement | [Deletion](../test/assets/delete_assets_test.dart), [Workshop](../test/workshop/workshop_test.dart) | Missing ownership, shared files, collisions and failed replacement |
-| Desktop UI and previews | [Pickers](../test/shared/desktop_picker_test.dart), [covers](../test/shared/grid_cover_test.dart), [PDF](../test/assets/pdf_thumbnail_test.dart) | Dismissal, decode sizing and corrupt input recovery |
+| Stored asset URLs | [URL cache](../test/library/url_cache_test.dart) | Changed, damaged and removed definitions after a restart, a damaged file, and loading while the file is in use |
+| Hidden entries, renaming or changed URLs | [Hidden entries](../test/library/hidden_entries_test.dart), [URL changes](../test/library/url_changes_test.dart) | Saved Objects that are off, excluded folders, new and unreadable files, quotes in names, old Steam links, shared files and names that are taken |
+| Preferences or migration | [Audio storage](../test/storage/storage_audio_test.dart), [audio behavior](../test/library/mod_audio_test.dart), [settings](../test/settings/settings_test.dart), [numbers](../test/settings/settings_numbers_test.dart) | Restart, exclusion, reset to global, failed writes, limits of numbers, quick clicks, selection and immediate refresh |
+| Archive creation or import | [Writer](../test/backups/backup_writer_test.dart), [restore](../test/backups/restore_test.dart) | Verify before replacement, round trip all entry kinds, conflicts, other games with the same file name, failed writes |
+| Catalog or matching | [Backup catalog](../test/backups/backup_catalog_test.dart), [count cache](../test/backups/backup_cache_test.dart) | Parent folders beyond 260 characters, original Unicode paths after rescans, a damaged cache, forced names, ties, linked folders and files, rename collisions, fallback and ambiguous destinations |
+| Download or multi-entry operation | [Cancellation](../test/downloads/download_cancellation_test.dart), [failures](../test/downloads/download_failures_test.dart), [end of a download](../test/downloads/download_end_test.dart), [rules](../test/downloads/download_rules_test.dart), [transfers](../test/downloads/transfer_test.dart), [bulk results](../test/bulk_actions/bulk_results_test.dart), [unexpected errors](../test/bulk_actions/bulk_failure_test.dart) | First probe, busy state, web pages and empty files, lost connections, files that change before a download continues, server errors in URL checks, equal file names, partial results, skipped later steps, the last line together with the end of the progress bar, counts of other entries |
+| Existing backups in bulk or single backups | [Bulk backup](../test/bulk_actions/bulk_backup_test.dart), [names of earlier versions](../test/backups/earlier_names_test.dart), [single backup dialog](../test/backups/single_backup_dialog_test.dart) | Files the catalog lacks, changed or removed files, equal names, backups that could belong to another entry, files that several entries share, each option with cleanup |
+| Backups section | [Section](../test/backups/backups_section_test.dart), [contents](../test/backups/backup_contents_test.dart) | Search and selection when switching, no backup folder, damaged archives, links to and from mods, several at once, newer files, both confirmations |
+| Asset removal or Workshop replacement | [Deletion](../test/assets/delete_assets_test.dart), [Workshop](../test/workshop/workshop_test.dart) | Missing ownership, shared files, collisions, failed and interrupted replacement, Cancel and busy state |
+| Page layout | [Asset view and scrollbars](../test/library/asset_view_split_test.dart), [grid](../test/library/grid_badge_test.dart), [view and sizes](../test/library/view_button_test.dart) | Scrollbars beside the items, the three sizes, both drag limits, small windows, the saved share, the top row when the columns change |
+| Log | [Actions](../test/logging/log_test.dart), [files](../test/logging/log_file_test.dart), [panel](../test/logging/log_panel_test.dart) | One line per failure, totals of bulk actions, five files below their limit, failed writes, unseen problems, going to a filtered entry |
+| Desktop UI and previews | [Pickers](../test/shared/desktop_picker_test.dart), [covers](../test/shared/grid_cover_test.dart), [PDF](../test/assets/pdf_thumbnail_test.dart) | Dismissal, decode sizing, replaced covers, corrupt input recovery and failed PDF setup |
 
 ## Dependency upgrade checks
 
@@ -39,11 +45,17 @@ verify native dialogs or library loading in a packaged release.
 - **Hive CE.** Create a fixture with the previous build in an isolated profile,
   close Hive and keep an untouched copy. Open a duplicate with the candidate,
   restart, clear the Vault cache and restart again. In [storage](../lib/src/storage/storage.dart),
-  `AppData` holds settings, paths and audio choices. `ModUrlsV2` and
-  `ModMetadataV2` are rebuildable. Check the separate integer
+  `AppData` holds settings, paths and audio choices. `ModMetadataV2` had
+  the URL checks of earlier versions, which are deleted at the start. `ModUrls` and `ModUrlsV2` are only for earlier versions,
+  until the Vault cache is cleared. `ModUrlsV4` is for
+  [UrlCache](../lib/src/library/loading/url_cache.dart), which can always be made again. Check the separate integer
   [BackupCache](../lib/src/backups/catalog/backup_cache.dart) against a rescan.
   Include legacy `ModMetadata`, duplicate stems and an interrupted migration.
   Verify that retry preserves newer [entry preferences](adr/0001-entry-preferences.md).
+  For the [data folder](adr/0006-data-folder.md) start with a home folder of its
+  own that has the files of 2.1 in its documents. Try it with the earlier version
+  open, a second copy of the app and documents on a missing drive. `main.dart` alone sets
+  the real place, so tests and benchmarks with their own `main` can't reach it.
 - **Riverpod.** Run the library identity test with a populated library and
   check the reload after removing a folder's last entry. Inspect the returned
   async error and stack before diagnosing an empty list. Exercise cancellation

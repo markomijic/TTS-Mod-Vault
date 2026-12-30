@@ -1,26 +1,30 @@
+import 'package:tts_mod_vault/src/shared/widgets/asset_view_parts.dart';
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show
         useEffect,
-        useFocusNode,
         useMemoized,
-        useState,
-        useTextEditingController;
+        useScrollController,
+        useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show ConsumerWidget, HookConsumerWidget, WidgetRef;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/assets/ui/assets_tooltip.dart'
     show HelpTooltip;
 import 'package:tts_mod_vault/src/assets/ui/assets_url.dart' show AssetsUrl;
 import 'package:tts_mod_vault/src/assets/ui/pdf_thumbnail.dart'
     show PdfThumbnail;
-import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
-    show showDownloadValidationResultsDialog;
 import 'package:tts_mod_vault/src/library/ui/details/selected_mod_action_buttons.dart'
     show SelectedModActionButtons;
 import 'package:tts_mod_vault/src/library/ui/multi_select_view.dart'
     show MultiSelectView;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/shared/widgets/scrollbar_strip.dart'
+    show ScrollbarStrip;
 import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
@@ -39,14 +43,18 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
         selectedModTypeProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show settingsProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum ExistingAssetsFilter {
-  all('All'),
-  missingOnly('Missing'),
-  downloadedOnly('Downloaded');
+  all,
+  missingOnly,
+  downloadedOnly;
 
-  final String label;
-  const ExistingAssetsFilter(this.label);
+  String get label => switch (this) {
+        all => appText.all,
+        missingOnly => appText.missing,
+        downloadedOnly => appText.downloaded,
+      };
 }
 
 abstract class _ListItem {}
@@ -88,29 +96,9 @@ class SelectedModView extends HookConsumerWidget {
     if (selectedMod == null) {
       return Column(
         children: [
-          Container(
-            alignment: Alignment.topLeft,
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: Colors.white, width: 2)),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    "Select a ${selectedModType.label}",
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
-                  child: HelpTooltip(),
-                ),
-              ],
-            ),
+          AssetViewTitle(
+            appText.selectEntry(selectedModType.label),
+            help: const HelpTooltip(),
           ),
         ],
       );
@@ -160,22 +148,14 @@ class _SelectedModViewComponent extends HookConsumerWidget {
     final showPdfThumbnails = useState(
       ref.read(settingsProvider).showPdfThumbnails,
     );
-    final isSearchActive = useState(false);
-    final searchQuery = useState('');
-    final searchController = useTextEditingController();
-    final searchFocusNode = useFocusNode();
-
-    useEffect(() {
-      void onFocusChange() {
-        if (!searchFocusNode.hasFocus && searchController.text.isEmpty) {
-          isSearchActive.value = false;
-        }
+    ref.listen(settingsProvider, (before, settings) {
+      if (before?.showPdfThumbnails != settings.showPdfThumbnails) {
+        showPdfThumbnails.value = settings.showPdfThumbnails;
       }
-
-      searchFocusNode.addListener(onFocusChange);
-      return () => searchFocusNode.removeListener(onFocusChange);
-    }, []);
-
+    });
+    final searchQuery = useState('');
+    // Another entry starts at the top.
+    final scroll = useScrollController(keys: [selectedMod.jsonFileName]);
 
     final listItems = useMemoized(() => _buildListItems(), [selectedMod]);
     final availableAssetTypes = useMemoized(() {
@@ -187,11 +167,21 @@ class _SelectedModViewComponent extends HookConsumerWidget {
     useEffect(() {
       selectedAssetTypeFilter.value = null;
       showInvalidOnly.value = false;
-      isSearchActive.value = false;
       searchQuery.value = '';
-      searchController.clear();
       return null;
     }, [selectedMod.jsonFilePath]);
+
+    // After a change, a filter can lose its chip. Then it would hide everything,
+    // and nobody could turn it off.
+    useEffect(() {
+      if (!availableAssetTypes.contains(selectedAssetTypeFilter.value)) {
+        selectedAssetTypeFilter.value = null;
+      }
+      if (selectedMod.invalidUrls?.isEmpty ?? true) {
+        showInvalidOnly.value = false;
+      }
+      return null;
+    }, [selectedMod]);
 
     final title = useMemoized(() {
       return switch (selectedMod.modType) {
@@ -238,40 +228,11 @@ class _SelectedModViewComponent extends HookConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: Colors.white, width: 2)),
-          ),
-          alignment: Alignment.topLeft,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
-                child: HelpTooltip(),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          padding: const EdgeInsets.only(top: 8, bottom: 4),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
+        AssetViewTitle(title, help: const HelpTooltip()),
+        AssetViewFilters(children: [
               MenuAnchor(
                 style: MenuStyle(
-                  backgroundColor: WidgetStateProperty.all(Colors.white),
+                  backgroundColor: WidgetStateProperty.all(VaultColors.menu),
                 ),
                 builder: (context, controller, child) {
                   return ElevatedButton.icon(
@@ -283,8 +244,8 @@ class _SelectedModViewComponent extends HookConsumerWidget {
                       }
                     },
                     style: ButtonStyle(
-                      backgroundColor: WidgetStateProperty.all(Colors.white),
-                      foregroundColor: WidgetStateProperty.all(Colors.black),
+                      backgroundColor: WidgetStateProperty.all(VaultColors.button),
+                      foregroundColor: WidgetStateProperty.all(VaultColors.onControl),
                     ),
                     icon: Icon(Icons.arrow_drop_down, size: 26),
                     label: Text(downloadFilter.value.label),
@@ -296,9 +257,9 @@ class _SelectedModViewComponent extends HookConsumerWidget {
                     return MenuItemButton(
                       closeOnActivate: true,
                       style: MenuItemButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.black,
-                        iconColor: Colors.black,
+                        backgroundColor: VaultColors.menu,
+                        foregroundColor: VaultColors.onControl,
+                        iconColor: VaultColors.onControl,
                       ),
                       child: Row(
                         spacing: 8,
@@ -320,93 +281,26 @@ class _SelectedModViewComponent extends HookConsumerWidget {
               if (selectedMod.hasAudioAssets) ...[
                 _AudioAssetsButton(selectedMod: selectedMod),
               ],
-              isSearchActive.value
-                  ? SizedBox(
-                      width: 300,
-                      height: 32,
-                      child: TextField(
-                        controller: searchController,
-                        focusNode: searchFocusNode,
-                        autofocus: true,
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        decoration: InputDecoration(
-                          contentPadding: EdgeInsets.symmetric(horizontal: 20),
-                          prefixIcon: Icon(Icons.search, color: Colors.black),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              Icons.clear,
-                              color: Colors.black,
-                              size: 17,
-                            ),
-                            onPressed: () {
-                              searchController.clear();
-                              searchQuery.value = '';
-                              isSearchActive.value = false;
-                            },
-                          ),
-                          hintText: 'Search',
-                          hintStyle: TextStyle(
-                            color: Colors.black,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                        onChanged: (value) => searchQuery.value = value,
-                      ),
-                    )
-                  : SizedBox(
-                      height: 32,
-                      width: 32,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          isSearchActive.value = true;
-                          searchFocusNode.requestFocus();
-                        },
-                        style: ButtonStyle(
-                          backgroundColor: WidgetStateProperty.all(
-                            Colors.white,
-                          ),
-                          foregroundColor: WidgetStateProperty.all(
-                            Colors.black,
-                          ),
-                          padding: WidgetStateProperty.all(EdgeInsets.zero),
-                          shape: WidgetStateProperty.all(CircleBorder()),
-                        ),
-                        child: Icon(Icons.search, size: 20),
-                      ),
-                    ),
+              AssetViewSearch(
+                key: ValueKey(selectedMod.jsonFilePath),
+                onChanged: (value) => searchQuery.value = value,
+              ),
               if (selectedMod.invalidUrls != null &&
                   selectedMod.invalidUrls!.isNotEmpty)
                 FilterChip(
                   mouseCursor: SystemMouseCursors.click,
                   showCheckmark: false,
-                  label: const Text('Invalid'),
+                  label: Text(appText.invalid),
                   selected: showInvalidOnly.value,
                   onSelected: (v) => showInvalidOnly.value = v,
                   selectedColor: Colors.red[500],
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 7,
+                    vertical: 8,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
                   ),
                 ),
               ...availableAssetTypes.map((type) {
@@ -418,132 +312,134 @@ class _SelectedModViewComponent extends HookConsumerWidget {
                   onSelected: (selected) {
                     selectedAssetTypeFilter.value = selected ? type : null;
                   },
-                  selectedColor: Colors.white,
+                  selectedColor: VaultColors.accent,
                   checkmarkColor: Colors.white,
                   visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
                   ),
                 );
               }),
-            ],
-          ),
-        ),
+            ]),
         Expanded(
-          child: ListView.builder(
-            key: ValueKey(selectedMod.jsonFileName),
-            itemCount: listItems.length,
-            itemBuilder: (context, index) {
-              final item = listItems[index];
+          child: ScrollbarStrip(
+            controller: scroll,
+            child: ListView.builder(
+              key: ValueKey(selectedMod.jsonFileName),
+              controller: scroll,
+              itemCount: listItems.length,
+              itemBuilder: (context, index) {
+                final item = listItems[index];
 
-              if (item is _HeaderItem) {
-                // Filter by selected asset type - hide header if not matching
-                if (selectedAssetTypeFilter.value != null &&
-                    item.type != selectedAssetTypeFilter.value) {
-                  return const SizedBox.shrink();
-                }
-
-                // Hide header if search is active and no assets match
-                if (typesWithVisibleAssets != null &&
-                    !typesWithVisibleAssets.contains(item.type)) {
-                  return const SizedBox.shrink();
-                }
-
-                // Check if this is the first visible header
-                final isFirstHeader = !listItems.take(index).any((prevItem) {
-                  if (prevItem is! _HeaderItem) return false;
+                if (item is _HeaderItem) {
+                  // Filter by selected asset type - hide header if not matching
                   if (selectedAssetTypeFilter.value != null &&
-                      prevItem.type != selectedAssetTypeFilter.value) {
-                    return false;
+                      item.type != selectedAssetTypeFilter.value) {
+                    return const SizedBox.shrink();
                   }
+
+                  // Hide header if search is active and no assets match
                   if (typesWithVisibleAssets != null &&
-                      !typesWithVisibleAssets.contains(prevItem.type)) {
-                    return false;
+                      !typesWithVisibleAssets.contains(item.type)) {
+                    return const SizedBox.shrink();
                   }
-                  return true;
-                });
 
-                final header = _buildHeader(
-                  context,
-                  ref,
-                  item,
-                  selectedMod,
-                  isFirstHeader,
-                  showPdfThumbnails,
-                );
+                  // Check if this is the first visible header
+                  final isFirstHeader = !listItems.take(index).any((prevItem) {
+                    if (prevItem is! _HeaderItem) return false;
+                    if (selectedAssetTypeFilter.value != null &&
+                        prevItem.type != selectedAssetTypeFilter.value) {
+                      return false;
+                    }
+                    if (typesWithVisibleAssets != null &&
+                        !typesWithVisibleAssets.contains(prevItem.type)) {
+                      return false;
+                    }
+                    return true;
+                  });
 
-                // For the PDF section in thumbnail mode, render all thumbnails
-                // in a wrapping grid directly under the header.
-                if (item.type == AssetTypeEnum.pdf && showPdfThumbnails.value) {
-                  final visiblePdfs = item.assets
-                      .where(assetPassesFilters)
-                      .toList();
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      header,
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: visiblePdfs
-                              .map((asset) => PdfThumbnail(asset: asset))
-                              .toList(),
+                  final header = _buildHeader(
+                    context,
+                    ref,
+                    item,
+                    selectedMod,
+                    isFirstHeader,
+                    showPdfThumbnails,
+                  );
+
+                  // For the PDF section in thumbnail mode, render all thumbnails
+                  // in a wrapping grid directly under the header.
+                  if (item.type == AssetTypeEnum.pdf && showPdfThumbnails.value) {
+                    final visiblePdfs = item.assets
+                        .where(assetPassesFilters)
+                        .toList();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        header,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: visiblePdfs
+                                .map((asset) => PdfThumbnail(asset: asset))
+                                .toList(),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    );
+                  }
+
+                  return header;
+                } else if (item is _AssetItem) {
+                  // PDF thumbnails are rendered as a wrap under the header.
+                  if (item.type == AssetTypeEnum.pdf && showPdfThumbnails.value) {
+                    return const SizedBox.shrink();
+                  }
+
+                  // Filter by selected asset type
+                  if (selectedAssetTypeFilter.value != null &&
+                      item.type != selectedAssetTypeFilter.value) {
+                    return const SizedBox.shrink();
+                  }
+
+                  // Filter by download status
+                  if (downloadFilter.value == ExistingAssetsFilter.missingOnly &&
+                      item.asset.fileExists) {
+                    return const SizedBox.shrink();
+                  }
+                  if (downloadFilter.value ==
+                          ExistingAssetsFilter.downloadedOnly &&
+                      !item.asset.fileExists) {
+                    return const SizedBox.shrink();
+                  }
+
+                  // Filter by invalid URLs
+                  if (showInvalidOnly.value &&
+                      !(selectedMod.invalidUrls?.contains(item.asset.url) ??
+                          false)) {
+                    return const SizedBox.shrink();
+                  }
+
+                  // Filter by search query
+                  if (searchQuery.value.isNotEmpty &&
+                      !item.asset.url.toLowerCase().contains(
+                        searchQuery.value.toLowerCase(),
+                      )) {
+                    return const SizedBox.shrink();
+                  }
+
+                  return Padding(
+                    padding: assetViewRowPadding,
+                    child: AssetsUrl(asset: item.asset, type: item.type),
                   );
                 }
 
-                return header;
-              } else if (item is _AssetItem) {
-                // PDF thumbnails are rendered as a wrap under the header.
-                if (item.type == AssetTypeEnum.pdf && showPdfThumbnails.value) {
-                  return const SizedBox.shrink();
-                }
-
-                // Filter by selected asset type
-                if (selectedAssetTypeFilter.value != null &&
-                    item.type != selectedAssetTypeFilter.value) {
-                  return const SizedBox.shrink();
-                }
-
-                // Filter by download status
-                if (downloadFilter.value == ExistingAssetsFilter.missingOnly &&
-                    item.asset.fileExists) {
-                  return const SizedBox.shrink();
-                }
-                if (downloadFilter.value ==
-                        ExistingAssetsFilter.downloadedOnly &&
-                    !item.asset.fileExists) {
-                  return const SizedBox.shrink();
-                }
-
-                // Filter by invalid URLs
-                if (showInvalidOnly.value &&
-                    !(selectedMod.invalidUrls?.contains(item.asset.url) ??
-                        false)) {
-                  return const SizedBox.shrink();
-                }
-
-                // Filter by search query
-                if (searchQuery.value.isNotEmpty &&
-                    !item.asset.url.toLowerCase().contains(
-                      searchQuery.value.toLowerCase(),
-                    )) {
-                  return const SizedBox.shrink();
-                }
-
-                return Padding(
-                  padding: EdgeInsets.symmetric(vertical: 2),
-                  child: AssetsUrl(asset: item.asset, type: item.type),
-                );
-              }
-
-              return const SizedBox.shrink();
-            },
+                return const SizedBox.shrink();
+              },
+            ),
           ),
         ),
         SelectedModActionButtons(
@@ -564,22 +460,10 @@ class _SelectedModViewComponent extends HookConsumerWidget {
   ) {
     final actionInProgress = ref.watch(actionInProgressProvider);
 
-    return Padding(
-      padding: EdgeInsets.only(top: isFirstHeader ? 0.0 : 8.0),
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: Colors.white, width: 2.0)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          spacing: 2,
-          children: [
-            Text(
-              headerItem.type.label,
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
+    return AssetViewHeader(
+      headerItem.type.label,
+      isFirst: isFirstHeader,
+      children: [
             if (headerItem.hasMissingFiles && !actionInProgress)
               _MissingFilesButton(
                 ref: ref,
@@ -589,8 +473,8 @@ class _SelectedModViewComponent extends HookConsumerWidget {
             if (headerItem.type == AssetTypeEnum.pdf && !actionInProgress)
               CustomTooltip(
                 message: showPdfThumbnails.value
-                    ? 'Show URLs'
-                    : 'Show thumbnails',
+                    ? appText.showUrls
+                    : appText.showThumbnails,
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
@@ -606,8 +490,6 @@ class _SelectedModViewComponent extends HookConsumerWidget {
             if (headerItem.type == AssetTypeEnum.image && !actionInProgress)
               _OpenImagesViewerButton(),
           ],
-        ),
-      ),
     );
   }
 }
@@ -624,14 +506,15 @@ class _AudioAssetsButton extends ConsumerWidget {
 
     return CustomTooltip(
       message: switch (selectedMod.audioVisibility) {
-        AudioAssetVisibility.useGlobalSetting =>
-          'Using global setting (${ignoreAudioAssets ? "hidden" : "shown"})',
-        AudioAssetVisibility.alwaysShow => 'Override: Show audio assets',
-        AudioAssetVisibility.alwaysHide => 'Override: Hide audio assets',
+        AudioAssetVisibility.useGlobalSetting => appText.audioUsesGlobal(
+          ignoreAudioAssets ? appText.audioHidden : appText.audioShown,
+        ),
+        AudioAssetVisibility.alwaysShow => appText.overrideShowAudioAssets,
+        AudioAssetVisibility.alwaysHide => appText.overrideHideAudioAssets,
       },
       child: MenuAnchor(
         style: MenuStyle(
-          backgroundColor: WidgetStateProperty.all(Colors.white),
+          backgroundColor: WidgetStateProperty.all(VaultColors.menu),
         ),
         builder: (context, controller, child) {
           final hasOverride =
@@ -658,11 +541,12 @@ class _AudioAssetsButton extends ConsumerWidget {
 
             style: ButtonStyle(
               backgroundColor: WidgetStateProperty.all(
-                hasOverride ? Colors.blue : Colors.white,
+                hasOverride ? Colors.blue : VaultColors.button,
               ),
               foregroundColor: WidgetStateProperty.all(
-                hasOverride ? Colors.white : Colors.black,
+                hasOverride ? Colors.white : VaultColors.onControl,
               ),
+              shape: WidgetStatePropertyAll(VaultShapes.button),
             ),
             padding: EdgeInsets.zero, // removes default padding
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -670,16 +554,28 @@ class _AudioAssetsButton extends ConsumerWidget {
           );
         },
         menuChildren: [
-          for (final (choice, icon, label) in const [
-            (AudioAssetVisibility.useGlobalSetting, Icons.settings, 'Use global setting'),
-            (AudioAssetVisibility.alwaysShow, Icons.volume_up, 'Show audio'),
-            (AudioAssetVisibility.alwaysHide, Icons.volume_off, 'Hide audio'),
+          for (final (choice, icon, label) in [
+            (
+              AudioAssetVisibility.useGlobalSetting,
+              Icons.settings,
+              appText.useGlobalSetting,
+            ),
+            (
+              AudioAssetVisibility.alwaysShow,
+              Icons.volume_up,
+              appText.showAudio,
+            ),
+            (
+              AudioAssetVisibility.alwaysHide,
+              Icons.volume_off,
+              appText.hideAudio,
+            ),
           ])
             MenuItemButton(
               closeOnActivate: true,
               style: MenuItemButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
+                backgroundColor: VaultColors.menu,
+                foregroundColor: VaultColors.onControl,
               ),
               onPressed: () async {
                 try {
@@ -688,10 +584,15 @@ class _AudioAssetsButton extends ConsumerWidget {
                     choice,
                   );
                 } catch (error) {
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Could not update audio settings: $error')),
-                  );
+                  ref
+                      .read(logProvider.notifier)
+                      .error(
+                        appText.audioSettingNotSaved(
+                          selectedMod.saveName,
+                          failureReason(error),
+                        ),
+                        mod: selectedMod,
+                      );
                 }
               },
               child: Row(
@@ -699,9 +600,9 @@ class _AudioAssetsButton extends ConsumerWidget {
                 children: [
                   Icon(
                     selectedMod.audioVisibility == choice ? Icons.check : null,
-                    color: Colors.black,
+                    color: VaultColors.onControl,
                   ),
-                  Icon(icon, color: Colors.black),
+                  Icon(icon, color: VaultColors.onControl),
                   Text(label),
                 ],
               ),
@@ -718,7 +619,7 @@ class _OpenImagesViewerButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomTooltip(
-      message: "View Images",
+      message: appText.viewImages,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
@@ -748,7 +649,7 @@ class _MissingFilesButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomTooltip(
-      message: "Download all missing ${assetType.label.toLowerCase()}",
+      message: appText.downloadMissingOfType(assetType.label.toLowerCase()),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
@@ -759,18 +660,13 @@ class _MissingFilesButton extends StatelessWidget {
                 .nonNulls
                 .toList();
 
-            final downloaded = await ref
+            await ref
                 .read(downloadProvider.notifier)
                 .downloadFiles(
                   modAssetListUrls: urls,
                   type: assetType,
                   mod: selectedMod,
                 );
-            if (context.mounted && downloaded.validation != null) {
-              await showDownloadValidationResultsDialog(context, [
-                downloaded.validation!,
-              ]);
-            }
           },
           child: Icon(Icons.download, size: 20),
         ),

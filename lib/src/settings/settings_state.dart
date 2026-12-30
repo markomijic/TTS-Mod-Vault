@@ -7,9 +7,14 @@ import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
     show SortOptionEnum;
 
 class SettingsState {
+  static const minAssetUrlFontSize = 8.0;
+  static const maxAssetUrlFontSize = 32.0;
+  static const maxConcurrentDownloads = 99;
+
   final bool useModsListView;
   final bool useBackupsListView;
   final bool showTitleOnCards;
+  final bool showCompleteTick;
   final bool checkForUpdatesOnStart;
   final int concurrentDownloads;
   final bool showSavedObjects;
@@ -29,6 +34,7 @@ class SettingsState {
     required this.useModsListView,
     required this.useBackupsListView,
     required this.showTitleOnCards,
+    required this.showCompleteTick,
     required this.checkForUpdatesOnStart,
     required this.concurrentDownloads,
     required this.showSavedObjects,
@@ -50,6 +56,7 @@ class SettingsState {
       useModsListView: false,
       useBackupsListView: false,
       showTitleOnCards: false,
+      showCompleteTick: false,
       checkForUpdatesOnStart: true,
       concurrentDownloads: 5,
       showSavedObjects: false,
@@ -72,12 +79,13 @@ class SettingsState {
       'useModsListView': useModsListView,
       'useBackupsListView': useBackupsListView,
       'showTitleOnCards': showTitleOnCards,
+      'showCompleteTick': showCompleteTick,
       'checkForUpdatesOnStart': checkForUpdatesOnStart,
       'concurrentDownloads': concurrentDownloads,
       'showSavedObjects': showSavedObjects,
       'showBackupState': showBackupState,
-      'defaultSortOption': defaultSortOption.label,
-      'defaultBackupSortOption': defaultBackupSortOption.label,
+      'defaultSortOption': defaultSortOption.storedName,
+      'defaultBackupSortOption': defaultBackupSortOption.storedName,
       'forceBackupJsonFilename': forceBackupJsonFilename,
       'ignoreAudioAssets': ignoreAudioAssets,
       'allowCustomSavesFolder': allowCustomSavesFolder,
@@ -90,13 +98,26 @@ class SettingsState {
     };
   }
 
+  /// The same settings with another view of the entries or the backups.
+  SettingsState withListView({bool? mods, bool? backups}) =>
+      SettingsState.fromJson({
+        ...toJson(),
+        'useModsListView': mods ?? useModsListView,
+        'useBackupsListView': backups ?? useBackupsListView,
+      });
+
+  SettingsState withAssetUrlFontSize(double size) =>
+      SettingsState.fromJson({...toJson(), 'assetUrlFontSize': size});
+
   factory SettingsState.fromJson(Map<String, dynamic> json) {
     return SettingsState(
       useModsListView: _parseBool(json['useModsListView'], false),
       useBackupsListView: _parseBool(json['useBackupsListView'], false),
       showTitleOnCards: _parseBool(json['showTitleOnCards'], false),
+      showCompleteTick: _parseBool(json['showCompleteTick'], false),
       checkForUpdatesOnStart: _parseBool(json['checkForUpdatesOnStart'], true),
-      concurrentDownloads: _parseInt(json['concurrentDownloads'], 5),
+      concurrentDownloads: _parseInt(json['concurrentDownloads'], 5)
+          .clamp(1, maxConcurrentDownloads),
       showSavedObjects: _parseBool(json['showSavedObjects'], false),
       showBackupState: _parseBool(json['showBackupState'], true),
       defaultSortOption: _parseSortOptionEnum(
@@ -108,7 +129,8 @@ class SettingsState {
       ignoreAudioAssets: _parseBool(json['ignoreAudioAssets'], true),
       allowCustomSavesFolder: _parseBool(json['allowCustomSavesFolder'], false),
       urlReplacementPresets: _parsePresetList(json['urlReplacementPresets']),
-      assetUrlFontSize: _parseDouble(json['assetUrlFontSize'], 12.0),
+      assetUrlFontSize: _parseDouble(json['assetUrlFontSize'], 12.0)
+          .clamp(minAssetUrlFontSize, maxAssetUrlFontSize),
       ignoredSubfolders: _parseStringList(json['ignoredSubfolders']),
       ignoredDomains: _parseStringList(json['ignoredDomains']),
       showPdfThumbnails: _parseBool(json['showPdfThumbnails'], false),
@@ -118,7 +140,7 @@ class SettingsState {
   static BackupSortOptionEnum _parseBackupSortOptionEnum(
       dynamic value, BackupSortOptionEnum defaultValue) {
     if (value == null) return defaultValue;
-    if (value is String) return BackupSortOptionEnum.fromLabel(value);
+    if (value is String) return BackupSortOptionEnum.fromStoredName(value);
     return defaultValue;
   }
 
@@ -126,7 +148,7 @@ class SettingsState {
       dynamic value, SortOptionEnum defaultValue) {
     if (value == null) return defaultValue;
     if (value is String) {
-      return SortOptionEnum.fromLabel(value);
+      return SortOptionEnum.fromStoredName(value);
     }
     return defaultValue;
   }

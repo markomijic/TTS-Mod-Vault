@@ -6,11 +6,14 @@ import 'package:archive/archive_io.dart'
     show Archive, ArchiveFile, InputFileStream, OutputFileStream, ZipDecoder;
 import 'package:path/path.dart' as p;
 
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/library/mod.dart';
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
-    show extractDateTimeStampFromString;
+    show extractDateTimeStampFromString, gameNameIn;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum JsonConflictChoice { keepCurrent, useBackup, cancel }
 
@@ -20,7 +23,14 @@ class JsonImportConflict {
   final String? backupDateTimeStamp;
   final int existingAssetCount;
   final int backupAssetCount;
-  final String targetPath;
+
+  /// The names of the games. They can be null, as in the file.
+  final String? localName;
+  final String? backupName;
+
+  /// Whether the two files may not be the same game, although their file names
+  /// are equal. The game gives each user the same ones, such as TS_Save_1.
+  final bool hasOtherName;
 
   const JsonImportConflict({
     required this.jsonFileName,
@@ -28,7 +38,9 @@ class JsonImportConflict {
     required this.backupDateTimeStamp,
     required this.existingAssetCount,
     required this.backupAssetCount,
-    required this.targetPath,
+    this.localName,
+    this.backupName,
+    this.hasOtherName = false,
   });
 }
 
@@ -37,7 +49,9 @@ typedef RestoreResult = ({
   ModTypeEnum kind,
   bool keptCurrent,
   Map<AssetTypeEnum, Map<String, String>> assets,
-  List<String> failed,
+
+  /// The reason by path.
+  Map<String, String> failed,
 });
 
 typedef _Local = ({
@@ -54,6 +68,11 @@ typedef _Entry = ({
   ModTypeEnum? kind,
 });
 
+final _modsFolders = {
+  'workshop',
+  for (final type in AssetTypeEnum.values) type.folderName.toLowerCase(),
+};
+
 /// The writer stores paths relative to the parent of Mods or the configured
 /// Saves folder. Older archives may use Windows separators on any platform.
 _Entry _locate(ArchiveFile file, DirectoriesState dirs) {
@@ -65,17 +84,29 @@ _Entry _locate(ArchiveFile file, DirectoriesState dirs) {
           s.isEmpty ||
           s == '.' ||
           s == '..' ||
-          s.contains(':') ||
-          (Platform.isWindows && (s.endsWith('.') || s.endsWith(' '))))) {
-    throw FormatException('Invalid archive entry', name);
+          (Platform.isWindows &&
+              (s.contains(':') || s.endsWith('.') || s.endsWith(' '))))) {
+    throw FormatException(appText.invalidArchiveEntry, name);
   }
   final top = parts.first.toLowerCase();
-  final inMods = top == 'mods';
-  final inSaves =
+  var inMods = top == 'mods';
+  var inSaves =
       top == 'saves' || top == p.basename(dirs.savesDir).toLowerCase();
-  if (!inMods && !inSaves) throw FormatException('Unknown backup folder', name);
+  if (!inMods && !inSaves) {
+    // The folders can have had other names when the backup was made. Then the
+    // subfolder tells what this is. Next to entries there are only images.
+    final subfolder = parts.length > 2 ? parts[1].toLowerCase() : '';
+    final extension = p.extension(name).toLowerCase();
+    inMods = _modsFolders.contains(subfolder) &&
+        // No asset is a JSON file, so this is a save in a folder of that name.
+        (extension != '.json' || subfolder == 'workshop');
+    inSaves = !inMods && const {'.json', '.png'}.contains(extension);
+    if (!inMods && !inSaves) {
+      throw FormatException(appText.unknownBackupFolder, name);
+    }
+  }
   final root = inMods ? dirs.modsDir : dirs.savesDir;
-  if (!p.isAbsolute(root)) throw StateError('Missing restore folder');
+  if (!p.isAbsolute(root)) throw StateError(appText.missingRestoreFolder);
   final relative = parts.sublist(1);
   final folder = relative.first.toLowerCase();
   final workshop = inMods && folder == 'workshop' && relative.length > 1;
@@ -85,10 +116,10 @@ _Entry _locate(ArchiveFile file, DirectoriesState dirs) {
   if (savedObject) relative[0] = 'Saved Objects';
   final asset = inMods && relative.length == 2
       ? AssetTypeEnum.values
-          .where((t) => t.label.toLowerCase() == folder)
+          .where((t) => t.folderName.toLowerCase() == folder)
           .firstOrNull
       : null;
-  if (asset != null) relative[0] = asset.label;
+  if (asset != null) relative[0] = asset.folderName;
   final isJson =
       (workshop || !inMods) && p.extension(name).toLowerCase() == '.json';
   final kind = !isJson
@@ -129,7 +160,7 @@ String _jsonDirectory(
           (p.equals(dirs.savedObjectsDir, directory) ||
               p.isWithin(dirs.savedObjectsDir, directory)))) {
     throw FormatException(
-        'Restore folder does not match the entry type', directory);
+        appText.restoreFolderMismatch, directory);
   }
   return directory;
 }
@@ -168,7 +199,6 @@ Future<RestoreResult?> restoreBackup(
   List<Mod> library, {
   String? targetJsonDir,
   Future<JsonConflictChoice> Function(JsonImportConflict)? onJsonConflict,
-  required void Function(int current, int total) onProgress,
 }) async {
   // Keep the asset lists, UI callbacks and provider state out of the worker.
   final locals = [
@@ -182,18 +212,15 @@ Future<RestoreResult?> restoreBackup(
   final events = ReceivePort();
   Object? promptError;
   StackTrace? promptStack;
+  // The worker only sends questions.
   events.listen((event) async {
-    switch (event) {
-      case (int current, int total):
-        onProgress(current, total);
-      case (JsonImportConflict conflict, SendPort reply):
-        try {
-          reply.send(await onJsonConflict!(conflict));
-        } catch (error, stack) {
-          promptError = error;
-          promptStack = stack;
-          reply.send(JsonConflictChoice.cancel);
-        }
+    final (JsonImportConflict conflict, SendPort reply) = event;
+    try {
+      reply.send(await onJsonConflict!(conflict));
+    } catch (error, stack) {
+      promptError = error;
+      promptStack = stack;
+      reply.send(JsonConflictChoice.cancel);
     }
   });
   try {
@@ -257,7 +284,7 @@ Future<RestoreResult?> _restore(
   final entries =
       archive.where((f) => f.isFile).map((f) => _locate(f, dirs)).toList();
   final primary = entries.where((e) => e.kind != null).singleOrNull;
-  if (primary == null) throw const FormatException('Expected one library JSON');
+  if (primary == null) throw FormatException(appText.expectedOneLibraryJson);
   final folder = _jsonDirectory(primary, library, targetJsonDir, dirs);
   final targets = <String>{};
   final checked = <String>{};
@@ -266,13 +293,13 @@ Future<RestoreResult?> _restore(
     final sibling = p.equals(p.dirname(entry.path), p.dirname(primary.path));
     final path = sibling ? p.join(folder, p.basename(entry.path)) : entry.path;
     if (!p.isWithin(entry.root, path) || !targets.add(p.canonicalize(path))) {
-      throw FormatException('Invalid or duplicate restore destination', path);
+      throw FormatException(appText.invalidOrDuplicateRestoreDestination, path);
     }
     // Existing links below the configured root must not redirect a write.
     var parent = p.dirname(path);
     while (p.isWithin(entry.root, parent) && checked.add(parent)) {
       if (await FileSystemEntity.isLink(parent)) {
-        throw FileSystemException('Linked restore folder', parent);
+        throw FileSystemException(appText.linkedRestoreFolder, parent);
       }
       parent = p.dirname(parent);
     }
@@ -288,14 +315,23 @@ Future<RestoreResult?> _restore(
   final json = plan.first;
   final local = File(json.path);
   var kept = false;
+  var isOtherGame = false;
   if (ask && await local.exists()) {
-    final backupDate = extractDateTimeStampFromString(
-        utf8.decode(json.file.content, allowMalformed: true));
-    final localDate =
-        extractDateTimeStampFromString(await local.readAsString());
+    final backupText = utf8.decode(json.file.content, allowMalformed: true);
+    final localText =
+        utf8.decode(await local.readAsBytes(), allowMalformed: true);
+    final backupDate = extractDateTimeStampFromString(backupText);
+    final localDate = extractDateTimeStampFromString(localText);
+    final backupName = gameNameIn(backupText);
+    final localName = gameNameIn(localText);
+    // A number is the Workshop ID, so that is the same mod.
+    final hasOtherName = backupName != localName &&
+        !(json.kind == ModTypeEnum.mod &&
+            RegExp(r'^\d+$').hasMatch(p.basenameWithoutExtension(json.path)));
     final oldTime = int.tryParse(backupDate ?? '');
     final currentTime = int.tryParse(localDate ?? '');
-    if (oldTime != null && currentTime != null && currentTime > oldTime) {
+    if (hasOtherName ||
+        oldTime != null && currentTime != null && currentTime > oldTime) {
       final existing =
           library.where((m) => p.equals(m.jsonFilePath, json.path)).firstOrNull;
       final choice = await _ask(
@@ -306,19 +342,26 @@ Future<RestoreResult?> _restore(
           backupDateTimeStamp: backupDate,
           existingAssetCount: existing?.existingAssetCount ?? 0,
           backupAssetCount: plan.where((e) => e.asset != null).length,
-          targetPath: json.path,
+          localName: localName,
+          backupName: backupName,
+          hasOtherName: hasOtherName,
         ),
       );
       if (choice == JsonConflictChoice.cancel) return null;
       kept = choice == JsonConflictChoice.keepCurrent;
+      isOtherGame = hasOtherName;
     }
   }
 
   final assets = <AssetTypeEnum, Map<String, String>>{};
-  final failed = <String>[];
+  final failed = <String, String>{};
+  final cover = '${p.withoutExtension(json.path)}.png';
   for (final (index, entry) in plan.indexed) {
-    events.send((index + 1, plan.length));
-    if (index == 0 && kept) {
+    // The image next to the JSON file belongs to it.
+    final isKept = index == 0 ||
+        p.equals(entry.path, cover) &&
+            (isOtherGame || File(cover).existsSync());
+    if (kept && isKept) {
       entry.file.clear();
       continue;
     }
@@ -329,9 +372,9 @@ Future<RestoreResult?> _restore(
         (assets[type] ??= {})[p.basenameWithoutExtension(entry.path)] =
             entry.path;
       }
-    } on Exception {
+    } on Exception catch (error) {
       if (index == 0) rethrow;
-      failed.add(entry.path);
+      failed[entry.path] = failureReason(error);
     }
   }
   return (

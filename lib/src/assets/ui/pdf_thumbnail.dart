@@ -1,11 +1,14 @@
 import 'dart:async' show Completer, Timer;
 import 'dart:typed_data' show Uint8List;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useEffect, useFuture, useMemoized, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
 import 'package:tts_mod_vault/src/assets/ui/asset_context_menu.dart'
     show showAssetContextMenu;
 import 'package:tts_mod_vault/src/assets/asset.dart'
@@ -75,9 +78,6 @@ class PdfThumbnail extends HookConsumerWidget {
     if (!hasFile) {
       content = _PlaceholderTile(
         fileName: fileName,
-        icon: Icons.picture_as_pdf,
-        label: 'Not downloaded',
-        iconColor: Colors.red,
       );
     } else if (imageProvider != null) {
       content = Image(
@@ -86,18 +86,12 @@ class PdfThumbnail extends HookConsumerWidget {
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) => _PlaceholderTile(
           fileName: fileName,
-          icon: Icons.broken_image,
-          label: 'Failed to load PDF',
-          iconColor: Colors.orange,
         ),
       );
     } else if (snapshot.hasError ||
         snapshot.connectionState == ConnectionState.done) {
       content = _PlaceholderTile(
         fileName: fileName,
-        icon: Icons.broken_image,
-        label: 'Failed to load PDF',
-        iconColor: Colors.orange,
       );
     } else {
       // Plain fixed-size tile while idle/loading, so the Wrap layout doesn't
@@ -105,8 +99,13 @@ class PdfThumbnail extends HookConsumerWidget {
       content = Container(
         height: _thumbnailHeight,
         width: _thumbnailWidth,
-        color: Colors.black,
+        color: VaultColors.chip,
       );
+    }
+
+    void showMenu(Offset position) {
+      if (ref.read(actionInProgressProvider)) return;
+      showAssetContextMenu(context, ref, position, asset, AssetTypeEnum.pdf);
     }
 
     return MouseRegion(
@@ -114,10 +113,8 @@ class PdfThumbnail extends HookConsumerWidget {
       onEnter: (_) => isHovered.value = true,
       onExit: (_) => isHovered.value = false,
       child: GestureDetector(
-        onTapUp: (details) => showAssetContextMenu(
-            context, ref, details.globalPosition, asset, AssetTypeEnum.pdf),
-        onSecondaryTapUp: (details) => showAssetContextMenu(
-            context, ref, details.globalPosition, asset, AssetTypeEnum.pdf),
+        onTapUp: (details) => showMenu(details.globalPosition),
+        onSecondaryTapUp: (details) => showMenu(details.globalPosition),
         onDoubleTap: () {
           if (hasFile) openFile(asset.filePath!);
         },
@@ -138,15 +135,9 @@ class PdfThumbnail extends HookConsumerWidget {
 
 class _PlaceholderTile extends StatelessWidget {
   final String fileName;
-  final IconData icon;
-  final String label;
-  final Color iconColor;
 
   const _PlaceholderTile({
     required this.fileName,
-    required this.icon,
-    required this.label,
-    required this.iconColor,
   });
 
   @override
@@ -154,7 +145,7 @@ class _PlaceholderTile extends StatelessWidget {
     return Container(
       height: PdfThumbnail._thumbnailHeight,
       width: PdfThumbnail._thumbnailWidth,
-      color: Colors.black,
+      color: VaultColors.chip,
       padding: const EdgeInsets.all(4),
       alignment: Alignment.center,
       child: Text(

@@ -1,4 +1,11 @@
-import 'dart:io' show Directory, File, Platform;
+import 'dart:io'
+    show
+        Directory,
+        File,
+        FileSystemEntity,
+        FileSystemException,
+        Link,
+        Platform;
 import 'dart:isolate' show Isolate;
 import 'dart:math' show max, min;
 
@@ -12,7 +19,16 @@ import 'package:tts_mod_vault/src/backups/catalog/existing_backups_state.dart'
     show ExistingBackupsState;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
+    show bulkActionsProvider;
+import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
+    show BulkActionsStatusEnum;
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
+    show isMacCompanion;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupCacheProvider, backupSortAndFilterProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
@@ -21,6 +37,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
 import 'package:tts_mod_vault/src/backups/archive/zip_asset_counter.dart'
     show ZipAssetCounter;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
   final Ref ref;
@@ -40,12 +57,13 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
       return;
     }
 
-    final files = await directory
-        .list(recursive: true)
-        .where((entity) => entity is File)
-        .cast<File>()
-        .where((file) => path.extension(file.path).toLowerCase() == '.ttsmod')
-        .toList();
+    final unreadable = <String>[];
+    final files = await _findBackups(directory, unreadable);
+    if (unreadable.isNotEmpty) {
+      // The main folder of a drive always has some, so this is no warning.
+      ref.read(logProvider.notifier).info(appText.backupFoldersNotRead,
+          details: {appText.detailSkipped: unreadable.join('\n')});
+    }
 
     if (files.isEmpty) {
       debugPrint(
@@ -54,7 +72,8 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
       return;
     }
 
-    ref.read(loadingMessageProvider.notifier).state = 'Loading backup files';
+    ref.read(loadingMessageProvider.notifier).state =
+        appText.loadingBackupFiles;
 
     // Stat all files to get filesystem metadata
     final fileMetas = <_FileMeta>[];
@@ -148,13 +167,18 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
         newCacheEntries[key] = count;
       }
 
-      // Persist new entries and prune stale ones
-      await cache.putAll(newCacheEntries);
-      final validKeys = fileMetas
-          .map((m) =>
-              BackupCache.cacheKey(m.filepath, m.lastModified, m.fileSize))
-          .toSet();
-      await cache.pruneStaleEntries(validKeys);
+      // Persist new entries and prune stale ones. Without them the next scan
+      // takes longer, but this one is complete.
+      try {
+        await cache.putAll(newCacheEntries);
+        final validKeys = fileMetas
+            .map((m) =>
+                BackupCache.cacheKey(m.filepath, m.lastModified, m.fileSize))
+            .toSet();
+        await cache.pruneStaleEntries(validKeys);
+      } catch (error) {
+        debugPrint('loadExistingBackups - counts not cached: $error');
+      }
     }
 
     _publish(backups);
@@ -226,7 +250,11 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
       if (path.normalize(backup.filepath) == newFilepath) return backup;
 
       // Don't clobber an unrelated existing backup.
-      if (File(newFilepath).existsSync()) return null;
+      // Only the case may differ, which is the same file on most disks.
+      if (File(newFilepath).existsSync() &&
+          !FileSystemEntity.identicalSync(backup.filepath, newFilepath)) {
+        return null;
+      }
 
       await oldFile.rename(newFilepath);
 
@@ -251,7 +279,10 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
     }
   }
 
-  Future<void> deleteBackup(ExistingBackup backup) async {
+  /// Returns whether it's gone. The log has the reason if not. Several at once
+  /// have one line for all that worked.
+  Future<bool> deleteBackup(ExistingBackup backup) async {
+    final log = ref.read(logProvider.notifier);
     try {
       state = state.copyWith(deletingBackup: true);
 
@@ -271,6 +302,15 @@ class ExistingBackupsStateNotifier extends StateNotifier<ExistingBackupsState> {
           await mods.updateModBackup(mod);
         }
       }
+      if (ref.read(bulkActionsProvider).status == BulkActionsStatusEnum.idle) {
+        log.success(appText.backupDeleted(backup.filename),
+            details: {appText.detailBackup: backup.filepath});
+      }
+      return true;
+    } catch (error) {
+      log.error(appText.backupNotDeleted(backup.filename, failureReason(error)),
+          details: {appText.detailBackup: backup.filepath});
+      return false;
     } finally {
       state = state.copyWith(deletingBackup: false);
     }
@@ -290,6 +330,76 @@ Future<List<int>> _countAssetsForFiles(List<String> filePaths) async {
     }
   }
   return counts;
+}
+
+/// Searches [folder] and its subfolders, but not folders that are linked from
+/// there. A link can lead to all applications or a whole drive, which takes
+/// long to search at every start. A link to a backup file counts as one, and
+/// [folder] can be a link itself. Folders that can't be read are added to
+/// [unreadable], with the reason.
+Future<List<File>> _findBackups(
+    Directory folder, List<String> unreadable) async {
+  final files = <File>[];
+  final scanRoot = _listingPath(folder.path);
+  final original = scanRoot == folder.path ? null : path.normalize(folder.path);
+  final folders = [Directory(scanRoot)];
+  while (folders.isNotEmpty) {
+    final entities = folders
+        .removeLast()
+        .list(recursive: true, followLinks: false)
+        .handleError((Object error) => unreadable.add(failureReason(error)),
+            test: (error) => error is FileSystemException);
+    await for (final entity in entities) {
+      if (entity is Link && await _isWindowsFolder(entity)) {
+        folders.add(Directory(entity.path));
+      } else if (entity is! Directory &&
+          path.extension(entity.path).toLowerCase() == '.ttsmod' &&
+          !isMacCompanion(entity.path) &&
+          (entity is File || await FileSystemEntity.isFile(entity.path))) {
+        // Keep the configured path for matching, cache keys and display.
+        files.add(File(original == null
+            ? entity.path
+            : entity.path.replaceFirst(scanRoot, original)));
+      }
+    }
+  }
+  return files;
+}
+
+// Recursive Windows listings can fail at MAX_PATH even when individual files
+// open normally. Use extended syntax only for ordinary absolute roots.
+String _listingPath(String root) {
+  if (!Platform.isWindows ||
+      !path.isAbsolute(root) ||
+      path.isRootRelative(root)) {
+    return root;
+  }
+  final normalized = path.normalize(root);
+  if (normalized.startsWith(r'\\?\') || normalized.startsWith(r'\\.\')) {
+    return root;
+  }
+  if (normalized.startsWith(r'\\')) {
+    return r'\\?\UNC\' + normalized.substring(2);
+  }
+  return r'\\?\' + normalized;
+}
+
+/// On Windows, Dart also lists some normal folders as links, such as the main
+/// folder of OneDrive. Only those fail with this error, so that nothing else is
+/// entered. There, `.` and `..` can be listed too, which would never end.
+Future<bool> _isWindowsFolder(Link link) async {
+  const notALink = 4390; // ERROR_NOT_A_REPARSE_POINT
+  if (!Platform.isWindows ||
+      const {'.', '..'}.contains(path.basename(link.path)) ||
+      !await FileSystemEntity.isDirectory(link.path)) {
+    return false;
+  }
+  try {
+    await link.target();
+    return false;
+  } on FileSystemException catch (error) {
+    return error.osError?.errorCode == notALink;
+  }
 }
 
 class _FileMeta {

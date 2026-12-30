@@ -1,12 +1,23 @@
+import 'dart:ui' show ImageFilter;
 import 'dart:io';
 
+import 'package:tts_mod_vault/src/library/ui/view_button.dart' show ViewButton;
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncValueExtensions, ConsumerWidget, HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_actions_menu.dart'
     show BulkActionsMenu;
-import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_actions_progress_bar.dart'
-    show BulkActionsProgressBar;
+import 'package:tts_mod_vault/src/backups/ui/backups_column.dart'
+    show BackupsColumn;
+import 'package:tts_mod_vault/src/backups/ui/selected_backup_view.dart'
+    show SelectedBackupView;
+import 'package:tts_mod_vault/src/library/library_section.dart'
+    show showBackupsProvider;
+import 'package:tts_mod_vault/src/library/ui/asset_view_split.dart'
+    show AssetViewSplit;
+import 'package:tts_mod_vault/src/library/ui/library_column.dart'
+    show LibraryColumn;
 import 'package:tts_mod_vault/src/library/ui/details/selected_mod_view.dart'
     show SelectedModView;
 import 'package:tts_mod_vault/src/library/ui/mods_selector.dart'
@@ -14,6 +25,7 @@ import 'package:tts_mod_vault/src/library/ui/mods_selector.dart'
 import 'package:tts_mod_vault/src/library/ui/mods_view.dart' show ModsView;
 import 'package:tts_mod_vault/src/library/ui/search.dart' show Search;
 import 'package:tts_mod_vault/src/library/ui/sort_button.dart' show SortButton;
+import 'package:tts_mod_vault/src/logging/ui/log_panel.dart' show WithLogPanel;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/shared/widgets/error_message.dart'
@@ -28,6 +40,7 @@ import 'package:tts_mod_vault/src/library/library_providers.dart'
         modsProvider,
         modsSearchQueryProvider,
         selectedModTypeProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ModsPage extends HookConsumerWidget {
   const ModsPage({super.key});
@@ -36,6 +49,7 @@ class ModsPage extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final loadingMessage = ref.watch(loadingMessageProvider);
     final mods = ref.watch(modsProvider);
+    final isBackups = ref.watch(showBackupsProvider);
 
     return mods.when(
       data: (data) {
@@ -44,47 +58,76 @@ class ModsPage extends HookConsumerWidget {
           for (final skipped in data.skippedPaths.entries)
             '${skipped.key}\n${skipped.value}',
         ];
-        return Column(children: [
-          if (issues.isNotEmpty)
-            ListTile(
-              leading: const Icon(Icons.warning_amber),
-              title: Text(
-                  'Library partially loaded · ${data.skippedPaths.length} skipped'),
-              trailing: const Text('View details'),
-              onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (dialog) => AlertDialog(
-                        title: const Text('Library load issues'),
-                        content: SizedBox(
+        return Column(
+          children: [
+            if (issues.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 8, 0),
+                child: Material(
+                  color: VaultColors.panel,
+                  clipBehavior: Clip.antiAlias,
+                  borderRadius: BorderRadius.circular(VaultShapes.panelRadius),
+                  child: ListTile(
+                    leading: const Icon(Icons.warning_amber),
+                    title: Text(
+                      appText.libraryPartlyLoadedNotice(
+                        data.skippedPaths.length,
+                      ),
+                    ),
+                    trailing: Text(
+                      appText.viewLoadIssues,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (dialog) => BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                        child: AlertDialog(
+                          title: Text(appText.libraryLoadIssues),
+                          content: SizedBox(
                             width: 600,
                             height: 320,
                             child: ListView.builder(
                               itemCount: issues.length,
                               itemBuilder: (_, index) => ListTile(
-                                  title: SelectableText(issues[index])),
-                            )),
-                        actions: [
-                          TextButton(
+                                title: SelectableText(issues[index]),
+                              ),
+                            ),
+                          ),
+                          actions: [
+                            ElevatedButton(
                               onPressed: () => Navigator.pop(dialog),
-                              child: const Text('Close'))
-                        ],
-                      )),
+                              child: Text(appText.close),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Expanded(
+              child: AssetViewSplit(
+                cards: WithLogPanel(
+                  child: isBackups ? const BackupsColumn() : const ModsColumn(),
+                ),
+                assetView: isBackups
+                    ? const SelectedBackupView()
+                    : const SelectedModView(),
+              ),
             ),
-          Expanded(
-              child: Row(children: [
-            Expanded(flex: 2, child: ModsColumn()),
-            Expanded(child: SelectedModView()),
-          ])),
-        ]);
+          ],
+        );
       },
       error: (e, st) => Center(
         child: Padding(
           padding: const EdgeInsets.only(right: 40),
           child: ErrorMessage(
-              e: e,
-              onRetry: () {
-                ref.read(modsProvider.notifier).loadModsData();
-              }),
+            e: e,
+            onRetry: () {
+              ref.read(modsProvider.notifier).loadModsData();
+            },
+          ),
         ),
       ),
       loading: () => Center(
@@ -104,53 +147,25 @@ class ModsColumn extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final type = ref.watch(selectedModTypeProvider);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(
-            top: 8,
-            right: 4,
+    return LibraryColumn(
+      toolbar: [
+        ModsSelector(),
+        Search(searchQueryProvider: modsSearchQueryProvider),
+        SortButton(),
+        FilterButton(),
+        ViewButton(),
+        BulkActionsMenu(),
+        CustomTooltip(
+          message: appText.modsHelp(
+            type.label,
+            Platform.isMacOS ? appText.command : appText.controlButton,
+            type.pluralLabel,
           ),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ModsSelector(),
-              Search(searchQueryProvider: modsSearchQueryProvider),
-              SortButton(),
-              FilterButton(),
-              BulkActionsMenu(),
-              CustomTooltip(
-                message:
-                    """• Left-click a ${type.label} to see assets and actions
-• Right-click a ${type.label} to see additional actions
-• Left-click while holding ${Platform.isMacOS ? 'command' : 'control button'} to select multiple ${type.label}s
-• Hovering over the backup icon on ${type.label}s shows times and file count mismatches
-• Hovering over the Mods/Saves selector shows the number of Mods and Saves
-• Bulk actions are affected by search and filters""",
-                messageTextStyle: TextStyle(fontSize: 16, height: 2),
-                child: Icon(
-                  Icons.info_outline,
-                  size: 32,
-                ),
-              )
-            ],
-          ),
+          messageTextStyle: TextStyle(fontSize: 16, height: 2),
+          child: Icon(Icons.info_outline, size: 32),
         ),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: 8,
-              bottom: 8,
-              right: 4,
-            ),
-            child: ModsView(),
-          ),
-        ),
-        //  LogPanel(),
-        BulkActionsProgressBar(),
       ],
+      child: ModsView(),
     );
   }
 }

@@ -58,9 +58,10 @@ $FLUTTER build macos --release
 APP="build/macos/Build/Products/Release/${APP_NAME}.app"
 [ -d "$APP" ] || { echo "ERROR: built app not found at $APP"; exit 1; }
 
-# Sanity: the pdfium native asset must be bundled, or the app crashes at startup.
-[ -e "$APP/Contents/Frameworks/pdfium.framework/pdfium" ] || {
-  echo "ERROR: pdfium.framework missing from the app bundle — release would crash at launch"; exit 1; }
+# Sanity: the pdfium native asset must be bundled, or there are no PDF previews.
+# Same path as lib/src/assets/previews/bundled_pdfium.dart.
+[ -e "$APP/Contents/Frameworks/pdfium_dart.framework/pdfium_dart" ] || {
+  echo "ERROR: pdfium_dart.framework missing from the app bundle — release would have no PDF previews"; exit 1; }
 
 echo "==> verifying code signature (must be valid or downloads won't launch)"
 codesign --verify --deep --strict --verbose=2 "$APP"

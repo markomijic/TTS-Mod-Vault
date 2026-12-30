@@ -7,14 +7,39 @@ import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/backups/backup_status.dart';
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum ModTypeEnum {
-  mod('mod'),
-  save('save'),
-  savedObject('saved object');
+  mod,
+  save,
+  savedObject;
 
-  final String label;
-  const ModTypeEnum(this.label);
+  String get label => switch (this) {
+    mod => appText.modSingular,
+    save => appText.saveSingular,
+    savedObject => appText.savedObjectSingular,
+  };
+
+  /// Such as "1 mod" and "2 mods".
+  String countLabel(int count) => switch (this) {
+    mod => appText.modCount(count),
+    save => appText.saveCount(count),
+    savedObject => appText.savedObjectCount(count),
+  };
+
+  /// For several, as a title.
+  String get titleLabel => switch (this) {
+    mod => appText.modsTitle,
+    save => appText.savesTitle,
+    savedObject => appText.savedObjectsGroup,
+  };
+
+  /// For several.
+  String get pluralLabel => switch (this) {
+    mod => appText.modPlural,
+    save => appText.savePlural,
+    savedObject => appText.savedObjectPlural,
+  };
 }
 
 enum AudioAssetVisibility { useGlobalSetting, alwaysShow, alwaysHide }
@@ -28,7 +53,11 @@ String libraryEntryKey(ModTypeEnum kind, String path) {
 }
 
 class Mod {
-  late final String entryKey = libraryEntryKey(modType, jsonFilePath);
+  /// The same as [libraryEntryKey] for this entry. Hashing a path isn't free,
+  /// so pass the key along when it's known.
+  final String? _entryKey;
+  late final String entryKey =
+      _entryKey ?? libraryEntryKey(modType, jsonFilePath);
   final ModTypeEnum modType;
   final String jsonFilePath;
   final String jsonFileName;
@@ -48,6 +77,13 @@ class Mod {
   final ExistingBackup? backup;
   final List<String>? invalidUrls;
 
+  /// Tells entries with the same name apart. Saved objects can also have the
+  /// same filename, in different folders.
+  String get nameAndFile {
+    final folder = p.basename(p.dirname(jsonFilePath));
+    return '$saveName ($folder/${p.basename(jsonFilePath)})';
+  }
+
   Mod({
     required this.modType,
     required this.jsonFilePath,
@@ -66,6 +102,7 @@ class Mod {
     required this.audioVisibility,
     required this.hasAudioAssets,
     this.invalidUrls,
+    this._entryKey,
   });
 
   factory Mod.fromInitial(
@@ -76,9 +113,11 @@ class Mod {
     required int missingAssetCount,
     required AudioAssetVisibility audioVisibility,
     required bool hasAudioAssets,
+    List<String>? invalidUrls,
     ExistingBackup? backup,
   }) {
     return Mod(
+      entryKey: initial.entryKey,
       modType: initial.modType,
       jsonFilePath: initial.jsonFilePath,
       jsonFileName: initial.jsonFileName,
@@ -95,30 +134,14 @@ class Mod {
       existingAssetCount: existingAssetCount,
       audioVisibility: audioVisibility,
       hasAudioAssets: hasAudioAssets,
+      invalidUrls: invalidUrls,
     );
   }
 
   int get missingAssetCount => assetCount - existingAssetCount;
 
-  int get missingInvalidAssetCount {
-    if (invalidUrls == null) return 0;
-    final invalid = invalidUrls!.toSet();
-    return getAllAssets()
-        .where((asset) => !asset.fileExists && invalid.contains(asset.url))
-        .map((asset) => asset.url)
-        .toSet()
-        .length;
-  }
-
-  bool get isDownloadComplete {
-    if (missingAssetCount <= 0) return true;
-    if (invalidUrls == null) return false;
-
-    final invalid = invalidUrls!.toSet();
-    return getAllAssets()
-        .where((asset) => !asset.fileExists)
-        .every((asset) => invalid.contains(asset.url));
-  }
+  /// Also a file whose URL is known to be invalid is missing.
+  bool get isDownloadComplete => missingAssetCount <= 0;
 
   List<Asset> getAllAssets() {
     return [
@@ -131,33 +154,14 @@ class Mod {
   }
 
   List<Asset> getAssetsByType(AssetTypeEnum type) {
-    switch (type) {
-      case AssetTypeEnum.assetBundle:
-        return assetLists.assetBundles;
-      case AssetTypeEnum.audio:
-        return assetLists.audio;
-      case AssetTypeEnum.image:
-        return assetLists.images;
-      case AssetTypeEnum.model:
-        return assetLists.models;
-      case AssetTypeEnum.pdf:
-        return assetLists.pdf;
-    }
+    return assetLists.ofType(type);
   }
 }
 
-typedef ModStorageUpdate = ({
-  String entryKey,
-  String revision,
-  Map<String, String> urls,
-});
-
 class InitialMod {
+  /// Changes with the time, size or embedded time of the file.
   final String revision;
   final int sizeBytes;
-
-  ModStorageUpdate cacheUpdate(Map<String, String> urls) =>
-      (entryKey: entryKey, revision: revision, urls: urls);
 
   late final String entryKey = libraryEntryKey(modType, jsonFilePath);
   final ModTypeEnum modType;

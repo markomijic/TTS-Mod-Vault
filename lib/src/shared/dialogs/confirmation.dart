@@ -1,14 +1,46 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+
+/// Whether the user confirmed.
+Future<bool> askToConfirm(
+  BuildContext context,
+  String message, {
+  String? confirmLabel,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+      child: AlertDialog(
+        content: Text(message, style: const TextStyle(fontSize: 16)),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(appText.cancel),
+          ),
+          ElevatedButton(
+            style: primaryButtonStyle,
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(confirmLabel ?? appText.confirm),
+          ),
+        ],
+      ),
+    ),
+  );
+  return confirmed ?? false;
+}
 
 void showConfirmDialog(
   BuildContext context,
   String contentMessage,
-  VoidCallback onConfirm, [
+  VoidCallback onConfirm, {
   VoidCallback? onCancel,
-]) async {
+  String? confirmLabel,
+}) async {
   final result = await showDialog<String>(
     context: context,
     builder: (BuildContext context) {
@@ -19,11 +51,12 @@ void showConfirmDialog(
           actions: [
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop('cancel'),
-              child: const Text('Cancel'),
+              child: Text(appText.cancel),
             ),
             ElevatedButton(
+              style: primaryButtonStyle,
               onPressed: () => Navigator.of(context).pop('confirm'),
-              child: const Text('Confirm'),
+              child: Text(confirmLabel ?? appText.confirm),
             ),
           ],
         ),
@@ -48,6 +81,7 @@ void showConfirmDialog(
 Future<void> showConfirmDialogWithCheckbox(
   BuildContext context, {
   required String title,
+  String? confirmLabel,
   String message = "",
   required void Function(bool checkboxValue) onConfirm,
   required String checkboxLabel,
@@ -88,8 +122,8 @@ Future<void> showConfirmDialogWithCheckbox(
                     children: [
                       Checkbox(
                         value: checkboxValue,
-                        checkColor: Colors.black,
-                        activeColor: Colors.white,
+                        checkColor: VaultColors.onAccent,
+                        activeColor: VaultColors.accent,
                         visualDensity: VisualDensity.compact,
                         onChanged: (value) {
                           setState(() {
@@ -111,13 +145,14 @@ Future<void> showConfirmDialogWithCheckbox(
                   onPressed: () => Navigator.of(
                     context,
                   ).pop({'action': 'cancel', 'checkboxValue': checkboxValue}),
-                  child: const Text('Cancel'),
+                  child: Text(appText.cancel),
                 ),
                 ElevatedButton(
+                  style: primaryButtonStyle,
                   onPressed: () => Navigator.of(
                     context,
                   ).pop({'action': 'confirm', 'checkboxValue': checkboxValue}),
-                  child: const Text('Confirm'),
+                  child: Text(confirmLabel ?? appText.confirm),
                 ),
               ],
             ),

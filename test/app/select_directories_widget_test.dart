@@ -65,6 +65,18 @@ class _Picker extends FilePickerPlatform {
   }) async => Uri.file(saves);
 }
 
+class _BrokenPicker extends FilePickerPlatform {
+  @override
+  Future<Uri?> pickDirectory({
+    String? dialogTitle,
+    String? initialDirectory,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => throw UnsupportedError('No file dialog');
+}
+
 class _Library extends ModsStateNotifier {
   int loads = 0;
 
@@ -212,6 +224,33 @@ void main() {
     expect(prompt, findsNothing);
   });
 
+  testWidgets('a failed check is only reported when somebody asked', (
+    tester,
+  ) async {
+    await launch(tester, () async => throw const SocketException('offline'));
+    expect(tester.takeException(), isNull);
+    expect(prompt, findsNothing);
+    late BuildContext page;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              page = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    showHelpDialog(page, () async => throw const SocketException('offline'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.update));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Couldn't check for updates"), findsOneWidget);
+    expect(find.text('No new updates found'), findsNothing);
+  });
+
   testWidgets('late completion after disposal does not open a dialog', (
     tester,
   ) async {
@@ -261,17 +300,49 @@ void main() {
       }
     }
 
-    await checkVisible('Select TTS data folder');
+    await checkVisible('Choose TTS data folder');
     final checkbox = find.byType(Checkbox);
     await tester.ensureVisible(checkbox);
     await tester.pumpAndSettle();
     await tester.tap(checkbox);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await checkVisible('Select Mods folder');
-    await checkVisible('Select Saves folder');
+    await checkVisible('Choose Mods folder');
+    await checkVisible('Choose Saves folder');
     await checkVisible('Exit');
     await checkVisible('Load');
+  });
+
+  testWidgets('a picker that fails leaves the page usable', (tester) async {
+    final previous = FilePickerPlatform.instance;
+    addTearDown(() => FilePickerPlatform.instance = previous);
+    FilePickerPlatform.instance = _BrokenPicker();
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: SelectDirectoriesWidget(
+              initialModsDirExists: false,
+              initialSavesDirExists: false,
+              onLoad: () async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> press(String label) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
+
+    await press('Choose TTS data folder');
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await press('Choose Mods folder');
+    await press('Choose Saves folder');
   });
 
   testWidgets(
@@ -305,13 +376,13 @@ void main() {
         await tester.pumpAndSettle();
         final load = find.widgetWithText(ElevatedButton, 'Load');
         expect(tester.widget<ElevatedButton>(load).enabled, isFalse);
-        final intro = find.textContaining('Mods and/or Saves');
-        final modsLabel = find.text('Mods folder path: $mods');
+        final intro = find.textContaining('Choose them yourself');
+        final modsLabel = find.text('Mods folder: $mods');
         final wideHeight = tester.getSize(modsLabel).height;
-        await tester.tap(find.text('Select Saves folder'));
+        await tester.tap(find.text('Choose Saves folder'));
         await tester.pumpAndSettle();
         expect(tester.widget<ElevatedButton>(load).enabled, isTrue);
-        final paths = [modsLabel, find.text('Saves folder path: $saves')];
+        final paths = [modsLabel, find.text('Saves folder: $saves')];
 
         await tester.binding.setSurfaceSize(const Size(280, 180));
         await tester.pumpAndSettle();

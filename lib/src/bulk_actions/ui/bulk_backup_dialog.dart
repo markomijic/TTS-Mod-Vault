@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
@@ -11,6 +12,7 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum, PostBackupDeletionEnum;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkBackupDialog extends HookConsumerWidget {
   final String title;
@@ -55,14 +57,15 @@ class BulkBackupDialog extends HookConsumerWidget {
                   }
                 },
                 icon: Icon(Icons.folder),
-                label: const Text('Select folder'),
+                label: Text(appText.selectFolder),
               ),
               const Spacer(),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+                child: Text(appText.cancel),
               ),
               ElevatedButton(
+                style: primaryButtonStyle,
                 onPressed: selectedFolder.value.isEmpty
                     ? null
                     : () {
@@ -74,7 +77,7 @@ class BulkBackupDialog extends HookConsumerWidget {
                         );
                         Navigator.pop(context);
                       },
-                child: const Text('Confirm'),
+                child: Text(appText.backupButton),
               ),
             ],
           ),
@@ -95,17 +98,18 @@ class BulkBackupDialog extends HookConsumerWidget {
             Row(
               spacing: 8,
               children: [
-                const Expanded(
-                  child: Text('If backup already exists:'),
+                Expanded(
+                  child: Text(appText.ifBackupAlreadyExists),
                 ),
                 DropdownButton<BulkBackupBehaviorEnum>(
                   mouseCursor: SystemMouseCursors.click,
                   value: selectedBehavior.value,
-                  dropdownColor: Colors.white,
+                  dropdownColor: VaultColors.menu,
+                  borderRadius: BorderRadius.circular(VaultShapes.radius),
                   style: TextStyle(color: Colors.white),
                   underline: Container(
                     height: 2,
-                    color: Colors.white,
+                    color: VaultColors.line,
                   ),
                   focusColor: Colors.transparent,
                   selectedItemBuilder: (BuildContext context) {
@@ -124,7 +128,7 @@ class BulkBackupDialog extends HookConsumerWidget {
                       value: behavior,
                       child: Text(
                         behavior.label,
-                        style: const TextStyle(color: Colors.black),
+                        style: const TextStyle(color: VaultColors.onControl),
                       ),
                     );
                   }).toList(),
@@ -139,17 +143,18 @@ class BulkBackupDialog extends HookConsumerWidget {
             Row(
               spacing: 8,
               children: [
-                const Expanded(
-                  child: Text('After backup:'),
+                Expanded(
+                  child: Text(appText.afterBackup),
                 ),
                 DropdownButton<PostBackupDeletionEnum>(
                   mouseCursor: SystemMouseCursors.click,
                   value: selectedPostBackupDeletion.value,
-                  dropdownColor: Colors.white,
+                  dropdownColor: VaultColors.menu,
+                  borderRadius: BorderRadius.circular(VaultShapes.radius),
                   style: TextStyle(color: Colors.white),
                   underline: Container(
                     height: 2,
-                    color: Colors.white,
+                    color: VaultColors.line,
                   ),
                   focusColor: Colors.transparent,
                   selectedItemBuilder: (BuildContext context) {
@@ -168,7 +173,7 @@ class BulkBackupDialog extends HookConsumerWidget {
                       value: deletion,
                       child: Text(
                         deletion.label,
-                        style: const TextStyle(color: Colors.black),
+                        style: const TextStyle(color: VaultColors.onControl),
                       ),
                     );
                   }).toList(),
@@ -188,7 +193,7 @@ class BulkBackupDialog extends HookConsumerWidget {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                        "Set a backup folder in Settings to show backup state after a restart or data refresh\nOr disable Backup State feature in Settings to hide this warning"),
+                        appText.backupStateHint),
                   ),
                 ],
               ),
@@ -202,21 +207,21 @@ class BulkBackupDialog extends HookConsumerWidget {
                     onChanged: (value) {
                       setAsDefault.value = value ?? false;
                     },
-                    checkColor: Colors.black,
-                    activeColor: Colors.white,
+                    checkColor: VaultColors.onAccent,
+                    activeColor: VaultColors.accent,
                   ),
-                  const Text(
-                    'Set as default backup folder',
+                  Text(
+                    appText.setAsDefaultBackupFolder,
                     style: TextStyle(color: Colors.white),
                   ),
-                  const CustomTooltip(
+                  CustomTooltip(
                     message:
-                        'After the backups finish, this folder will be saved as your default backup folder and a full data reload will run.',
+                        appText.defaultFolderHintBulk,
                     child: Icon(Icons.info_outline),
                   ),
                 ],
               ),
-            Text('Save new backups to: ${selectedFolder.value}'),
+            Text(appText.saveNewBackupsTo(selectedFolder.value)),
           ],
         ),
       ),

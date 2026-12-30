@@ -36,6 +36,16 @@ after every measurement. The summary requires 20 distinct trials per case
 at each size and reports median and nearest-rank p95 milliseconds.
 See [search measurements](../docs/perf-search.md) for the workload and limits.
 
+## Refresh after a download
+
+`./benchmark/windows.ps1 -SharedRefresh` builds [shared_refresh.dart](shared_refresh.dart)
+in the temporary copy and prints one JSON line for each trial: entries, trial, how many
+other entries use the files, then microseconds for the entry itself, the refresh of the
+others, sorting the list and the longest time that the main isolate was blocked. After
+that, entries with counts, assets, existing assets, a hash of all URLs and paths, and
+debug messages. The hash must be the same for two builds. The library is in memory.
+See the [results](../docs/performance.md#refresh-after-a-download-29-december-2026).
+
 ## Windows desktop UI profile
 
 From the repository root in PowerShell 7 with the matching Flutter package
@@ -62,3 +72,29 @@ and over the display's refresh interval, respectively.
 Memory columns in MiB follow empty, loaded, ready, searched, scrolled down,
 returned and disposed. See [desktop results](../docs/desktop-profile.md)
 for scope and limitations.
+
+On `faster-load`, the grid and list own their reveal controllers. The
+harness drives the vertical scroll position attached to the content and
+leaves disposal to the widgets. See the [grid comparison](../docs/grid-scroll.md)
+for the branch-specific samples. The Backups section uses its own widgets
+and is outside this benchmark.
+
+### Grid cost comparison
+
+Run the following from the same environment to compare the Mods and Backups
+grids with titles on. The default command above still runs the original matrix.
+
+```powershell
+./benchmark/desktop.ps1 -GridCosts
+python benchmark/desktop_summary.py "<run>/samples.log"
+python -B benchmark/desktop_summary_test.py
+```
+
+This switch patches only the disposable copy. It requires the exact source
+expressions in both cards, the shared title, settings and the harness. Check
+those patches after source changes. The six processes alternate Mods and
+Backups for each of `base`, `noCheck` and `noBlur`. The latter two each
+change one operation relative to base. The summary adds both scroll passes
+pooled by frame, showing frame count, median/p95 build, raster and span
+in milliseconds, then the number over the display interval in either stage.
+See [grid cost results](../docs/grid-costs.md) for interpretation.

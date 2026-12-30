@@ -8,6 +8,7 @@ import 'package:tts_mod_vault/src/shared/platform/url_launcher.dart'
     show openUrl;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ErrorMessage extends ConsumerWidget {
   final Object e;
@@ -22,12 +23,9 @@ class ErrorMessage extends ConsumerWidget {
       spacing: 20,
       children: [
         Text(
-          'Could not load the library.\n'
-          '$e',
-          style: TextStyle(
-            fontSize: 32,
-            fontWeight: FontWeight.bold,
-          ),
+          appText.libraryLoadFailed(e),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -35,20 +33,20 @@ class ErrorMessage extends ConsumerWidget {
           spacing: 16,
           children: [
             if (onRetry != null)
-              ElevatedButton(onPressed: onRetry, child: const Text('Retry')),
+              ElevatedButton(onPressed: onRetry, child: Text(appText.retry)),
             ElevatedButton(
               onPressed: () async {
                 final result = await openUrl(steamDiscussionUrl);
                 if (!result && context.mounted) {
-                  showSnackBar(context, "Failed to open: $steamDiscussionUrl");
+                  showSnackBar(
+                    context,
+                    appText.failedToOpen(steamDiscussionUrl),
+                  );
                 }
               },
-              child: Text('Help & Feedback', style: TextStyle(fontSize: 24)),
+              child: Text(appText.helpFeedback),
             ),
-            ElevatedButton(
-              onPressed: () => exit(0),
-              child: Text('Exit', style: TextStyle(fontSize: 24)),
-            ),
+            ElevatedButton(onPressed: () => exit(0), child: Text(appText.exit)),
           ],
         ),
       ],

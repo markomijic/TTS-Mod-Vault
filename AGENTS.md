@@ -25,6 +25,7 @@ user work, shared assets and irreplaceable archives.
 | What must survive an SDK or plugin upgrade? | [Dependency upgrades](docs/dependency-upgrades.md) and [macOS PDFium decision](docs/adr/0004-pdfium-loading.md) |
 | How do I package a release? | [Linux AppImage](packaging/appimage/README.md) and [macOS DMG](packaging/macos/README.md) |
 | Why do backups use STORE and readback? | [Format decision and previous writer](docs/adr/0003-streaming-backups.md) and [current verification contract](docs/adr/0005-verified-backups.md) |
+| Where is the app's own data? | [Data folder decision](docs/adr/0006-data-folder.md) |
 | How do I verify a change safely? | [Testing](docs/testing.md) |
 | How do I compare performance? | [Measurement guide](docs/performance.md) |
 | Where is a symbol used? | [Graphify workflow](docs/graphify.md) and [code map](graphify-out/GRAPH_REPORT.md) |
@@ -36,7 +37,7 @@ user work, shared assets and irreplaceable archives.
 - Treat archive paths as untrusted. Preserve destination validation, conflict
   handling, staged writes and compatibility with older Windows archives.
   Keep the previous backup until the staged ZIP is closed and verified.
-  Distinguish skipped bulk backups from cancellation and failure before
+  Delete assets only after a new backup of the entry. Read about it before
   changing [cleanup behavior](docs/architecture.md#create-and-match-a-backup).
 - Check every affected entry when assets are shared. Keep references separate
   from local availability. A failed or partial scan cannot prove orphanhood.

@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useState, useTextEditingController;
@@ -7,6 +8,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
+    show isUsableUrl;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show selectedModTypeProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
@@ -15,6 +18,7 @@ import 'package:tts_mod_vault/src/library/editing/url_help.dart'
     show updateUrlsHelp, updateUrlsInstruction;
 import 'package:tts_mod_vault/src/shared/platform/clipboard.dart'
     show copyToClipboard;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 void showUpdateUrlsDialog(
   BuildContext context,
@@ -56,6 +60,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
 
     final showExample = useState(false);
     final renameFileBox = useState(true);
+    final isUsable = useState(true);
 
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
@@ -65,10 +70,12 @@ class UpdateUrlsDialog extends HookConsumerWidget {
             contentPadding: EdgeInsets.symmetric(horizontal: 24),
             title: Row(
               children: [
-                Text('Update URLs'),
+                Text(appText.updateUrls),
                 Spacer(),
                 CustomTooltip(
-                  message: showExample.value ? 'Hide example' : 'Show example',
+                  message: showExample.value
+                      ? appText.hideExample
+                      : appText.showExample,
                   child: IconButton(
                     icon: Icon(
                       showExample.value ? Icons.help : Icons.help_outline,
@@ -80,7 +87,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                   ),
                 ),
                 CustomTooltip(
-                  message: 'Copy | pipe symbol to clipboard',
+                  message: appText.copyPipeSymbolToClipboard,
                   child: IconButton(
                     padding: EdgeInsets.zero,
                     onPressed: () => copyToClipboard(
@@ -109,15 +116,15 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                   if (showExample.value)
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
+                        color: VaultColors.field,
+                        borderRadius: BorderRadius.circular(VaultShapes.radius),
                       ),
                       padding: const EdgeInsets.all(8),
                       child: SelectableText(
                         updateUrlsInstruction,
                         style: const TextStyle(
                           fontSize: 16,
-                          color: Colors.black,
+                          color: VaultColors.onControl,
                         ),
                       ),
                     ),
@@ -129,7 +136,7 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                       children: presets.map((preset) {
                         return OutlinedButton(
                           style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: Colors.white),
+                            side: BorderSide(color: VaultColors.fieldLine),
                           ),
                           onPressed: () {
                             oldPrefixTextFieldController.text = preset.oldUrl;
@@ -142,25 +149,25 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                     SizedBox(height: 16),
                   ],
                   Text(
-                    'Old prefix',
+                    appText.oldPrefix,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 8),
                   TextField(
                     autofocus: true,
                     controller: oldPrefixTextFieldController,
-                    cursorColor: Colors.black,
-                    style: TextStyle(fontSize: 16, color: Colors.black),
+                    cursorColor: VaultColors.onControl,
+                    style: TextStyle(fontSize: 16, color: VaultColors.onControl),
                     scrollPadding: EdgeInsets.all(0),
                     decoration: InputDecoration(
-                      fillColor: Colors.white,
+                      fillColor: VaultColors.field,
                       border: OutlineInputBorder(),
-                      hintText: 'Enter new URL',
+                      hintText: appText.enterNewUrl,
                     ),
                   ),
                   SizedBox(height: 16),
                   Text(
-                    'New prefix',
+                    appText.newPrefix,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -170,13 +177,15 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                   TextField(
                     autofocus: true,
                     controller: newPrefixTextFieldController,
-                    cursorColor: Colors.black,
-                    style: TextStyle(fontSize: 16, color: Colors.black),
+                    cursorColor: VaultColors.onControl,
+                    style: TextStyle(fontSize: 16, color: VaultColors.onControl),
                     scrollPadding: EdgeInsets.all(0),
                     decoration: InputDecoration(
-                      fillColor: Colors.white,
+                      fillColor: VaultColors.field,
                       border: OutlineInputBorder(),
-                      hintText: 'Enter new URL',
+                      hintText: appText.enterNewUrl,
+                      errorText:
+                          isUsable.value ? null : appText.urlNotUsableHint,
                     ),
                   ),
                   SizedBox(height: 8),
@@ -185,15 +194,15 @@ class UpdateUrlsDialog extends HookConsumerWidget {
                     children: [
                       Checkbox(
                         value: renameFileBox.value,
-                        checkColor: Colors.black,
-                        activeColor: Colors.white,
+                        checkColor: VaultColors.onAccent,
+                        activeColor: VaultColors.accent,
                         visualDensity: VisualDensity.compact,
                         onChanged: (value) {
                           renameFileBox.value = value ?? false;
                         },
                       ),
                       Text(
-                        'Rename existing asset files',
+                        appText.renameExistingAssetFiles,
                         style: TextStyle(fontSize: 16),
                       ),
                     ],
@@ -206,26 +215,29 @@ class UpdateUrlsDialog extends HookConsumerWidget {
             actions: [
               Icon(Icons.warning_amber_rounded, size: 32),
               Text(
-                'This action will edit your ${ref.read(selectedModTypeProvider).label} JSON files',
+                appText.editsJsonFiles(ref.read(selectedModTypeProvider).label),
                 style: TextStyle(fontSize: 16),
               ),
               SizedBox(width: 406),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('Cancel'),
+                child: Text(appText.cancel),
               ),
               ElevatedButton.icon(
+                style: primaryButtonStyle,
                 onPressed: () {
                   final oldUrlPrefix = oldPrefixTextFieldController.text.trim();
                   final newUrlPrefix = newPrefixTextFieldController.text.trim();
 
                   if (newUrlPrefix.isEmpty || oldUrlPrefix.isEmpty) return;
+                  isUsable.value = isUsableUrl(newUrlPrefix);
+                  if (!isUsable.value) return;
 
                   onConfirm(oldUrlPrefix, newUrlPrefix, renameFileBox.value);
                   Navigator.pop(context);
                 },
                 icon: Icon(Icons.edit),
-                label: Text('Apply'),
+                label: Text(appText.apply),
               ),
             ],
           ),

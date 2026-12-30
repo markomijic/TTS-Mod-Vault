@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
@@ -14,6 +15,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class SaveAsModDialog extends HookConsumerWidget {
   final Mod save;
@@ -41,26 +43,25 @@ class SaveAsModDialog extends HookConsumerWidget {
             spacing: 16,
             children: [
               Text(
-                'Save as Mod',
+                appText.saveAsMod,
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
               ),
               Text(
-                'Copies this save\'s file and image into the selected folder so it '
-                'appears as a mod.\nThe original save is kept.',
+                appText.saveAsModHint,
                 style: TextStyle(fontSize: 16),
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 4,
                 children: [
-                  Text('File name', style: TextStyle(fontSize: 16)),
+                  Text(appText.fileName, style: TextStyle(fontSize: 16)),
                   TextField(
                     controller: fileNameController,
-                    cursorColor: Colors.black,
+                    cursorColor: VaultColors.onControl,
                     style: TextStyle(
-                        color: Colors.black, fontWeight: FontWeight.bold),
+                        color: VaultColors.onControl, fontWeight: FontWeight.bold),
                     decoration: InputDecoration(
-                      fillColor: Colors.white,
+                      fillColor: VaultColors.field,
                       filled: true,
                       border: OutlineInputBorder(),
                       suffixIcon: Align(
@@ -71,7 +72,7 @@ class SaveAsModDialog extends HookConsumerWidget {
                           child: Text(
                             '.json',
                             style: TextStyle(
-                                color: Colors.black,
+                                color: VaultColors.onControl,
                                 fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -81,7 +82,7 @@ class SaveAsModDialog extends HookConsumerWidget {
                 ],
               ),
               Text(
-                'Save to: ${targetDirectory.value}',
+                appText.saveToFolder(targetDirectory.value),
                 style: TextStyle(fontSize: 16),
               ),
               Row(
@@ -101,7 +102,7 @@ class SaveAsModDialog extends HookConsumerWidget {
                               debugPrint("File picker error $e");
                               if (context.mounted) {
                                 showSnackBar(
-                                    context, "Failed to open file picker");
+                                    context, appText.failedToOpenFilePicker);
                               }
                               return;
                             }
@@ -111,14 +112,14 @@ class SaveAsModDialog extends HookConsumerWidget {
                             targetDirectory.value = p.normalize(dir);
                           },
                     icon: Icon(Icons.folder),
-                    label: Text('Select folder'),
+                    label: Text(appText.selectFolder),
                   ),
                   Spacer(),
                   ElevatedButton(
                     onPressed: isSaving.value
                         ? null
                         : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
+                    child: Text(appText.cancel),
                   ),
                   ElevatedButton.icon(
                     onPressed: isSaving.value
@@ -127,26 +128,22 @@ class SaveAsModDialog extends HookConsumerWidget {
                             final fileName = fileNameController.text.trim();
                             if (fileName.isEmpty) {
                               showSnackBar(
-                                  context, 'Please enter a valid file name');
+                                  context, appText.pleaseEnterAValidFileName);
                               return;
                             }
 
                             isSaving.value = true;
 
-                            final message =
-                                await ref.read(modsProvider.notifier).saveAsMod(
-                                      save,
-                                      targetDirectory.value,
-                                      fileName,
-                                    );
+                            await ref.read(modsProvider.notifier).saveAsMod(
+                                  save,
+                                  targetDirectory.value,
+                                  fileName,
+                                );
 
-                            if (context.mounted) {
-                              Navigator.of(context).pop();
-                              showSnackBar(context, message);
-                            }
+                            if (context.mounted) Navigator.of(context).pop();
                           },
                     icon: Icon(Icons.drive_file_move),
-                    label: const Text('Save as Mod'),
+                    label: Text(appText.saveAsMod),
                   ),
                 ],
               ),

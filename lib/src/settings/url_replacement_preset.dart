@@ -9,18 +9,6 @@ class UrlReplacementPreset {
     required this.newUrl,
   });
 
-  UrlReplacementPreset copyWith({
-    String? label,
-    String? oldUrl,
-    String? newUrl,
-  }) {
-    return UrlReplacementPreset(
-      label: label ?? this.label,
-      oldUrl: oldUrl ?? this.oldUrl,
-      newUrl: newUrl ?? this.newUrl,
-    );
-  }
-
   Map<String, dynamic> toJson() {
     return {
       'label': label,

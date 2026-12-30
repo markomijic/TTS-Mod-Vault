@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tts_mod_vault/src/app/app_providers.dart'
+    show actionInProgressProvider;
 import 'package:tts_mod_vault/src/assets/asset.dart';
 import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/assets/ui/pdf_thumbnail.dart';
@@ -11,7 +13,7 @@ import 'package:tts_mod_vault/src/assets/ui/pdf_thumbnail.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:pdfrx_engine/pdfrx_engine.dart'
-    show PdfDocument, PdfPage, pdfrxInitialize;
+    show PdfDocument, PdfPage;
 import 'package:tts_mod_vault/src/assets/previews/pdf_thumbnail_renderer.dart';
 
 // One blank 144 x 72 point page. The xref offsets require LF line endings.
@@ -97,7 +99,6 @@ void main() {
   });
 
   test('PDFium bounds large pages on both axes with a common scale', () async {
-    await pdfrxInitialize();
     final dir = await Directory.systemTemp.createTemp('vault-pdf-size-');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/thumbnail.pdf');
@@ -204,8 +205,41 @@ void main() {
       expect(paths.last, 'next');
     },
   );
+  test('PDF support is set up once, with the first preview', () async {
+    var setUps = 0;
+    final paths = <String>[];
+    final renderer = PdfThumbnailRenderer((path) async {
+      paths.add(path);
+      throw FileSystemException();
+    }, setUp: () async {
+      setUps++;
+      await Future<void>.delayed(Duration.zero);
+    });
+    expect(setUps, 0);
+    await Future.wait([for (var i = 0; i < 5; i++) renderer.render('$i')]);
+    await renderer.render('later');
+    expect(setUps, 1);
+    expect(paths, ['0', '1', '2', '3', '4', 'later']);
+  });
+
+  test('without PDF support there are no previews, and no new tries', () async {
+    var setUps = 0;
+    final paths = <String>[];
+    final renderer = PdfThumbnailRenderer((path) async {
+      paths.add(path);
+      return _Document();
+    }, setUp: () async {
+      setUps++;
+      throw ArgumentError('No library');
+    });
+    final previews =
+        await Future.wait([for (var i = 0; i < 5; i++) renderer.render('$i')]);
+    expect([...previews, await renderer.render('later')], everyElement(isNull));
+    expect(setUps, 1);
+    expect(paths, isEmpty);
+  });
+
   test('PDFium renders a thumbnail after a corrupt file', () async {
-    await pdfrxInitialize();
     final dir = await Directory.systemTemp.createTemp('vault-pdf-');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/thumbnail.pdf');
@@ -217,5 +251,39 @@ void main() {
     expect(bytes, isNotNull);
     final image = img.decodePng(bytes!)!;
     expect((image.width, image.height), (72, 36));
+  });
+
+  testWidgets('the menu stays closed while the app is busy', (tester) async {
+    for (final isBusy in [true, false]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: ValueKey(isBusy),
+          overrides: [actionInProgressProvider.overrideWithValue(isBusy)],
+          child: MaterialApp(
+            // The test font is wider than a real one.
+            builder: (context, child) => MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 0.5,
+              child: child!,
+            ),
+            home: Center(
+              child: PdfThumbnail(
+                asset: Asset(
+                  url: 'https://example.test/a.pdf',
+                  fileExists: false,
+                  type: AssetTypeEnum.pdf,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(PdfThumbnail));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(
+        find.byWidgetPredicate((widget) => widget is PopupMenuEntry),
+        isBusy ? findsNothing : findsWidgets,
+      );
+    }
   });
 }

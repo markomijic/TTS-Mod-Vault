@@ -32,13 +32,22 @@ class UpdateChecks extends StateNotifier<String?> {
   Future<void> start() async {
     if (_startup != null || state != null || _checkingManually) return;
     final request = _startup = _lookup();
-    final tag = await request;
+    final String tag;
+    try {
+      tag = await request;
+    } catch (error) {
+      // Nobody asked for it, so nobody has to know.
+      debugPrint('Update check failed: $error');
+      if (_startup == request) _startup = null;
+      return;
+    }
     if (!mounted || _startup != request) return;
     _startup = null;
     if (tag.isNotEmpty) state = tag;
   }
 
-  // Null means another manual caller already owns the prompt.
+  /// Null means another manual caller already owns the prompt. Throws if the check
+  /// fails.
   Future<String?> manual() async {
     if (_checkingManually) return null;
     _checkingManually = true;

@@ -1,30 +1,44 @@
+import 'dart:collection' show UnmodifiableMapView;
 import 'dart:convert' show json, jsonDecode;
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart' show debugPrint;
-import 'package:hive_ce_flutter/hive_flutter.dart' show Box, Hive;
+import 'package:hive_ce_flutter/hive_flutter.dart' show Box, Hive, HiveError;
 import 'package:path/path.dart' as p;
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart'
     show DirectoriesState;
 import 'package:tts_mod_vault/src/library/mod.dart'
     show
         AudioAssetVisibility,
-        InitialMod,
-        ModStorageUpdate,
         ModTypeEnum,
         libraryEntryKey;
 import 'package:tts_mod_vault/src/settings/settings_state.dart'
     show SettingsState;
 
+/// The outcome of a URL check. The revision is that of the checked file, if it
+/// was known.
+typedef InvalidUrlResult = ({
+  int lastModifiedTimestamp,
+  List<String> invalidUrls,
+  String? revision,
+});
+
 class Storage {
   bool _initialized = false;
-  late Box<dynamic> _urlsBox;
   late Box<String> _metadataBox;
   late Box<String> _appDataBox;
 
+  /// Only kept until the app closes, because a file can be uploaded again under
+  /// the same URL.
+  final _urlChecks = <String, InvalidUrlResult>{};
+
   // Boxes
   // Rebuild derived data without pruning boxes used by earlier releases.
-  static const String urlsBox = 'ModUrlsV2';
+  /// Earlier versions keep asset URLs here: releases up to 2.1 in the first, and
+  /// 2.2 development versions in the second. They stay for those who go back to
+  /// one, until the Vault cache is cleared. Those versions can make them again.
+  static const List<String> _previousUrlsBoxes = ['ModUrls', 'ModUrlsV2'];
+  /// Only has data of earlier versions.
   static const String metadataBox = 'ModMetadataV2';
   static const String appDataBox = 'AppData';
 
@@ -33,20 +47,23 @@ class Storage {
   static const String showAudioAssetsSuffix = '_ShowAudioAssets';
   static const String _audioMigrationKey = 'AudioPreferencesMigratedV1';
   static const String _entryMigrationKey = 'AudioPreferencesBoundV2';
-  static const String invalidUrlsSuffix = '_InvalidUrls';
+  static const String _earlierUrlChecksSuffix = '_InvalidUrls';
   static const String modsDirKey = 'ModsDir';
   static const String savesDirKey = 'SavesDir';
   static const String backupsDirKey = 'BackupsDir';
   static const String settingsKey = 'TTSModVaultSettings';
+  static const String logPanelKey = 'LogPanel';
+  static const String assetViewShareKey = 'AssetViewShare';
+  static const String viewSizesKey = 'ViewSizes';
 
   Future<void> initializeStorage() async {
     debugPrint("initializeStorage");
 
     if (!_initialized) {
-      _urlsBox = await Hive.openBox<dynamic>(urlsBox);
       _metadataBox = await Hive.openBox<String>(metadataBox);
       _appDataBox = await Hive.openBox<String>(appDataBox);
       await _migrateAudioPreferences();
+      await _deleteEarlierUrlChecks();
 
       _initialized = true;
     }
@@ -73,8 +90,61 @@ class Storage {
     return jsonDecode(jsonStr);
   }
 
-  Future<void> deleteSettings() async {
-    await _appDataBox.delete(settingsKey);
+  // LOG PANEL
+  Future<void> saveLogPanel(({bool isOpen, double height}) panel) async {
+    if (!_initialized) return;
+    await _appDataBox.put(logPanelKey,
+        json.encode({'isOpen': panel.isOpen, 'height': panel.height}));
+  }
+
+  /// Null when nothing usable is stored.
+  ({bool isOpen, double height})? getLogPanel() {
+    if (!_initialized) return null;
+    try {
+      if (jsonDecode(_appDataBox.get(logPanelKey) ?? '')
+          case {'isOpen': final bool isOpen, 'height': final num height}) {
+        return (isOpen: isOpen, height: height.toDouble());
+      }
+    } on FormatException {
+      // Nothing was saved yet.
+    } on HiveError catch (error) {
+      // The log reads this too, and may not stop the action that writes to it.
+      debugPrint('Failed to read the log panel: $error');
+    }
+    return null;
+  }
+
+  // ASSET VIEW
+  Future<void> saveAssetViewShare(double share) async {
+    if (!_initialized) return;
+    await _appDataBox.put(assetViewShareKey, '$share');
+  }
+
+  /// Null when no number is stored.
+  double? getAssetViewShare() {
+    if (!_initialized) return null;
+    return double.tryParse(_appDataBox.get(assetViewShareKey) ?? '');
+  }
+
+  // VIEW SIZES
+  Future<void> saveViewSizes(({String grid, String list}) sizes) async {
+    if (!_initialized) return;
+    await _appDataBox.put(
+        viewSizesKey, json.encode({'grid': sizes.grid, 'list': sizes.list}));
+  }
+
+  /// Null when nothing usable is stored.
+  ({String grid, String list})? getViewSizes() {
+    if (!_initialized) return null;
+    try {
+      if (jsonDecode(_appDataBox.get(viewSizesKey) ?? '')
+          case {'grid': final String grid, 'list': final String list}) {
+        return (grid: grid, list: list);
+      }
+    } on FormatException {
+      // Nothing was saved yet.
+    }
+    return null;
   }
 
   // MODS DIR
@@ -86,10 +156,6 @@ class Storage {
     return _appDataBox.get(modsDirKey);
   }
 
-  Future<void> deleteModsDir() async {
-    await _appDataBox.delete(modsDirKey);
-  }
-
   // SAVES DIR
   Future<void> saveSavesDir(String value) async {
     await _appDataBox.put(savesDirKey, value);
@@ -97,10 +163,6 @@ class Storage {
 
   String? getSavesDir() {
     return _appDataBox.get(savesDirKey);
-  }
-
-  Future<void> deleteSavesDir() async {
-    await _appDataBox.delete(savesDirKey);
   }
 
   // BACKUPS DIR
@@ -112,38 +174,7 @@ class Storage {
     return _appDataBox.get(backupsDirKey);
   }
 
-  Future<void> deleteBackupsDir() async {
-    await _appDataBox.delete(backupsDirKey);
-  }
-
   // MOD DATA
-  /// Only pass cache hits to workers. The embedded TTS date alone cannot
-  /// detect external edits or changes to undated files.
-  Map<String, Map<String, String>> getFreshModUrls(
-      Iterable<InitialMod> entries) {
-    final hits = <String, Map<String, String>>{};
-    for (final entry in entries) {
-      final key = entry.entryKey;
-      if (_metadataBox.get('$key$_revisionSuffix') != entry.revision) continue;
-      final urls = getModUrls(key);
-      if (urls != null) hits[key] = urls;
-    }
-    return hits;
-  }
-
-  Future<void> updateModUrls(
-    String entryKey,
-    Map<String, String> newUrls,
-  ) async {
-    await _urlsBox.put(entryKey, newUrls);
-  }
-
-  Map<String, String>? getModUrls(String entryKey) {
-    final urls = _urlsBox.get(entryKey);
-    if (urls == null) return null;
-    return Map<String, String>.from(urls);
-  }
-
   // Audio choices belong to AppData. A filtered library scan can discard
   // all derived metadata for a hidden entry without resetting its override.
   Future<void> _migrateAudioPreferences() async {
@@ -214,6 +245,19 @@ class Storage {
     await _appDataBox.put(_entryMigrationKey, '1');
   }
 
+  /// Earlier versions stored the results of URL checks. Nothing reads them, so
+  /// if they can't be deleted, the next start tries again.
+  Future<void> _deleteEarlierUrlChecks() async {
+    try {
+      await _metadataBox.deleteAll([
+        for (final key in _metadataBox.keys.whereType<String>())
+          if (key.endsWith(_earlierUrlChecksSuffix)) key,
+      ]);
+    } catch (error) {
+      debugPrint('Failed to delete earlier URL checks: $error');
+    }
+  }
+
   AudioAssetVisibility getModAudioPreference(String modName) =>
       switch (_appDataBox.get('$modName$showAudioAssetsSuffix')) {
         'alwaysShow' => AudioAssetVisibility.alwaysShow,
@@ -241,116 +285,32 @@ class Storage {
     }
   }
 
-  Future<void> saveModInvalidUrls(
+  // URL CHECKS
+  void saveModInvalidUrls(
     String modName,
     int lastModifiedTimestamp,
-    List<String> invalidUrls,
-  ) async {
-    await _metadataBox.put(
-      '$modName$invalidUrlsSuffix',
-      json.encode({
-        'lastModifiedTimestamp': lastModifiedTimestamp,
-        'invalidUrls': invalidUrls,
-      }),
+    List<String> invalidUrls, {
+    String revision = '',
+  }) {
+    _urlChecks[modName] = (
+      lastModifiedTimestamp: lastModifiedTimestamp,
+      invalidUrls: invalidUrls,
+      revision: revision.isEmpty ? null : revision,
     );
   }
 
-  Map<String, ({int lastModifiedTimestamp, List<String> invalidUrls})>
-      getAllModInvalidUrlResults() {
-    final results =
-        <String, ({int lastModifiedTimestamp, List<String> invalidUrls})>{};
+  void deleteModInvalidUrls(String modName) => _urlChecks.remove(modName);
 
-    for (final entry in _metadataBox.toMap().entries) {
-      final key = entry.key.toString();
-      if (!key.endsWith(invalidUrlsSuffix)) continue;
-
-      try {
-        final decoded = jsonDecode(entry.value);
-        if (decoded is! Map) continue;
-
-        final timestamp = decoded['lastModifiedTimestamp'];
-        final urls = decoded['invalidUrls'];
-        if (timestamp is! int || urls is! List) continue;
-
-        final modName = key.substring(0, key.length - invalidUrlsSuffix.length);
-        results[modName] = (
-          lastModifiedTimestamp: timestamp,
-          invalidUrls: urls.map((url) => url.toString()).toList(),
-        );
-      } catch (e) {
-        debugPrint('Failed to read cached invalid URLs for $key: $e');
-      }
-    }
-
-    return results;
-  }
+  Map<String, InvalidUrlResult> getAllModInvalidUrlResults() =>
+      UnmodifiableMapView(_urlChecks);
 
   Future<void> deleteMod(String modName) async {
+    deleteModInvalidUrls(modName);
     await Future.wait([
       _metadataBox.delete('$modName$_revisionSuffix'),
       _metadataBox.delete('$modName$showAudioAssetsSuffix'),
       _appDataBox.delete('$modName$showAudioAssetsSuffix'),
-      _metadataBox.delete('$modName$invalidUrlsSuffix'),
-      _urlsBox.delete(modName),
     ]);
-  }
-
-  // Bulk operations for better performance with many mods
-  Future<void> saveAllModUrlsData(
-    Map<String, Map<String, String>> allModData,
-  ) async {
-    await _urlsBox.putAll(allModData);
-  }
-
-  Future<void> saveModCache(List<ModStorageUpdate> updates) async {
-    if (updates.isEmpty) return;
-    final revisions = <String, String>{};
-    final staleChecks = <String>[];
-    for (final update in updates) {
-      final key = '${update.entryKey}$_revisionSuffix';
-      revisions[key] = update.revision;
-      final checkKey = '${update.entryKey}$invalidUrlsSuffix';
-      if (_metadataBox.get(key) != update.revision &&
-          _metadataBox.containsKey(checkKey)) {
-        staleChecks.add(checkKey);
-      }
-    }
-    if (staleChecks.isNotEmpty) await _metadataBox.deleteAll(staleChecks);
-    // Do not publish a new revision if the corresponding URL write failed.
-    await _urlsBox
-        .putAll({for (final update in updates) update.entryKey: update.urls});
-    await _metadataBox.putAll(revisions);
-  }
-
-  Map<String, Map<String, String>?> getModUrlsBulk(List<String> entryKeys) {
-    final Map<String, Map<String, String>?> result = {};
-
-    for (final entryKey in entryKeys) {
-      final urls = _urlsBox.get(entryKey);
-      if (urls == null) {
-        result[entryKey] = null;
-      } else {
-        result[entryKey] = Map<String, String>.from(urls);
-      }
-    }
-
-    return result;
-  }
-
-  /// Get all mod URLs at once (more efficient than individual getModUrls calls)
-  Map<String, Map<String, String>?> getAllModUrls() {
-    final allData = _urlsBox.toMap();
-    final Map<String, Map<String, String>?> result = {};
-
-    for (final entry in allData.entries) {
-      if (entry.value != null) {
-        result[entry.key.toString()] = Map<String, String>.from(entry.value);
-      } else {
-        result[entry.key.toString()] = null;
-      }
-    }
-
-    return result;
   }
 
   Map<String, AudioAssetVisibility> getAllModAudioPreferences() {
@@ -365,23 +325,16 @@ class Storage {
   }
 
   Future<void> clearAllModData() async {
-    await _urlsBox.clear();
+    _urlChecks.clear();
     await _metadataBox.clear();
+    for (final box in _previousUrlsBoxes) {
+      await Hive.deleteBoxFromDisk(box);
+    }
   }
 
   Future<void> pruneOrphanedModData(Set<String> validEntryKeys) async {
-    // Prune _urlsBox
-    final urlKeysToDelete = <dynamic>[];
-    for (final key in _urlsBox.keys) {
-      if (!validEntryKeys.contains(key as String)) {
-        urlKeysToDelete.add(key);
-      }
-    }
-    if (urlKeysToDelete.isNotEmpty) {
-      await _urlsBox.deleteAll(urlKeysToDelete);
-    }
-
-    // Prune _metadataBox — extract base entryKey from suffixed keys
+    _urlChecks.removeWhere((key, _) => !validEntryKeys.contains(key));
+    // Extract base entryKey from suffixed keys
     final metaKeysToDelete = <String>[];
     for (final key in _metadataBox.keys) {
       final k = key as String;
@@ -390,8 +343,6 @@ class Storage {
         baseName = k.substring(0, k.length - _revisionSuffix.length);
       } else if (k.endsWith(showAudioAssetsSuffix)) {
         baseName = k.substring(0, k.length - showAudioAssetsSuffix.length);
-      } else if (k.endsWith(invalidUrlsSuffix)) {
-        baseName = k.substring(0, k.length - invalidUrlsSuffix.length);
       } else {
         baseName = k;
       }

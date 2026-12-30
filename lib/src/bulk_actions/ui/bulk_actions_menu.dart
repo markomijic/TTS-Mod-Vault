@@ -1,3 +1,4 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/bulk_actions/ui/bulk_results.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
@@ -5,7 +6,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
-
 import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
 import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
@@ -28,6 +28,7 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
     show BulkBackupBehaviorEnum;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
     show bulkActionsProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkActionsMenu extends HookConsumerWidget {
   const BulkActionsMenu({super.key});
@@ -59,7 +60,7 @@ class BulkActionsMenu extends HookConsumerWidget {
 
     return CustomTooltip(
       message: bulkActionLimited
-          ? 'Bulk actions will apply only to the current selection because of search and/or filters'
+          ? appText.bulkActionsLimitedHint
           : '',
       waitDuration: Duration(milliseconds: 750),
       child: Badge(
@@ -103,45 +104,46 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
 
     final bulkActionsButtonText = useMemoized(
       () => bulkActionLimited
-          ? 'Bulk actions (${'$filteredModsLength/$totalMods'})'
-          : 'Bulk actions',
+          ? appText.bulkActionsPart('$filteredModsLength/$totalMods')
+          : appText.bulkActions,
       [bulkActionLimited, filteredModsLength, totalMods],
     );
 
     return MenuAnchor(
-      style: MenuStyle(backgroundColor: WidgetStateProperty.all(Colors.white)),
+      style: MenuStyle(backgroundColor: WidgetStateProperty.all(VaultColors.menu)),
       menuChildren: <Widget>[
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.download, color: Colors.black),
-          child: Text('Download all', style: TextStyle(color: Colors.black)),
-          onPressed: () async {
+          leadingIcon: Icon(Icons.download, color: VaultColors.onControl),
+          child: Text(
+            appText.downloadAll,
+            style: TextStyle(color: VaultColors.onControl),
+          ),
+          onPressed: () {
             if (actionInProgress) return;
 
-            await presentDownloads(
-                context,
-                ref
-                    .read(bulkActionsProvider.notifier)
-                    .downloadAllMods(ref.read(filteredModsProvider)));
+            ref
+                .read(bulkActionsProvider.notifier)
+                .downloadAllMods(ref.read(filteredModsProvider));
           },
         ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.archive, color: Colors.black),
-          child: Text('Backup all', style: TextStyle(color: Colors.black)),
+          leadingIcon: Icon(Icons.archive, color: VaultColors.onControl),
+          child: Text(appText.backupAll, style: TextStyle(color: VaultColors.onControl)),
           onPressed: () {
             if (actionInProgress) return;
 
             showDialog(
               context: context,
               builder: (context) => BulkBackupDialog(
-                title: 'Backup all',
+                title: appText.backupAll,
                 initialBehavior: BulkBackupBehaviorEnum.replaceIfOutOfDate,
                 onConfirm:
                     (behavior, folder, postBackupDeletion, setAsDefault) {
@@ -159,14 +161,14 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
         ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.download, color: Colors.black),
-          trailingIcon: Icon(Icons.archive, color: Colors.black),
+          leadingIcon: Icon(Icons.download, color: VaultColors.onControl),
+          trailingIcon: Icon(Icons.archive, color: VaultColors.onControl),
           child: Text(
-            'Download & backup all',
-            style: TextStyle(color: Colors.black),
+            appText.downloadBackupAll,
+            style: TextStyle(color: VaultColors.onControl),
           ),
           onPressed: () {
             if (actionInProgress) return;
@@ -174,21 +176,19 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
             showDialog(
               context: context,
               builder: (context) => BulkBackupDialog(
-                title: 'Download & backup all',
+                title: appText.downloadBackupAll,
                 initialBehavior: BulkBackupBehaviorEnum.replaceIfOutOfDate,
                 onConfirm:
-                    (behavior, folder, postBackupDeletion, setAsDefault) async {
-                  await presentDownloads(
-                      context,
-                      ref
-                          .read(bulkActionsProvider.notifier)
-                          .downloadAndBackupAllMods(
-                            ref.read(filteredModsProvider),
-                            behavior,
-                            folder,
-                            postBackupDeletion,
-                            setAsDefault,
-                          ));
+                    (behavior, folder, postBackupDeletion, setAsDefault) {
+                  ref
+                      .read(bulkActionsProvider.notifier)
+                      .downloadAndBackupAllMods(
+                        ref.read(filteredModsProvider),
+                        behavior,
+                        folder,
+                        postBackupDeletion,
+                        setAsDefault,
+                      );
                 },
               ),
             );
@@ -197,28 +197,29 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
         if (selectedModType == ModTypeEnum.mod)
           MenuItemButton(
             style: MenuItemButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
+              backgroundColor: VaultColors.menu,
+              foregroundColor: VaultColors.onControl,
             ),
-            leadingIcon: Icon(Icons.update, color: Colors.black),
+            leadingIcon: Icon(Icons.update, color: VaultColors.onControl),
             child: Text(
-              'Update all mods',
-              style: TextStyle(color: Colors.black),
+              appText.updateAllMods,
+              style: TextStyle(color: VaultColors.onControl),
             ),
             onPressed: () {
               if (actionInProgress) return;
 
               showConfirmDialogWithCheckbox(
                 context,
-                title: 'Update all mods',
+                title: appText.updateAllMods,
+                confirmLabel: appText.updateButton,
                 message:
-                    'Check for updates and download newer versions from Steam Workshop',
-                checkboxLabel: 'Force update',
+                    appText.workshopUpdateHint,
+                checkboxLabel: appText.forceUpdate,
                 checkboxInfoMessage:
-                    'Re-download all mods even if already up to date',
+                    appText.forceUpdateHint,
                 showWarning: true,
                 warningText:
-                    "This feature has been tested with various mods, however it's recommended to let\nTabletop Simulator handle updates for subscribed mods to avoid unexpected issues.",
+                    appText.workshopUpdateWarning,
                 onConfirm: (forceUpdate) {
                   presentUpdates(
                       context,
@@ -230,13 +231,13 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
           ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.delete, color: Colors.black),
+          leadingIcon: Icon(Icons.delete, color: VaultColors.onControl),
           child: Text(
-            'Delete all assets',
-            style: TextStyle(color: Colors.black),
+            appText.deleteAllAssets,
+            style: TextStyle(color: VaultColors.onControl),
           ),
           onPressed: () {
             if (actionInProgress) return;
@@ -244,7 +245,7 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
             showDialog(
               context: context,
               builder: (context) => BulkDeleteDialog(
-                title: 'Delete all assets',
+                title: appText.deleteAllAssets,
                 onConfirm: (deletionOption) {
                   ref.read(bulkActionsProvider.notifier).deleteAssetsAllMods(
                         ref.read(filteredModsProvider),
@@ -257,21 +258,20 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
         ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.link, color: Colors.black),
+          leadingIcon: Icon(Icons.link, color: VaultColors.onControl),
           child: Text(
-            'Check for all invalid URLs',
-            style: TextStyle(color: Colors.black),
+            appText.checkForAllInvalidUrls,
+            style: TextStyle(color: VaultColors.onControl),
           ),
           onPressed: () {
             if (actionInProgress) return;
 
             showConfirmDialog(
               context,
-              'This checks every asset URL across all listed mods with a network '
-              'request per asset, which may take a while.\n\nContinue?',
+              appText.checkAllUrlsConfirm,
               () {
                 presentUrlChecks(
                     context,
@@ -279,16 +279,20 @@ class _BulkActionsDropDownButton extends HookConsumerWidget {
                         .read(bulkActionsProvider.notifier)
                         .checkUrlsAllMods(ref.read(filteredModsProvider)));
               },
+              confirmLabel: appText.checkButton,
             );
           },
         ),
         MenuItemButton(
           style: MenuItemButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: VaultColors.menu,
+            foregroundColor: VaultColors.onControl,
           ),
-          leadingIcon: Icon(Icons.edit, color: Colors.black),
-          child: Text('Update all URLs', style: TextStyle(color: Colors.black)),
+          leadingIcon: Icon(Icons.edit, color: VaultColors.onControl),
+          child: Text(
+            appText.updateAllUrls,
+            style: TextStyle(color: VaultColors.onControl),
+          ),
           onPressed: () {
             if (actionInProgress) return;
 

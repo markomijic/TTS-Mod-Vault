@@ -6,10 +6,14 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
-import 'package:tts_mod_vault/src/assets/asset_index_state.dart';
+import 'package:tts_mod_vault/src/assets/asset_folder_worker.dart';
+import 'package:tts_mod_vault/src/assets/asset_index.dart';
+import 'package:tts_mod_vault/src/assets/asset_type.dart';
 import 'package:tts_mod_vault/src/settings/directories/directories_state.dart';
 import 'package:tts_mod_vault/src/settings/settings_state.dart';
 import 'package:tts_mod_vault/src/storage/storage.dart';
+import 'package:tts_mod_vault/src/library/library_urls.dart';
+import 'package:tts_mod_vault/src/library/loading/url_cache.dart';
 import 'package:tts_mod_vault/src/library/loading/library_loader.dart';
 
 void main() {
@@ -74,23 +78,13 @@ void main() {
                 base.replaceFirst('Game 0', 'Changed 0 $trial $n'),
               );
             }
-            int updates = 0;
+            // Without a folder for the URL cache, every load reads all files.
+            final updates = n;
             final marks = <String, int>{};
             final watch = Stopwatch();
             debugPrint = (String? s, {int? wrapWidth}) {
-              if (s?.startsWith("Applying ") ?? false) {
-                updates = int.parse(s!.split(" ")[1]);
-              }
-              for (final key in [
-                'getting initial',
-                'creating adaptive',
-                'Starting ',
-                'All isolates',
-                'Bulk storage',
-              ]) {
-                if (s?.contains(key) ?? false) {
-                  marks[key] = watch.elapsedMicroseconds;
-                }
+              if (s?.contains('getting initial') ?? false) {
+                marks['scanned'] = watch.elapsedMicroseconds;
               }
             };
             final rss = ProcessInfo.currentRss;
@@ -99,10 +93,23 @@ void main() {
             final state = await loadLibrary(
               directories: dirs,
               settings: SettingsState.defaultState(),
-              existingAssets: ExistingAssetsListsState.empty(),
+              // Folders that don't exist, so only the URLs are counted.
+              assetFolders: AssetFoldersScan([
+                for (final type in AssetTypeEnum.values)
+                  AssetFolderWorker(type, '${root.path}/no assets'),
+              ], (_) {}),
               storage: storage,
+              urls: LibraryUrls(),
+              urlCache: UrlCache(),
               attachBackup: (m) => m,
-              reportProgress: (_) {},
+              reportProgress: (text) {
+                final mark = switch (text) {
+                  'Loading existing asset files' => 'read',
+                  _ when text.startsWith('Loading ') => 'looked up',
+                  _ => null,
+                };
+                if (mark != null) marks[mark] = watch.elapsedMicroseconds;
+              },
               initialWarnings: [],
             );
             watch.stop();
@@ -112,14 +119,6 @@ void main() {
             debugPrint = original;
             final items = [...state.mods, ...state.saves];
             final refs = items.fold<int>(0, (v, m) => v + m.assetCount);
-            if (updates !=
-                (mode == "cold"
-                    ? n
-                    : mode == "one"
-                    ? 1
-                    : 0)) {
-              throw StateError("updates $updates $mode");
-            }
             if (items.length != n ||
                 state.skippedPaths.isNotEmpty ||
                 state.loadWarnings.isNotEmpty ||

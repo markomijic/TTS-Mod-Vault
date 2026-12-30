@@ -1,12 +1,10 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/app/updates/startup_update.dart'
     show updateChecksProvider;
-import 'package:flutter_hooks/flutter_hooks.dart' show useRef, useState;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show HookConsumerWidget, WidgetRef;
+    show ConsumerWidget, WidgetRef;
 import 'package:tts_mod_vault/src/backups/ui/dialogs/import_json_dialog.dart'
     show ImportJsonDialog;
 import 'package:tts_mod_vault/src/workshop/ui/download_mod_by_id_dialog.dart'
@@ -14,221 +12,167 @@ import 'package:tts_mod_vault/src/workshop/ui/download_mod_by_id_dialog.dart'
 import 'package:tts_mod_vault/src/settings/ui/settings_dialog.dart'
     show SettingsDialog;
 import 'package:tts_mod_vault/src/app/app_providers.dart'
-    show AppPage, actionInProgressProvider, selectedPageProvider;
+    show actionInProgressProvider;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show cleanupProvider;
-import 'package:tts_mod_vault/src/backups/backup_providers.dart'
-    show importBackupProvider;
-import 'package:tts_mod_vault/src/bulk_actions/bulk_action_providers.dart'
-    show bulkActionsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
-import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
-    show JsonConflictChoice;
-import 'package:tts_mod_vault/src/backups/ui/dialogs/json_conflict_dialog.dart'
-    show showJsonConflictDialog;
+import 'package:tts_mod_vault/src/backups/ui/backup_actions.dart'
+    show importBackupFiles, importJsonFile;
 import 'package:tts_mod_vault/src/shared/dialogs/confirmation.dart'
     show showConfirmDialog, showConfirmDialogWithCheckbox;
-import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
-    show showSnackBar;
 import 'package:tts_mod_vault/src/app/help/help_dialog.dart'
     show showHelpDialog;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
+    show CustomTooltip;
 
-class Sidebar extends HookConsumerWidget {
-  final double width;
-  const Sidebar({super.key, required this.width});
+typedef _Action = ({IconData icon, String label, VoidCallback onPressed});
+
+({List<_Action> adding, List<_Action> upkeep, List<_Action> app}) _actions(
+  BuildContext context,
+  WidgetRef ref,
+) => (
+  upkeep: [
+    (
+      icon: Icons.refresh,
+      label: appText.refresh,
+      onPressed: () => showConfirmDialogWithCheckbox(
+        context,
+        title: appText.refreshAllData,
+        confirmLabel: appText.refresh,
+        onConfirm: (checkboxValue) async => await ref
+            .read(modsProvider.notifier)
+            .loadModsData(clearCache: checkboxValue),
+        checkboxInfoMessage: appText.clearCacheHint,
+        checkboxLabel: appText.clearVaultCache,
+      ),
+    ),
+    (
+      icon: Icons.delete_sweep,
+      label: appText.cleanup,
+      onPressed: () async {
+        final cleanupNotifier = ref.read(cleanupProvider.notifier);
+        await cleanupNotifier.startCleanup((count) {
+          final itemTypes = ref.read(settingsProvider).showSavedObjects
+              ? appText.modsSavesAndSavedObjects
+              : appText.modsAndSaves;
+
+          showConfirmDialog(
+            context,
+            appText.cleanupConfirm(count, itemTypes),
+            () async {
+              await cleanupNotifier.executeDelete();
+            },
+            onCancel: cleanupNotifier.cancel,
+            confirmLabel: appText.delete,
+          );
+        });
+      },
+    ),
+  ],
+  adding: [
+    (
+      icon: Icons.unarchive,
+      label: appText.importBackups,
+      onPressed: () async {
+        final folder = ref.read(directoriesProvider).backupsDir;
+        final paths = await pickBackups(
+          initialDirectory: folder.isEmpty ? null : folder,
+        );
+        if (!context.mounted ||
+            paths.isEmpty ||
+            ref.read(actionInProgressProvider)) {
+          return;
+        }
+        await importBackupFiles(context, paths);
+      },
+    ),
+    (
+      icon: Icons.upload_file,
+      label: appText.importJson,
+      onPressed: () => showDialog(
+        context: context,
+        builder: (context) => ImportJsonDialog(
+          onConfirm: (jsonFilePath, destinationFolder, modType, pngFilePath) {
+            importJsonFile(
+              context,
+              jsonFilePath,
+              destinationFolder,
+              modType,
+              pngFilePath,
+            );
+          },
+        ),
+      ),
+    ),
+    (
+      icon: Icons.download,
+      label: appText.downloadWorkshopMods,
+      onPressed: () => showDialog(
+        context: context,
+        builder: (context) => DownloadModsDialog(),
+      ),
+    ),
+  ],
+  app: [
+    (
+      icon: Icons.help_outline_rounded,
+      label: appText.help,
+      onPressed: () => showHelpDialog(
+        context,
+        ref.read(updateChecksProvider.notifier).manual,
+      ),
+    ),
+    (
+      icon: Icons.settings,
+      label: appText.settings,
+      onPressed: () =>
+          showDialog(context: context, builder: (context) => SettingsDialog()),
+    ),
+  ],
+);
+
+/// The actions for the whole library and the app, as icons with tooltips.
+class Sidebar extends ConsumerWidget {
+  const Sidebar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isHovered = useState(false);
-    final hoverTimer = useRef<Timer?>(null);
+    final isBusy = ref.watch(actionInProgressProvider);
+    final (:adding, :upkeep, :app) = _actions(context, ref);
+    Widget item(_Action action) => _SidebarItem(
+      icon: action.icon,
+      label: action.label,
+      onPressed: isBusy ? null : action.onPressed,
+    );
 
-    final actionInProgress = ref.watch(actionInProgressProvider);
-    final backupsDir = ref.watch(directoriesProvider).backupsDir;
-    final scaffoldBackgroundColor = Theme.of(context).scaffoldBackgroundColor;
-
-    return MouseRegion(
-      onEnter: (_) {
-        hoverTimer.value?.cancel();
-        hoverTimer.value = Timer(
-          const Duration(milliseconds: 300),
-          () => isHovered.value = true,
-        );
-      },
-      onExit: (_) {
-        hoverTimer.value?.cancel();
-        isHovered.value = false;
-      },
-      child: Container(
-        width: isHovered.value ? 270 : width,
-        decoration: BoxDecoration(
-          gradient: isHovered.value
-              ? LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    scaffoldBackgroundColor,
-                    scaffoldBackgroundColor.withValues(alpha: 0.9),
-                    scaffoldBackgroundColor.withValues(alpha: 0.9),
-                    scaffoldBackgroundColor.withValues(alpha: 0.7),
-                    scaffoldBackgroundColor.withValues(alpha: 0),
-                  ],
-                )
-              : null,
-          color: isHovered.value ? null : scaffoldBackgroundColor,
-        ),
-        child: Center(
-          child: SingleChildScrollView(
+    return Container(
+      width: 48,
+      margin: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: VaultColors.panel,
+        borderRadius: BorderRadius.circular(VaultShapes.panelRadius),
+      ),
+      // The app's own items stay at the bottom while there is room.
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _SidebarItem(
-                  icon: Icons.extension_sharp,
-                  label: 'Mods',
-                  isExpanded: isHovered.value,
-                  isDisabled: actionInProgress,
-                  onPressed: () {
-                    ref.read(selectedPageProvider.notifier).state =
-                        AppPage.mods;
-                  },
+                Column(
+                  children: [
+                    ...adding.map(item),
+                    const SizedBox(height: 16),
+                    ...upkeep.map(item),
+                  ],
                 ),
-                if (backupsDir.isNotEmpty)
-                  _SidebarItem(
-                    icon: Icons.folder_zip,
-                    label: 'Backups',
-                    isExpanded: isHovered.value,
-                    isDisabled: actionInProgress,
-                    onPressed: () {
-                      ref.read(selectedPageProvider.notifier).state =
-                          AppPage.backups;
-                    },
-                  ),
-                _GradientDivider(isExpanded: isHovered.value),
-                _SidebarItem(
-                  icon: Icons.refresh,
-                  label: 'Refresh',
-                  isExpanded: isHovered.value,
-                  isDisabled: actionInProgress,
-                  onPressed: () => showConfirmDialogWithCheckbox(
-                    context,
-                    title: 'Refresh all data?',
-                    onConfirm: (checkboxValue) async => await ref
-                        .read(modsProvider.notifier)
-                        .loadModsData(clearCache: checkboxValue),
-                    checkboxInfoMessage:
-                        "This option reloads everything from your files instead of using saved information from cache\n\nIt will take longer depending on number of items to load\n\nYour asset files won't be affected",
-                    checkboxLabel: "Clear Vault cache",
-                  ),
-                ),
-                _SidebarItem(
-                  icon: Icons.delete_sweep,
-                  label: 'Cleanup',
-                  isExpanded: isHovered.value,
-                  isDisabled: actionInProgress,
-                  onPressed: () async {
-                    final cleanupNotifier = ref.read(cleanupProvider.notifier);
-                    await cleanupNotifier.startCleanup(
-                      (count) {
-                        if (count > 0) {
-                          final itemTypes =
-                              ref.read(settingsProvider).showSavedObjects
-                                  ? "mods, saves and saved objects"
-                                  : "mods and saves";
-
-                          showConfirmDialog(
-                            context,
-                            '$count asset files found that are not used by any of your $itemTypes.\n\nAre you sure you want to delete them?',
-                            () async {
-                              await cleanupNotifier.executeDelete();
-                            },
-                            () {
-                              cleanupNotifier.resetState();
-                            },
-                          );
-                        } else {
-                          showSnackBar(context, 'No files found to delete');
-                        }
-                      },
-                    );
-                  },
-                ),
-                _GradientDivider(isExpanded: isHovered.value),
-                _SidebarItem(
-                  icon: Icons.unarchive,
-                  label: 'Import backups',
-                  isExpanded: isHovered.value,
-                  isDisabled: actionInProgress,
-                  onPressed: () async {
-                    final folder = ref.read(directoriesProvider).backupsDir;
-                    final paths = await pickBackups(
-                      initialDirectory: folder.isEmpty ? null : folder,
-                    );
-                    if (!context.mounted ||
-                        paths.isEmpty ||
-                        ref.read(actionInProgressProvider)) {
-                      return;
-                    }
-                    await ref.read(bulkActionsProvider.notifier).importBackups(
-                          filePaths: paths,
-                          onJsonConflict: (c) async => context.mounted
-                              ? await showJsonConflictDialog(context, c)
-                              : JsonConflictChoice.cancel,
-                        );
-                  },
-                ),
-                _SidebarItem(
-                  icon: Icons.upload_file,
-                  label: 'Import JSON',
-                  isExpanded: isHovered.value,
-                  isDisabled: actionInProgress,
-                  onPressed: () => showDialog(
-                    context: context,
-                    builder: (context) => ImportJsonDialog(
-                      onConfirm: (jsonFilePath, destinationFolder, modType,
-                          pngFilePath) {
-                        ref.read(importBackupProvider.notifier).importJson(
-                              jsonFilePath,
-                              destinationFolder,
-                              modType,
-                              pngFilePath,
-                            );
-                      },
-                    ),
-                  ),
-                ),
-                _SidebarItem(
-                  icon: Icons.download,
-                  label: 'Download Workshop Mods',
-                  isExpanded: isHovered.value,
-                  isDisabled: actionInProgress,
-                  onPressed: () => showDialog(
-                    context: context,
-                    builder: (context) => DownloadModsDialog(),
-                  ),
-                ),
-                _GradientDivider(isExpanded: isHovered.value),
-                _SidebarItem(
-                  icon: Icons.help_outline_rounded,
-                  label: 'Help',
-                  isExpanded: isHovered.value,
-                  isDisabled: actionInProgress,
-                  onPressed: () => showHelpDialog(
-                      context, ref.read(updateChecksProvider.notifier).manual),
-                ),
-                _SidebarItem(
-                  icon: Icons.settings,
-                  label: 'Settings',
-                  isExpanded: isHovered.value,
-                  isDisabled: actionInProgress,
-                  onPressed: () => showDialog(
-                    context: context,
-                    builder: (context) => SettingsDialog(),
-                  ),
-                ),
+                Column(children: app.map(item).toList()),
               ],
             ),
           ),
@@ -239,81 +183,37 @@ class Sidebar extends HookConsumerWidget {
 }
 
 class _SidebarItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isExpanded;
-  final bool isDisabled;
-  final VoidCallback onPressed;
-
   const _SidebarItem({
     required this.icon,
     required this.label,
-    required this.isExpanded,
-    required this.isDisabled,
     required this.onPressed,
   });
 
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: isDisabled ? null : onPressed,
-          child: Row(
-            spacing: 4,
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              const SizedBox.shrink(),
-              Icon(
-                icon,
-                size: 32,
-                color: isDisabled
-                    ? Theme.of(context).disabledColor
-                    : Theme.of(context).colorScheme.onSurface,
-              ),
-              if (isExpanded)
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: isDisabled
-                        ? Theme.of(context).disabledColor
-                        : Theme.of(context).colorScheme.onSurface,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-            ],
+  Widget build(BuildContext context) => CustomTooltip(
+    message: label,
+    child: Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(VaultShapes.radius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        mouseCursor: SystemMouseCursors.click,
+        child: SizedBox.square(
+          dimension: 40,
+          child: Icon(
+            icon,
+            size: 24,
+            color: onPressed == null
+                ? Theme.of(context).disabledColor
+                : VaultColors.icon,
           ),
         ),
       ),
-    );
-  }
-}
-
-class _GradientDivider extends StatelessWidget {
-  final bool isExpanded;
-
-  const _GradientDivider({required this.isExpanded});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 1,
-      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-      decoration: BoxDecoration(
-          gradient: isExpanded
-              ? LinearGradient(
-                  colors: [
-                    Colors.white,
-                    Colors.white.withAlpha(128),
-                    Colors.transparent,
-                  ],
-                )
-              : null,
-          color: isExpanded ? null : Colors.white),
-    );
-  }
+    ),
+  );
 }

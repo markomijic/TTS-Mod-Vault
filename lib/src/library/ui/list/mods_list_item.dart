@@ -1,5 +1,10 @@
 import 'dart:io' show File;
 
+import 'package:tts_mod_vault/src/library/ui/list/list_item_text.dart'
+    show ListItemText;
+import 'package:tts_mod_vault/src/library/view_size.dart'
+    show ViewSize, viewSizesProvider;
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kPrimaryButton, kSecondaryButton;
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +12,8 @@ import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, ProviderListenableSelect, WidgetRef;
+import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
+    show CoverImage;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
@@ -22,6 +29,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
 import 'package:tts_mod_vault/src/library/ui/menus/mod_context_menu.dart'
     show showModContextMenu;
 import 'package:tts_mod_vault/src/shared/formatting.dart' show formatTimestamp;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ModsListItem extends HookConsumerWidget {
   final Mod mod;
@@ -30,8 +38,10 @@ class ModsListItem extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final showBackupState = ref.watch(
-      settingsProvider.select((s) => s.showBackupState),
+    final size = ref.watch(viewSizesProvider.select((sizes) => sizes.list));
+    final cover = size.listCover;
+    final (showBackupState, showCompleteTick) = ref.watch(
+      settingsProvider.select((s) => (s.showBackupState, s.showCompleteTick)),
     );
     final isSelected = ref.watch(
       multiModsProvider.select((paths) => paths.contains(mod.jsonFilePath)),
@@ -46,9 +56,8 @@ class ModsListItem extends HookConsumerWidget {
     final filesMessage = useMemoized(() {
       final missingCount = mod.missingAssetCount;
       if (missingCount <= 0) return '';
-      final fileLabel = missingCount == 1 ? 'file' : 'files';
-      return '$missingCount missing $fileLabel';
-    }, [mod.existingAssetCount]);
+      return appText.missingFiles(missingCount);
+    }, [mod.missingAssetCount]);
 
     final backupStatusColor = useMemoized(
       () => switch (mod.backupStatus) {
@@ -59,10 +68,6 @@ class ModsListItem extends HookConsumerWidget {
       },
       [mod.backupStatus],
     );
-
-    final completionMessage = mod.missingInvalidAssetCount > 0
-        ? 'All available assets downloaded\n${mod.missingInvalidAssetCount} invalid resource URL(s)'
-        : 'All assets downloaded';
 
     return Listener(
       onPointerDown: (event) {
@@ -102,11 +107,11 @@ class ModsListItem extends HookConsumerWidget {
       },
       child: Card(
         margin: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        color: Colors.grey[850],
+        color: VaultColors.row,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(VaultShapes.radius),
           side: BorderSide(
-            color: isSelected ? Colors.white : Colors.transparent,
+            color: isSelected ? VaultColors.selectedLine : Colors.transparent,
             width: 2,
           ),
         ),
@@ -114,43 +119,57 @@ class ModsListItem extends HookConsumerWidget {
           spacing: 8,
           children: [
             SizedBox(
-              width: 64,
-              height: 64,
+              width: cover,
+              height: cover,
               child: Stack(
                 children: [
                   Positioned.fill(
                     child: imageExists
                         ? ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: Image.file(
-                              File(mod.imageFilePath!),
+                            borderRadius: BorderRadius.circular(
+                              VaultShapes.radius,
+                            ),
+                            child: Image(
+                              image: ResizeImage(
+                                CoverImage(File(mod.imageFilePath!)),
+                                height:
+                                    (cover *
+                                            MediaQuery.devicePixelRatioOf(
+                                              context,
+                                            ))
+                                        .ceil(),
+                              ),
                               fit: BoxFit.fitHeight,
-                              cacheHeight: (64 * MediaQuery.devicePixelRatioOf(context))
-                                  .ceil(),
                             ),
                           )
                         : Container(
-                            color: Colors.grey,
-                            child: const Icon(Icons.image, size: 64),
+                            decoration: BoxDecoration(
+                              color: VaultColors.chip,
+                              borderRadius: BorderRadius.circular(
+                                VaultShapes.radius,
+                              ),
+                            ),
+                            child: Icon(Icons.image, size: cover * 0.6),
                           ),
                   ),
-                  if (mod.modType != ModTypeEnum.savedObject &&
+                  if (showCompleteTick &&
+                      mod.modType != ModTypeEnum.savedObject &&
                       mod.isDownloadComplete)
                     Positioned(
                       left: 3,
                       top: 3,
                       child: CustomTooltip(
                         waitDuration: const Duration(milliseconds: 300),
-                        message: completionMessage,
+                        message: appText.allAssetsDownloaded,
                         child: Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(4),
                             color: Colors.black.withAlpha(180),
                           ),
                           padding: const EdgeInsets.all(1),
-                          child: const Icon(
+                          child: Icon(
                             Icons.check_circle,
-                            size: 20,
+                            size: size == ViewSize.large ? 20 : 14,
                             color: Colors.green,
                           ),
                         ),
@@ -160,70 +179,74 @@ class ModsListItem extends HookConsumerWidget {
               ),
             ),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    mod.modType != ModTypeEnum.save
-                        ? (mod.saveName.isNotEmpty
-                              ? mod.saveName
-                              : mod.jsonFileName)
-                        : "${mod.saveName} - ${mod.jsonFileName}",
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w500),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 4,
-                    children: [
-                      CustomTooltip(
-                        waitDuration: Duration(milliseconds: 300),
-                        message: filesMessage,
-                        child: Text(
-                          "${mod.existingAssetCount}/${mod.assetCount}",
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w500,
-                            color: mod.existingAssetCount == mod.assetCount
-                                ? Colors.green
-                                : Colors.white,
-                          ),
+              child: ListItemText(
+                size: size,
+                nameSize: 24,
+                name: mod.modType != ModTypeEnum.save
+                    ? (mod.saveName.isNotEmpty
+                          ? mod.saveName
+                          : mod.jsonFileName)
+                    : "${mod.saveName} - ${mod.jsonFileName}",
+                info: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    CustomTooltip(
+                      waitDuration: Duration(milliseconds: 300),
+                      message: filesMessage,
+                      child: Text(
+                        "${mod.existingAssetCount}/${mod.assetCount}",
+                        style: TextStyle(
+                          fontSize: ListItemText.infoSize(size),
+                          fontWeight: FontWeight.w500,
+                          color: mod.existingAssetCount == mod.assetCount
+                              ? Colors.green
+                              : Colors.white,
                         ),
                       ),
-                      if (mod.audioVisibility !=
-                          AudioAssetVisibility.useGlobalSetting)
-                        CustomTooltip(
-                          waitDuration: Duration(milliseconds: 300),
-                          message:
-                              mod.audioVisibility ==
-                                  AudioAssetVisibility.alwaysShow
-                              ? 'Override: Show audio assets'
-                              : 'Override: hide audio assets',
-                          child: Icon(
+                    ),
+                    if (mod.audioVisibility !=
+                        AudioAssetVisibility.useGlobalSetting)
+                      CustomTooltip(
+                        waitDuration: Duration(milliseconds: 300),
+                        message:
                             mod.audioVisibility ==
-                                    AudioAssetVisibility.alwaysShow
-                                ? Icons.volume_up
-                                : Icons.volume_off,
-                            size: 28,
-                            color: Colors.blue,
-                          ),
+                                AudioAssetVisibility.alwaysShow
+                            ? appText.overrideShowAudioAssets
+                            : appText.audioAlwaysHiddenCard,
+                        child: Icon(
+                          mod.audioVisibility == AudioAssetVisibility.alwaysShow
+                              ? Icons.volume_up
+                              : Icons.volume_off,
+                          size: size == ViewSize.large ? 28 : 20,
+                          color: Colors.blue,
                         ),
-                      if (mod.backup != null && showBackupState)
-                        CustomTooltip(
-                          waitDuration: Duration(milliseconds: 300),
-                          message:
-                              'Update: ${formatTimestamp(mod.dateTimeStamp) ?? 'N/A'}\n'
-                              'Backup: ${formatTimestamp(mod.backup!.lastModifiedTimestamp.toString())}'
-                              '${mod.backupStatus == ExistingBackupStatusEnum.upToDate ? '' : '\n\nBackup asset files count: ${mod.backup!.totalAssetCount}\nExisting asset files count: ${mod.existingAssetCount}'}',
-                          child: Icon(
-                            Icons.folder_zip_outlined,
-                            size: 28,
-                            color: backupStatusColor,
-                          ),
+                      ),
+                    if (mod.backup != null && showBackupState)
+                      CustomTooltip(
+                        waitDuration: Duration(milliseconds: 300),
+                        message: appText.backupDates(
+                          formatTimestamp(mod.dateTimeStamp) ??
+                              appText.notAvailable,
+                          formatTimestamp(
+                                mod.backup!.lastModifiedTimestamp.toString(),
+                              ) ??
+                              '',
+                          mod.backupStatus == ExistingBackupStatusEnum.upToDate
+                              ? ''
+                              : appText.backupCounts(
+                                  mod.backup!.totalAssetCount,
+                                  mod.existingAssetCount,
+                                ),
                         ),
-                    ],
-                  ),
-                ],
+                        child: Icon(
+                          Icons.folder_zip_outlined,
+                          size: size == ViewSize.large ? 28 : 20,
+                          color: backupStatusColor,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

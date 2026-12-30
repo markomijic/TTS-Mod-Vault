@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 const _windows = WindowsOptions(lockParentWindow: true);
 const _linux = LinuxOptions(lockParentWindow: true);
@@ -11,7 +12,7 @@ Future<String?> pickFolder({String? initialDirectory}) async {
   );
   if (uri == null) return null;
   if (!uri.isScheme('file')) {
-    throw UnsupportedError('Select a folder on the local file system.');
+    throw UnsupportedError(appText.selectLocalFolder);
   }
   return uri.toFilePath();
 }

@@ -1,7 +1,6 @@
 import 'dart:io' show Directory, File, FileSystemEntity;
 import 'dart:isolate' show Isolate;
 
-import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show AsyncValueExtensions, Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
@@ -9,23 +8,29 @@ import 'package:tts_mod_vault/src/assets/cleanup/cleanup_state.dart'
     show CleanUpState, CleanUpStatusEnum;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider;
+    show hiddenEntriesProvider, libraryUrlsProvider, modsProvider;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
-import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show storageProvider;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
     show assetUrlKey, assetStemKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class CleanupNotifier extends StateNotifier<CleanUpState> {
   final Ref ref;
 
   CleanupNotifier(this.ref) : super(const CleanUpState());
 
+  /// Asks for confirmation only when there are files to delete.
   Future<void> startCleanup(
     Function(int fileCount) onAwaitingConfirmation,
   ) async {
+    final log = ref.read(logProvider.notifier);
+    log.info(appText.cleanupStarted);
     try {
       state = CleanUpState(
         status: CleanUpStatusEnum.scanning,
@@ -34,45 +39,35 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
       );
 
       if (ref.read(modsProvider).asData?.value.scanIncomplete != false) {
-        throw StateError('Library scan incomplete. Resolve load issues and refresh before cleanup.');
+        throw StateError(appText.cleanupNeedsFullScan);
       }
       final allMods = ref.read(modsProvider.notifier).getAllMods();
 
       if (allMods.isEmpty) {
-        throw "no mods available, cancelling cleanup";
+        throw appText.noModsAvailableCancellingCleanup;
       }
 
       final allEntryKeys = await Isolate.run(
           () => allMods.map((mod) => mod.entryKey).toList());
 
-      final bulkUrls =
-          ref.read(storageProvider).getModUrlsBulk(allEntryKeys);
-      if (allEntryKeys.any((key) => bulkUrls[key] == null)) {
-        throw StateError('Asset references incomplete. Refresh before cleanup.');
+      final hidden = await ref.read(hiddenEntriesProvider).scan();
+      if (hidden.unreadable.isNotEmpty) {
+        final paths = hidden.unreadable.keys;
+        throw StateError(appText.cleanupNeedsHiddenEntries(
+            [...paths.take(5), if (paths.length > 5) '…'].join(', ')));
+      }
+      // After the scan, because an entry is unknown while its URLs change.
+      final libraryUrls = ref.read(libraryUrlsProvider).all;
+      if (allEntryKeys.any((key) => libraryUrls[key] == null)) {
+        throw StateError(appText.cleanupNeedsReferences);
       }
 
-      final referencedFiles = await Isolate.run(
-        () {
-          final Set<String> files = {};
-
-          for (final mod in allMods) {
-            final urls = bulkUrls[mod.entryKey];
-            if (urls == null) continue;
-
-            for (final url in urls.entries) {
-              // Lowercased for case-insensitive matching against on-disk files;
-              // a URL's extension casing (e.g. ".pdf" vs ".PDF") must not cause
-              // a referenced file to be treated as an orphan and deleted.
-              files.add(assetUrlKey(url.key));
-            }
-          }
-
-          return files;
-        },
-      );
+      final referencedFiles = await _filesOf(
+          [for (final key in allEntryKeys) libraryUrls[key]!, ...hidden.urls.values]);
 
       // Process each asset type in parallel
-      final List<Future<List<String>>> futures = [];
+      final futures =
+          <Future<({List<String> unused, String? failure})>>[];
 
       for (final assetType in AssetTypeEnum.values) {
         // Get directory paths before isolate calls
@@ -93,7 +88,6 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
           directoriesToProcess.add(DirectoryProcessData(
             directoryPath: mainDirPath,
             referencedFileNames: referencedFiles,
-            assetType: assetType,
           ));
         }
 
@@ -101,7 +95,6 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
           directoriesToProcess.add(DirectoryProcessData(
             directoryPath: rawDirPath,
             referencedFileNames: referencedFiles,
-            assetType: assetType,
           ));
         }
 
@@ -111,11 +104,16 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
         }
       }
 
-      final List<List<String>> allResults = await Future.wait(futures);
+      final allResults = await Future.wait(futures);
 
       final List<String> allFilesToDelete = [];
-      for (final result in allResults) {
-        allFilesToDelete.addAll(result);
+      var skipped = 0;
+      for (final (:unused, :failure) in allResults) {
+        allFilesToDelete.addAll(unused);
+        if (failure != null) {
+          skipped++;
+          log.warning(appText.cleanupSkippedAFolder(failure));
+        }
       }
 
       state = state.copyWith(
@@ -125,12 +123,18 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
             : CleanUpStatusEnum.idle,
       );
 
-      onAwaitingConfirmation(state.filesToDelete.length);
+      if (allFilesToDelete.isEmpty) {
+        final result = appText.cleanupFoundNothing;
+        skipped == 0
+            ? log.success(result)
+            : log.warning(
+                appText.resultWithSkipped(result, appText.folderCount(skipped)),
+              );
+      } else {
+        onAwaitingConfirmation(allFilesToDelete.length);
+      }
     } catch (e) {
-      state = state.copyWith(
-        status: CleanUpStatusEnum.error,
-        errorMessage: e.toString(),
-      );
+      _fail(e);
     }
   }
 
@@ -141,53 +145,81 @@ class CleanupNotifier extends StateNotifier<CleanUpState> {
       state = state.copyWith(status: CleanUpStatusEnum.deleting);
 
       final List<String> filePaths = List<String>.from(state.filesToDelete);
-      await Isolate.run(() => _deleteFiles(filePaths));
+      final (:deleted, :failures) =
+          await Isolate.run(() => _deleteFiles(filePaths));
 
-      state = state.copyWith(status: CleanUpStatusEnum.completed);
+      final log = ref.read(logProvider.notifier);
+      for (final MapEntry(key: path, value: reason) in failures.entries) {
+        log.error(appText.unusedFileNotDeleted(p.basename(path), reason),
+            details: {appText.detailFile: path});
+      }
+      final result = appText.cleanupFinished(appText.fileCount(deleted));
+      if (failures.isEmpty) {
+        log.success(result);
+      } else {
+        log.warning(appText.resultWithFailed(result, failures.length));
+      }
+      state = const CleanUpState();
     } catch (e) {
-      state = state.copyWith(
-        status: CleanUpStatusEnum.error,
-        errorMessage: e.toString(),
-      );
-    } finally {
-      state = state.copyWith(filesToDelete: []);
+      _fail(e);
     }
   }
 
-  static Future<void> _deleteFiles(List<String> filePaths) async {
+  void _fail(Object error) {
+    ref
+        .read(logProvider.notifier)
+        .error(appText.cleanupFailed(failureReason(error)));
+    state = CleanUpState(errorMessage: '$error');
+  }
+
+  static Future<({int deleted, Map<String, String> failures})> _deleteFiles(
+      List<String> filePaths) async {
+    var deleted = 0;
+    final failures = <String, String>{};
     for (final filePath in filePaths) {
       try {
         final file = File(filePath);
         if (await file.exists()) {
           await file.delete();
+          deleted++;
         }
       } catch (e) {
-        continue;
+        failures[filePath] = failureReason(e);
       }
     }
+    return (deleted: deleted, failures: failures);
   }
 
-  void resetState() {
+  /// When the user decides not to delete the files.
+  void cancel() {
+    ref
+        .read(logProvider.notifier)
+        .info(appText.cleanupCancelled);
     state = const CleanUpState();
   }
 }
 
+/// The keys of all files that these URLs stand for. Without regard to case, so
+/// that a file isn't deleted because its extension is spelled differently.
+Future<Set<String>> _filesOf(List<EntryUrls> entries) => Isolate.run(() => {
+      for (final urls in entries) ...urls.toMap().keys.map(assetUrlKey),
+    });
+
 class DirectoryProcessData {
   final String directoryPath;
   final Set<String> referencedFileNames;
-  final AssetTypeEnum assetType;
 
   DirectoryProcessData({
     required this.directoryPath,
     required this.referencedFileNames,
-    required this.assetType,
   });
 }
 
 // Top-level function for isolate processing
-Future<List<String>> processDirectoryInIsolate(
+Future<({List<String> unused, String? failure})> processDirectoryInIsolate(
     DirectoryProcessData data) async {
   final List<String> filesToDelete = [];
+  String? failure;
 
   try {
     final directory = Directory(data.directoryPath);
@@ -222,9 +254,9 @@ Future<List<String>> processDirectoryInIsolate(
       }
     }
   } catch (e) {
-    // Log error but continue processing other directories
-    debugPrint('Error processing directory ${data.directoryPath}: $e');
+    // Continue with the other directories.
+    failure = '${data.directoryPath}, ${failureReason(e)}';
   }
 
-  return filesToDelete;
+  return (unused: filesToDelete, failure: failure);
 }

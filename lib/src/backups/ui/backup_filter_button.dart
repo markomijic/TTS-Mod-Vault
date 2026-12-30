@@ -1,3 +1,4 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
@@ -8,6 +9,7 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupSortAndFilterProvider;
 import 'package:tts_mod_vault/src/backups/catalog/backup_sort_and_filter_state.dart'
     show BackupMatchStatusEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BackupFilterButton extends HookConsumerWidget {
   const BackupFilterButton({super.key});
@@ -36,14 +38,16 @@ class BackupFilterButton extends HookConsumerWidget {
     }, [selectedFolders, selectedMatchStatuses]);
 
     final filtersText = useMemoized(() {
-      return totalFilters > 0 ? 'Filters ($totalFilters)' : 'Filters';
+      return totalFilters > 0
+          ? appText.filtersActive(totalFilters)
+          : appText.filters;
     }, [totalFilters]);
 
     return SizedBox(
       height: 32,
       child: MenuAnchor(
         style: MenuStyle(
-          backgroundColor: WidgetStateProperty.all(Colors.white),
+          backgroundColor: WidgetStateProperty.all(VaultColors.menu),
         ),
         builder: (context, controller, child) {
           return ElevatedButton.icon(
@@ -58,8 +62,8 @@ class BackupFilterButton extends HookConsumerWidget {
               }
             },
             style: ButtonStyle(
-              backgroundColor: WidgetStateProperty.all(Colors.white),
-              foregroundColor: WidgetStateProperty.all(Colors.black),
+              backgroundColor: WidgetStateProperty.all(VaultColors.button),
+              foregroundColor: WidgetStateProperty.all(VaultColors.onControl),
             ),
             icon: const Icon(Icons.filter_list, size: 20),
           );
@@ -68,9 +72,9 @@ class BackupFilterButton extends HookConsumerWidget {
           MenuItemButton(
             closeOnActivate: true,
             style: MenuItemButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-              iconColor: Colors.black,
+              backgroundColor: VaultColors.menu,
+              foregroundColor: VaultColors.onControl,
+              iconColor: VaultColors.onControl,
             ),
             onPressed: () {
               backupSortAndFilterNotifier.clearFilteredFolders();
@@ -82,37 +86,37 @@ class BackupFilterButton extends HookConsumerWidget {
                 Icon(Icons.clear),
                 Expanded(
                   child: Text(
-                    'Clear all',
+                    appText.clearAll,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Colors.black),
+          const Divider(height: 1, color: VaultColors.menuLine),
           if (folders.isNotEmpty)
             SubmenuButton(
               leadingIcon: Icon(
                 Icons.check,
                 color: selectedFolders.isNotEmpty
-                    ? Colors.black
+                    ? VaultColors.onControl
                     : Colors.transparent,
               ),
               style: ButtonStyle(
-                backgroundColor: WidgetStateProperty.all(Colors.white),
-                foregroundColor: WidgetStateProperty.all(Colors.black),
-                iconColor: WidgetStateProperty.all(Colors.black),
+                backgroundColor: WidgetStateProperty.all(VaultColors.menu),
+                foregroundColor: WidgetStateProperty.all(VaultColors.onControl),
+                iconColor: WidgetStateProperty.all(VaultColors.onControl),
               ),
               menuStyle: MenuStyle(
-                backgroundColor: WidgetStateProperty.all(Colors.white),
+                backgroundColor: WidgetStateProperty.all(VaultColors.menu),
               ),
               menuChildren: [
                 MenuItemButton(
                   closeOnActivate: false,
                   style: MenuItemButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    iconColor: Colors.black,
+                    backgroundColor: VaultColors.menu,
+                    foregroundColor: VaultColors.onControl,
+                    iconColor: VaultColors.onControl,
                   ),
                   onPressed: () =>
                       backupSortAndFilterNotifier.clearFilteredFolders(),
@@ -122,23 +126,23 @@ class BackupFilterButton extends HookConsumerWidget {
                       Icon(Icons.clear),
                       Expanded(
                         child: Text(
-                          'Clear all',
+                          appText.clearAll,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: Colors.black),
+                const Divider(height: 1, color: VaultColors.menuLine),
                 ...folders.map((folder) {
                   final isSelected = selectedFolders.contains(folder);
 
                   return MenuItemButton(
                     closeOnActivate: false,
                     style: MenuItemButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                      iconColor: Colors.black,
+                      backgroundColor: VaultColors.menu,
+                      foregroundColor: VaultColors.onControl,
+                      iconColor: VaultColors.onControl,
                     ),
                     onPressed: () {
                       if (isSelected) {
@@ -169,8 +173,8 @@ class BackupFilterButton extends HookConsumerWidget {
                 width: 110,
                 child: Text(
                   selectedFolders.isEmpty
-                      ? 'Folders'
-                      : 'Folders (${selectedFolders.length})',
+                      ? appText.folders
+                      : appText.foldersActive(selectedFolders.length),
                 ),
               ),
             ),
@@ -178,24 +182,24 @@ class BackupFilterButton extends HookConsumerWidget {
             leadingIcon: Icon(
               Icons.check,
               color: selectedMatchStatuses.isNotEmpty
-                  ? Colors.black
+                  ? VaultColors.onControl
                   : Colors.transparent,
             ),
             style: ButtonStyle(
-              backgroundColor: WidgetStateProperty.all(Colors.white),
-              foregroundColor: WidgetStateProperty.all(Colors.black),
-              iconColor: WidgetStateProperty.all(Colors.black),
+              backgroundColor: WidgetStateProperty.all(VaultColors.menu),
+              foregroundColor: WidgetStateProperty.all(VaultColors.onControl),
+              iconColor: WidgetStateProperty.all(VaultColors.onControl),
             ),
             menuStyle: MenuStyle(
-              backgroundColor: WidgetStateProperty.all(Colors.white),
+              backgroundColor: WidgetStateProperty.all(VaultColors.menu),
             ),
             menuChildren: [
               MenuItemButton(
                 closeOnActivate: false,
                 style: MenuItemButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  iconColor: Colors.black,
+                  backgroundColor: VaultColors.menu,
+                  foregroundColor: VaultColors.onControl,
+                  iconColor: VaultColors.onControl,
                 ),
                 onPressed: () =>
                     backupSortAndFilterNotifier.clearFilteredMatchStatuses(),
@@ -205,23 +209,23 @@ class BackupFilterButton extends HookConsumerWidget {
                     Icon(Icons.clear),
                     Expanded(
                       child: Text(
-                        'Clear all',
+                        appText.clearAll,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Colors.black),
+              const Divider(height: 1, color: VaultColors.menuLine),
               ...BackupMatchStatusEnum.values.map((status) {
                 final isSelected = selectedMatchStatuses.contains(status);
 
                 return MenuItemButton(
                   closeOnActivate: false,
                   style: MenuItemButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    iconColor: Colors.black,
+                    backgroundColor: VaultColors.menu,
+                    foregroundColor: VaultColors.onControl,
+                    iconColor: VaultColors.onControl,
                   ),
                   onPressed: () {
                     if (isSelected) {
@@ -253,8 +257,8 @@ class BackupFilterButton extends HookConsumerWidget {
               width: 110,
               child: Text(
                 selectedMatchStatuses.isEmpty
-                    ? 'Matching mod'
-                    : 'Matching mod (${selectedMatchStatuses.length})',
+                    ? appText.matchingMod
+                    : appText.matchingModActive(selectedMatchStatuses.length),
               ),
             ),
           ),

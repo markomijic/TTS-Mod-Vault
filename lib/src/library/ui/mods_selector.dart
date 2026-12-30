@@ -1,126 +1,106 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_hooks/flutter_hooks.dart' show useMemoized;
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
-    show HookConsumerWidget, WidgetRef, AsyncValueExtensions;
-import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
-    show CustomTooltip;
-import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
+    show ConsumerWidget, ProviderListenableSelect, WidgetRef;
+import 'package:material_ui/material_ui.dart';
 import 'package:tts_mod_vault/src/app/app_providers.dart'
     show actionInProgressProvider;
+import 'package:tts_mod_vault/src/backups/backup_providers.dart'
+    show existingBackupsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show
-        modsProvider,
-        modsSearchQueryProvider,
-        multiModsProvider,
-        selectedModTypeProvider;
+    show modsProvider, selectedModTypeProvider;
+import 'package:tts_mod_vault/src/library/library_section.dart'
+    show showBackups, showBackupsProvider, showMods;
+import 'package:tts_mod_vault/src/library/mod.dart' show ModTypeEnum;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
-    show settingsProvider;
+    show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
+    show CustomTooltip;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
-class ModsSelector extends HookConsumerWidget {
+/// Chooses between the mods, saves, saved objects and backups.
+class ModsSelector extends ConsumerWidget {
   const ModsSelector({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final modsState = ref.watch(modsProvider);
-    final selectedModType = ref.watch(selectedModTypeProvider);
-    final showSavedObjects = ref.watch(settingsProvider).showSavedObjects;
+    final data = ref.watch(modsProvider).value;
+    final backupCount = ref.watch(
+      existingBackupsProvider.select((catalog) => catalog.backups.length),
+    );
+    final type = ref.watch(selectedModTypeProvider);
+    final isBackups = ref.watch(showBackupsProvider);
+    final showSavedObjects = ref.watch(
+      settingsProvider.select((settings) => settings.showSavedObjects),
+    );
+    final hasBackupFolder = ref.watch(
+      directoriesProvider.select((dirs) => dirs.backupsDir.isNotEmpty),
+    );
 
-    final modsMessage = useMemoized(() {
-      return modsState.whenOrNull(
-        data: (data) {
-          if (data.mods.isEmpty) return null;
-          return '${data.mods.length} mods';
-        },
-      );
-    }, [modsState.value?.mods]);
-
-    final savesMessage = useMemoized(() {
-      return modsState.whenOrNull(
-        data: (data) {
-          if (data.saves.isEmpty) return null;
-          return '${data.saves.length} saves';
-        },
-      );
-    }, [modsState.value?.saves]);
-
-    final savedObjectsMessage = useMemoized(() {
-      return modsState.whenOrNull(
-        data: (data) {
-          if (data.savedObjects.isEmpty) return null;
-          return '${data.savedObjects.length} saved objects';
-        },
-      );
-    }, [modsState.value?.savedObjects]);
-
-    final tooltipMessage = useMemoized(() {
-      final messages = <String>[];
-
-      if (modsMessage != null) messages.add(modsMessage);
-      if (savesMessage != null) messages.add(savesMessage);
-      if (savedObjectsMessage != null) messages.add(savedObjectsMessage);
-
-      return messages.isEmpty ? null : messages.join(', ');
-    }, [modsMessage, savesMessage, savedObjectsMessage]);
-
-    final segments = useMemoized(() {
-      return [
-        ModTypeEnum.mod,
-        ModTypeEnum.save,
-        if (showSavedObjects) ModTypeEnum.savedObject,
-      ];
-    }, [showSavedObjects]);
+    // Without a type it's the backups.
+    final sections = <({String label, int count, ModTypeEnum? type})>[
+      (
+        label: appText.modsTitle,
+        count: data?.mods.length ?? 0,
+        type: ModTypeEnum.mod,
+      ),
+      (
+        label: appText.savesTitle,
+        count: data?.saves.length ?? 0,
+        type: ModTypeEnum.save,
+      ),
+      if (showSavedObjects)
+        (
+          label: appText.savedObjectsTitle,
+          count: data?.savedObjects.length ?? 0,
+          type: ModTypeEnum.savedObject,
+        ),
+      if (hasBackupFolder)
+        (label: appText.backups, count: backupCount, type: null),
+    ];
+    final counts = [
+      for (final section in sections)
+        if (section.count > 0)
+          '${section.count} ${section.label.toLowerCase()}',
+    ];
 
     return CustomTooltip(
-      message: tooltipMessage,
+      message: counts.isEmpty ? null : counts.join(', '),
       waitDuration: const Duration(milliseconds: 300),
-      child: SizedBox(
-        height: 32,
-        child: ToggleButtons(
-          // Unselect items colors
-          color: Colors.white,
-          borderColor: Colors.white,
-          // Selected items colors
-          selectedColor: Colors.black, // Text
-          fillColor: Colors.white, // Background
-          selectedBorderColor: Colors.white,
-
-          isSelected: segments.map((type) => type == selectedModType).toList(),
-          onPressed: (index) {
-            if (ref.read(actionInProgressProvider)) {
-              return;
-            }
-
-            final selectedType = segments[index];
-            ref.read(selectedModTypeProvider.notifier).state = selectedType;
-            //ref.read(selectedModProvider.notifier).state = null;
-            ref.read(multiModsProvider.notifier).state = {};
-            ref.read(modsSearchQueryProvider.notifier).state = '';
-          },
-          borderRadius: BorderRadius.circular(16),
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 10),
-              child: Text(
-                'Mods',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 11),
-              child: Text(
-                'Saves',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
-            ),
-            if (showSavedObjects)
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10),
-                child: Text(
-                  'Saved Objects',
-                  style: TextStyle(fontWeight: FontWeight.w500),
+      child: FittedBox(
+        // Only a very narrow window makes it smaller.
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          height: 32,
+          child: ToggleButtons(
+            // Unselect items colors
+            color: Colors.white,
+            borderColor: VaultColors.line,
+            // Selected items colors
+            selectedColor: VaultColors.onAccent, // Text
+            fillColor: VaultColors.accent, // Background
+            selectedBorderColor: VaultColors.accent,
+            isSelected: [
+              for (final section in sections)
+                section.type == (isBackups ? null : type),
+            ],
+            onPressed: (index) {
+              if (ref.read(actionInProgressProvider)) return;
+              final chosen = sections[index].type;
+              chosen == null ? showBackups(ref) : showMods(ref, chosen);
+            },
+            borderRadius: BorderRadius.circular(VaultShapes.radius),
+            children: [
+              for (final section in sections)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text(
+                    section.label,
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

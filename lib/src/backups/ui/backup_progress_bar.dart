@@ -8,6 +8,7 @@ import 'package:tts_mod_vault/src/backups/backup_providers.dart'
     show backupProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show selectedModProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BackupProgressBar extends HookConsumerWidget {
   const BackupProgressBar({super.key});
@@ -34,13 +35,13 @@ class BackupProgressBar extends HookConsumerWidget {
 
       switch (backup.status) {
         case BackupStatusEnum.awaitingBackupFolder:
-          return "Select a folder to backup ${selectedMod.saveName}";
+          return appText.selectFolderForBackup(selectedMod.saveName);
 
         case BackupStatusEnum.backingUp:
-          return "Backing up ${selectedMod.saveName}";
+          return appText.backingUpName(selectedMod.saveName);
 
         case BackupStatusEnum.verifying:
-          return "Verifying backup for ${selectedMod.saveName}";
+          return appText.backupVerificationFor(selectedMod.saveName);
 
         case BackupStatusEnum.idle:
           return "";

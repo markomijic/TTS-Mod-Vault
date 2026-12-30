@@ -3,23 +3,40 @@ import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
+    show isPathTaken;
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
     show BackupIsolateData, BackupProgressMessage, BackupStatusEnum;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 typedef _Job = ({String path, String name, FileStat stat});
+
+/// The name of the file at [path] in a backup, or null outside of both folders.
+String? nameInBackup(
+  String path, {
+  required String savesPath,
+  required String savesParentPath,
+  required String modsParentPath,
+}) {
+  final base = p.isWithin(savesPath, path) ? savesParentPath : modsParentPath;
+  if (!p.isWithin(base, path)) return null;
+  return p.posix.joinAll(p.split(p.relative(path, from: base)));
+}
 
 _Job _planEntry(BackupIsolateData data, String path) {
   final stat = File(path).statSync();
   if (stat.type != FileSystemEntityType.file) {
-    throw FileSystemException('Missing backup source', path);
+    throw FileSystemException(appText.missingBackupSource, path);
   }
-  final base = p.isWithin(data.savesPath, path)
-      ? data.savesParentPath
-      : data.modsParentPath;
-  if (!p.isWithin(base, path)) {
-    throw FileSystemException('Source outside backup root', path);
+  final name = nameInBackup(
+    path,
+    savesPath: data.savesPath,
+    savesParentPath: data.savesParentPath,
+    modsParentPath: data.modsParentPath,
+  );
+  if (name == null) {
+    throw FileSystemException(appText.sourceOutsideBackupRoot, path);
   }
-  final name = p.posix.joinAll(p.split(p.relative(path, from: base)));
   return (path: path, name: name, stat: stat);
 }
 
@@ -52,7 +69,7 @@ void _writeStream(ZipFileEncoder encoder, _Job job) {
     if (now.type != FileSystemEntityType.file ||
         now.size != job.stat.size ||
         now.modified != job.stat.modified) {
-      throw StateError('File changed: ${job.path}');
+      throw StateError(appText.fileChanged(job.path));
     }
   }
 
@@ -79,7 +96,7 @@ void _verify(File archive, List<_Job> plan, void Function(int) onProgress) {
     // The decoder can collapse duplicate names. Check the directory too.
     if (entries.length != plan.length ||
         decoder.directory.fileHeaders.length != plan.length) {
-      throw const FormatException('Unexpected backup entry count');
+      throw FormatException(appText.unexpectedBackupEntryCount);
     }
     final buffer = Uint8List(1024 * 1024);
     for (final (index, entry) in entries.indexed) {
@@ -88,25 +105,25 @@ void _verify(File archive, List<_Job> plan, void Function(int) onProgress) {
           entry.name != expected.name ||
           entry.size != expected.stat.size ||
           entry.compression != CompressionType.none) {
-        throw FormatException('Unexpected backup entry for ${expected.name}');
+        throw FormatException(appText.unexpectedBackupEntryFor(expected.name));
       }
 
       // STORE payloads can be checked directly without materializing a file.
       final content = entry.rawContent!.getStream(decompress: false);
       if (content.length != entry.size) {
-        throw FormatException('Incorrect size for ${entry.name}');
+        throw FormatException(appText.incorrectSizeFor(entry.name));
       }
       var remaining = entry.size;
       var crc = 0;
       while (remaining > 0) {
         final count = remaining < buffer.length ? remaining : buffer.length;
         final n = content.readInto(buffer, 0, count);
-        if (n <= 0) throw FormatException('Short read for ${entry.name}');
+        if (n <= 0) throw FormatException(appText.shortReadFor(entry.name));
         crc = getCrc32(Uint8List.sublistView(buffer, 0, n), crc);
         remaining -= n;
       }
       if (crc != entry.crc32) {
-        throw FormatException('Checksum mismatch for ${entry.name}');
+        throw FormatException(appText.checksumMismatchFor(entry.name));
       }
       onProgress(index + 1);
     }
@@ -120,6 +137,20 @@ void _verify(File archive, List<_Job> plan, void Function(int) onProgress) {
 Future<void> writeBackup(BackupIsolateData data) async {
   final plan = [for (final path in data.filePaths) _planEntry(data, path)];
   final target = File(data.targetBackupFilePath);
+  Future<void> checkTarget() async {
+    if (!await isPathTaken(target.path)) return;
+    if (!data.replaceExisting) {
+      throw FileSystemException(appText.aFileAlreadyExists, target.path);
+    }
+    final expected = data.replaceOnly;
+    if (expected == null) return;
+    final now = await target.stat();
+    if (now.modified != expected.modified || now.size != expected.size) {
+      throw FileSystemException(appText.theExistingBackupChanged, target.path);
+    }
+  }
+
+  await checkTarget();
   await target.parent.create(recursive: true);
   final staging = await target.parent.createTemp('.ttsmod-');
   final temp = File(p.join(staging.path, 'backup.partial'));
@@ -149,6 +180,8 @@ Future<void> writeBackup(BackupIsolateData data) async {
 
     reportVerified(0);
     _verify(temp, plan, reportVerified);
+    // It can have appeared or changed while the backup was written.
+    await checkTarget();
     await temp.rename(target.path);
   } finally {
     try {

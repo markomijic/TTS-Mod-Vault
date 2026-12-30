@@ -12,6 +12,7 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show selectedModProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ImagesViewerPage extends HookConsumerWidget {
   const ImagesViewerPage({super.key});
@@ -60,7 +61,7 @@ class ImagesViewerPage extends HookConsumerWidget {
               ),
               CustomTooltip(
                 message:
-                    '• Double-click to open image file\n• Left/Right-click to see options',
+                    appText.imagesViewerHelp,
                 child: Icon(Icons.info_outline, size: 30),
               ),
             ],
@@ -73,6 +74,7 @@ class ImagesViewerPage extends HookConsumerWidget {
                 constraints.maxWidth > 500 ? constraints.maxWidth ~/ 220 : 1;
 
             return GridView.builder(
+              padding: const EdgeInsets.all(12),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 mainAxisSpacing: 20,
                 crossAxisSpacing: 20,

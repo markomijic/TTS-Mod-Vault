@@ -1,10 +1,10 @@
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart'
     show
         Border,
         BorderRadius,
         BoxDecoration,
         BuildContext,
-        Colors,
         InlineSpan,
         StatelessWidget,
         TextStyle,
@@ -34,7 +34,7 @@ class CustomTooltip extends StatelessWidget {
       waitDuration: waitDuration,
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.fromBorderSide(VaultShapes.rule),
         borderRadius: BorderRadius.circular(8),
       ),
       textStyle: richMessage == null

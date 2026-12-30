@@ -4,7 +4,7 @@ description: "Download and backup assets for your Tabletop Simulator mods"
 # Prevent accidental publishing to pub.dev.
 publish_to: "none"
 
-version: 2.2.0-dev3+1
+version: 2.2.0-dev4+1
 
 environment:
   sdk: ^3.14.0
@@ -16,6 +16,7 @@ dependencies:
 
   material_ui: ^1.13.0
   path: ^1.9.1
+  path_provider: ^2.1.7
   hooks_riverpod: ^3.5.0
   flutter_hooks: ^0.21.4
   dio: ^5.11.1
@@ -31,7 +32,7 @@ dependencies:
   bson: ^5.0.8
   fixnum: ^1.1.1
   ffi: ^2.2.0
-  pdfrx_engine: ^0.10.7
+  pdfrx_engine: ^0.11.0
 
 dev_dependencies:
   flutter_test:

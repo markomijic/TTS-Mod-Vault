@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' show useState;
@@ -11,6 +12,7 @@ import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ImportJsonDialog extends HookConsumerWidget {
   final Function(
@@ -18,12 +20,10 @@ class ImportJsonDialog extends HookConsumerWidget {
     String destinationFolder,
     ModTypeEnum modType,
     String? pngFilePath,
-  ) onConfirm;
+  )
+  onConfirm;
 
-  const ImportJsonDialog({
-    super.key,
-    required this.onConfirm,
-  });
+  const ImportJsonDialog({super.key, required this.onConfirm});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,30 +60,32 @@ class ImportJsonDialog extends HookConsumerWidget {
                   }
                 },
                 icon: const Icon(Icons.folder),
-                label: const Text('Select folder'),
+                label: Text(appText.selectFolder),
               ),
               const Spacer(),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+                child: Text(appText.cancel),
               ),
               ElevatedButton.icon(
+                style: primaryButtonStyle,
                 onPressed: () {
                   if (jsonFile.value == null || folderPath.value.isEmpty) {
                     return;
                   }
 
                   final filePath = jsonFile.value!;
+                  // First, because the import can open a dialog itself.
+                  Navigator.pop(context);
                   onConfirm.call(
                     filePath,
                     folderPath.value,
                     modType.value,
                     pngFile.value,
                   );
-                  Navigator.pop(context);
                 },
                 icon: const Icon(Icons.upload_file),
-                label: const Text('Import'),
+                label: Text(appText.importButton),
               ),
             ],
           ),
@@ -95,14 +97,18 @@ class ImportJsonDialog extends HookConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 8,
             children: [
-              const Text(
-                'Import JSON',
+              Text(
+                appText.importJson,
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
               ),
               Row(
                 children: [
                   Text(
-                    'JSON filepath: ${jsonFile.value != null ? path.basename(jsonFile.value!) : ''}',
+                    appText.jsonFilepath(
+                      jsonFile.value != null
+                          ? path.basename(jsonFile.value!)
+                          : '',
+                    ),
                     style: const TextStyle(fontSize: 16),
                   ),
                   Spacer(),
@@ -120,12 +126,16 @@ class ImportJsonDialog extends HookConsumerWidget {
                   }
                 },
                 icon: const Icon(Icons.file_open),
-                label: const Text('Select JSON'),
+                label: Text(appText.selectJson),
               ),
               Row(
                 children: [
                   Text(
-                    'Image filepath: ${pngFile.value != null ? path.basename(pngFile.value!) : ''}',
+                    appText.imageFilepath(
+                      pngFile.value != null
+                          ? path.basename(pngFile.value!)
+                          : '',
+                    ),
                     style: const TextStyle(fontSize: 16),
                   ),
                   if (pngFile.value != null)
@@ -133,7 +143,7 @@ class ImportJsonDialog extends HookConsumerWidget {
                       icon: const Icon(Icons.clear),
                       mouseCursor: SystemMouseCursors.click,
                       onPressed: () => pngFile.value = null,
-                      tooltip: 'Clear selection',
+                      tooltip: appText.clearSelection,
                     ),
                   Spacer(),
                 ],
@@ -150,30 +160,29 @@ class ImportJsonDialog extends HookConsumerWidget {
                   }
                 },
                 icon: const Icon(Icons.image),
-                label: const Text('Select Image (Optional)'),
+                label: Text(appText.selectImageOptional),
               ),
               if (jsonFile.value != null && pngFile.value != null)
                 Text(
-                  'Will be saved as: ${path.basenameWithoutExtension(path.basename(jsonFile.value!))}.png',
+                  appText.savedAsPng(
+                    path.basenameWithoutExtension(
+                      path.basename(jsonFile.value!),
+                    ),
+                  ),
                   style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic),
                 ),
               // const Divider(),
               Row(
                 spacing: 8,
                 children: [
-                  Text(
-                    'Type:',
-                    style: TextStyle(fontSize: 16),
-                  ),
+                  Text(appText.typeField, style: TextStyle(fontSize: 16)),
                   DropdownButton<ModTypeEnum>(
                     mouseCursor: SystemMouseCursors.click,
                     value: modType.value,
-                    dropdownColor: Colors.white,
+                    dropdownColor: VaultColors.menu,
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
                     style: const TextStyle(color: Colors.white),
-                    underline: Container(
-                      height: 2,
-                      color: Colors.white,
-                    ),
+                    underline: Container(height: 2, color: VaultColors.line),
                     focusColor: Colors.transparent,
                     selectedItemBuilder: (BuildContext context) {
                       return ModTypeEnum.values.map<Widget>((item) {
@@ -191,7 +200,7 @@ class ImportJsonDialog extends HookConsumerWidget {
                         value: type,
                         child: Text(
                           type.label.toUpperCase(),
-                          style: const TextStyle(color: Colors.black),
+                          style: const TextStyle(color: VaultColors.onControl),
                         ),
                       );
                     }).toList(),
@@ -216,7 +225,7 @@ class ImportJsonDialog extends HookConsumerWidget {
                 ],
               ),
               Text(
-                'Import to: ${folderPath.value}',
+                appText.importTo(folderPath.value),
                 style: const TextStyle(fontSize: 16),
               ),
             ],

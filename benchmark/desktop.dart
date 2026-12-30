@@ -14,6 +14,10 @@ import 'package:tts_mod_vault/src/library/ui/grid/mods_grid.dart';
 import 'package:tts_mod_vault/src/library/ui/list/mods_list.dart';
 import 'package:tts_mod_vault/src/library/ui/search.dart';
 
+import 'package:tts_mod_vault/src/backups/backup_providers.dart';
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart';
+import 'package:tts_mod_vault/src/backups/ui/grid/backups_grid.dart';
+
 import 'search.dart' as fixture;
 
 final binding = WidgetsFlutterBinding.ensureInitialized();
@@ -59,10 +63,13 @@ Future<void> memory(String phase) async {
   }
 }
 
-T findState<T extends State>() {
+T findState<T extends State>([bool Function(T)? matches]) {
   T? result;
   void visit(Element e) {
-    if (e is StatefulElement && e.state is T) result = e.state as T;
+    if (e is StatefulElement && e.state is T) {
+      final state = e.state as T;
+      if (matches == null || matches(state)) result = state;
+    }
     e.visitChildren(visit);
   }
 
@@ -90,7 +97,9 @@ Future<void> run() async {
   final parts = File('scenario').readAsStringSync().trim().split(' ');
   final size = int.parse(parts.first);
   final grid = parts[1] == 'grid';
-  final covers = parts.last == 'covers';
+  final backups = parts[1] == 'backups';
+  final query = backups ? backupsSearchQueryProvider : modsSearchQueryProvider;
+  final covers = parts[2] == 'covers';
   final corpus = size == 4220 ? fixture.Corpus.repeated : fixture.Corpus.mixed;
   await Service.controlWebServer(enable: true);
   runApp(const MaterialApp(home: Scaffold()));
@@ -115,12 +124,28 @@ Future<void> run() async {
   final c = ProviderContainer(
     overrides: [
       modsProvider.overrideWith(() => fixture.SyntheticLibrary(mods)),
+      if (backups)
+        matchedBackupsProvider.overrideWithValue([
+          for (final m in mods)
+            ExistingBackup(
+              filename: '${m.saveName} (${m.jsonFileName}).ttsmod',
+              filepath: 'archives/${m.jsonFileName}.ttsmod',
+              parentFolderName: 'archives',
+              lastModifiedTimestamp: m.lastModifiedTimestamp,
+              totalAssetCount: m.assetCount,
+              fileSize: 1024,
+              matchingModFilepath: m.imageFilePath?.replaceFirst(
+                '.png',
+                '.json',
+              ),
+            ),
+        ]),
       actionInProgressProvider.overrideWithValue(false),
     ],
   );
   await c.read(modsProvider.future);
   await memory('loaded');
-  final scroll = ScrollController();
+
   final resultFrames = <String, int>{};
   runApp(
     UncontrolledProviderScope(
@@ -131,24 +156,21 @@ Future<void> run() async {
             widthFactor: 2 / 3,
             child: Column(
               children: [
-                Search(searchQueryProvider: modsSearchQueryProvider),
+                Search(searchQueryProvider: query),
                 Expanded(
-                  child: PrimaryScrollController(
-                    controller: scroll,
-                    automaticallyInheritForPlatforms: TargetPlatform.values
-                        .toSet(),
-                    child: Consumer(
-                      builder: (context, ref, _) {
-                        final items = ref.watch(filteredModsProvider);
-                        resultFrames.putIfAbsent(
-                          ref.watch(modsSearchQueryProvider),
-                          () => frame,
+                  child: Consumer(
+                    builder: (context, ref, _) {
+                      resultFrames.putIfAbsent(ref.watch(query), () => frame);
+                      if (backups) {
+                        return BackupsGrid(
+                          backups: ref.watch(filteredBackupsProvider),
                         );
-                        return grid
-                            ? ModsGrid(mods: items)
-                            : ModsList(mods: items);
-                      },
-                    ),
+                      }
+                      final items = ref.watch(filteredModsProvider);
+                      return grid
+                          ? ModsGrid(mods: items)
+                          : ModsList(mods: items);
+                    },
                   ),
                 ),
               ],
@@ -183,7 +205,7 @@ Future<void> run() async {
         ),
       );
       final published = Completer<int>();
-      final sub = c.listen(modsSearchQueryProvider, (_, value) {
+      final sub = c.listen(query, (_, value) {
         if (value == text) published.complete(now);
       });
       final changed = await published.future.timeout(
@@ -191,7 +213,9 @@ Future<void> run() async {
       );
       sub.close();
       await binding.endOfFrame;
-      final count = c.read(filteredModsProvider).length;
+      final count = backups
+          ? c.read(filteredBackupsProvider).length
+          : c.read(filteredModsProvider).length;
       if (text.isEmpty ? count != size : count == 0 || count >= size) {
         throw StateError('Bad result $count');
       }
@@ -229,6 +253,9 @@ Future<void> run() async {
   frames.clear();
   edits.clear();
   await memory('searched');
+  final scroll = findState<ScrollableState>(
+    (state) => state.widget.axisDirection == AxisDirection.down,
+  ).position;
   for (int pass = 0; pass < 2; pass++) {
     final first = frame;
     await scroll.animateTo(
@@ -242,7 +269,7 @@ Future<void> run() async {
         .where((t) => t.frameNumber > first && t.frameNumber <= last)
         .map(metrics)
         .toList();
-    if (batch.length < 10 || scroll.offset != (pass == 0 ? 12000 : 0)) {
+    if (batch.length < 10 || scroll.pixels != (pass == 0 ? 12000 : 0)) {
       throw StateError('Invalid scroll');
     }
     emit({'pass': pass, 'frames': batch});
@@ -255,7 +282,7 @@ Future<void> run() async {
   runApp(const MaterialApp(home: Scaffold()));
   await binding.endOfFrame;
   c.dispose();
-  scroll.dispose();
+
   PaintingBinding.instance.imageCache.clear();
   await Future<void>.delayed(const Duration(seconds: 1));
 }

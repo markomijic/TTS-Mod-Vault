@@ -1,68 +1,132 @@
-import 'dart:io' show Directory, File;
 import 'dart:isolate' show Isolate;
 
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
-import 'package:path/path.dart' as path;
+import 'package:tts_mod_vault/src/assets/asset_folder_worker.dart'
+    show AssetFolderResult, AssetFolderWorker;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart' show EntryUrls;
+import 'package:tts_mod_vault/src/assets/asset_file_map.dart'
+    show AssetFileMap;
 import 'package:tts_mod_vault/src/assets/asset_name.dart' show assetStemKey;
+import 'package:tts_mod_vault/src/assets/folder_listing.dart'
+    show listFileNames;
 import 'package:tts_mod_vault/src/assets/asset_index_state.dart'
     show ExistingAssetsListsState;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
-import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider;
+
+/// How many assets each entry of a library has.
+class AssetSummary {
+  AssetSummary(this.files, this._byType);
+
+  final ExistingAssetsListsState files;
+
+  /// In the order of [AssetTypeEnum].
+  final List<AssetFolderResult> _byType;
+
+  /// Folders that couldn't be listed, with the reason.
+  List<String> get failures =>
+      [for (final result in _byType) ?result.failure];
+
+  ({int count, int existing, bool hasAudio, int filledTypes}) of(
+    int entry, {
+    required bool ignoreAudio,
+  }) {
+    var count = 0, existing = 0, filledTypes = 0;
+    for (final type in AssetTypeEnum.values) {
+      if (ignoreAudio && type == AssetTypeEnum.audio) continue;
+      final result = _byType[type.index];
+      final used = result.used[entry];
+      count += used;
+      existing += result.existing[entry];
+      if (used > 0) filledTypes |= 1 << type.index;
+    }
+    return (
+      count: count,
+      existing: existing,
+      // Regardless of the setting
+      hasAudio: _byType[AssetTypeEnum.audio.index].used[entry] > 0,
+      filledTypes: filledTypes,
+    );
+  }
+}
+
+/// A scan of all asset folders. End it with either [finish] or [cancel].
+class AssetFoldersScan {
+  AssetFoldersScan(this._workers, this._publish);
+
+  final List<AssetFolderWorker> _workers;
+  final void Function(ExistingAssetsListsState) _publish;
+
+  /// Counts the files that each of [entries] uses, once the folders are listed.
+  void add(List<EntryUrls> entries) {
+    for (final worker in _workers) {
+      worker.add(entries);
+    }
+  }
+
+  /// Publishes the files. The summary has the entries in the order of [add].
+  Future<AssetSummary> finish() async {
+    final results =
+        await Future.wait([for (final worker in _workers) worker.finish()]);
+    final [assetBundles, audio, images, models, pdf] = results;
+    final files = ExistingAssetsListsState(
+      assetBundles: assetBundles.files,
+      audio: audio.files,
+      images: images.files,
+      models: models.files,
+      pdf: pdf.files,
+    );
+    _publish(files);
+    return AssetSummary(files, results);
+  }
+
+  /// Ends the workers, if they still run.
+  void cancel() {
+    for (final worker in _workers) {
+      worker.cancel();
+    }
+  }
+}
 
 class ExistingAssetsNotifier extends StateNotifier<ExistingAssetsListsState> {
   final Ref ref;
 
   ExistingAssetsNotifier(this.ref) : super(ExistingAssetsListsState.empty());
 
+  /// Lists all asset folders. The log says which ones can't be read.
   Future<void> loadExistingAssetsLists() async {
+    final summary = await startLoading().finish();
+    for (final reason in summary.failures) {
+      ref
+          .read(logProvider.notifier)
+          .warning(appText.assetFolderUnreadable(reason));
+    }
+  }
+
+  /// Starts to list all asset folders in workers.
+  AssetFoldersScan startLoading() {
     debugPrint('loadExistingAssetsLists - started at ${DateTime.now()}');
-
-    final directoryPaths = {
+    final directories = ref.read(directoriesProvider.notifier);
+    return AssetFoldersScan([
       for (final type in AssetTypeEnum.values)
-        type: ref.read(directoriesProvider.notifier).getDirectoryByType(type)
-    };
-
-    final futures = AssetTypeEnum.values.map((type) async {
-      final directoryPath = directoryPaths[type] ?? '';
-
-      final assetMap = await Isolate.run(
-        () => _getDirectoryFileNamesAndPaths(directoryPath),
-      );
-
-      return (type, assetMap);
+        AssetFolderWorker(type, directories.getDirectoryByType(type))
+    ], (files) {
+      state = files;
+      debugPrint('loadExistingAssetsLists - finished at ${DateTime.now()}');
     });
-
-    final results = await Future.wait(futures);
-
-    final Map<AssetTypeEnum, Map<String, String>> resultMap = {
-      for (final (type, assetMap) in results) type: assetMap
-    };
-
-    state = ExistingAssetsListsState(
-      assetBundles: resultMap[AssetTypeEnum.assetBundle] ?? {},
-      audio: resultMap[AssetTypeEnum.audio] ?? {},
-      images: resultMap[AssetTypeEnum.image] ?? {},
-      models: resultMap[AssetTypeEnum.model] ?? {},
-      pdf: resultMap[AssetTypeEnum.pdf] ?? {},
-    );
-
-    debugPrint('loadExistingAssetsLists - finished at ${DateTime.now()}');
   }
 
   Future<void> setExistingAssetsListByType(AssetTypeEnum type) async {
     final directoryPath =
         ref.read(directoriesProvider.notifier).getDirectoryByType(type);
 
-    final assetMap = await Isolate.run(
-      () => _getDirectoryFileNamesAndPaths(directoryPath),
-    );
-
-    _updateStateByType(type, assetMap);
+    state = state.withType(type, await _listAssetFiles(directoryPath));
   }
 
   void addExistingAsset(AssetTypeEnum type, String filename, String filepath) {
@@ -71,66 +135,13 @@ class ExistingAssetsNotifier extends StateNotifier<ExistingAssetsListsState> {
 
   void addExistingAssets(AssetTypeEnum type, Map<String, String> files) {
     if (files.isEmpty) return;
-    _updateStateByType(type, {
-      ..._getAssetMapByType(type),
-      for (final entry in files.entries) assetStemKey(entry.key): entry.value,
-    });
-  }
-
-  Map<String, String> _getAssetMapByType(AssetTypeEnum type) {
-    return switch (type) {
-      AssetTypeEnum.assetBundle => state.assetBundles,
-      AssetTypeEnum.audio => state.audio,
-      AssetTypeEnum.image => state.images,
-      AssetTypeEnum.model => state.models,
-      AssetTypeEnum.pdf => state.pdf,
-    };
-  }
-
-  void _updateStateByType(AssetTypeEnum type, Map<String, String> assetMap) {
-    state = switch (type) {
-      AssetTypeEnum.assetBundle => state.copyWith(assetBundles: assetMap),
-      AssetTypeEnum.audio => state.copyWith(audio: assetMap),
-      AssetTypeEnum.image => state.copyWith(images: assetMap),
-      AssetTypeEnum.model => state.copyWith(models: assetMap),
-      AssetTypeEnum.pdf => state.copyWith(pdf: assetMap),
-    };
+    state = state.withType(type, state.ofType(type).withFiles(files));
   }
 
   bool doesAssetFileExist(String assetFileName, AssetTypeEnum type) {
-    return _getAssetMapByType(type).containsKey(assetStemKey(assetFileName));
-  }
-
-  String? getAssetFilePath(String assetFilename, AssetTypeEnum type) {
-    final filepath = _getAssetMapByType(type)[assetStemKey(assetFilename)];
-    return filepath != null ? path.normalize(filepath) : null;
+    return state.ofType(type).containsKey(assetStemKey(assetFileName));
   }
 }
 
-///
-/// Top-level function required by Isolate.run
-/// Returns a map of filename -> filepath for O(1) lookups
-///
-Future<Map<String, String>> _getDirectoryFileNamesAndPaths(
-    String dirPath) async {
-  final directory = Directory(dirPath);
-
-  if (!directory.existsSync()) {
-    return <String, String>{};
-  }
-
-  final files = await directory
-      .list()
-      .where((entity) => entity is File)
-      .cast<File>()
-      .toList();
-
-  final assetMap = <String, String>{};
-
-  for (final file in files) {
-    final filename = p.basenameWithoutExtension(file.path);
-    assetMap[assetStemKey(filename)] = file.path;
-  }
-
-  return assetMap;
-}
+Future<AssetFileMap> _listAssetFiles(String directoryPath) => Isolate.run(
+    () async => AssetFileMap.of(await listFileNames(directoryPath)));

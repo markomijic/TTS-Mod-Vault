@@ -1,15 +1,17 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useState, useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class RenameModDialog extends HookConsumerWidget {
   final Mod mod;
@@ -26,25 +28,17 @@ class RenameModDialog extends HookConsumerWidget {
     Future<void> rename() async {
       final name = nameController.text.trim();
       if (name.isEmpty) {
-        showSnackBar(context, 'Please enter a valid name');
+        showSnackBar(context, appText.pleaseEnterAValidName);
         return;
       }
 
       isRenaming.value = true;
 
-      final renamed = await ref.read(modsProvider.notifier).renameMod(
-            mod,
-            name,
-            renameBackup: hasBackup && renameBackup.value,
-          );
+      await ref
+          .read(modsProvider.notifier)
+          .renameMod(mod, name, renameBackup: hasBackup && renameBackup.value);
 
-      if (context.mounted) {
-        Navigator.of(context).pop();
-        showSnackBar(
-          context,
-          renamed ? 'Renamed to "$name"' : 'No "SaveName" property to rename',
-        );
-      }
+      if (context.mounted) Navigator.of(context).pop();
     }
 
     return BackdropFilter(
@@ -59,29 +53,33 @@ class RenameModDialog extends HookConsumerWidget {
             spacing: 16,
             children: [
               Text(
-                'Rename ${mod.modType.label}',
+                appText.renameEntry(mod.modType.label),
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
               ),
               Text(
-                'Updates the "SaveName" inside the JSON file. The JSON file name is not changed.',
+                mod.modType == ModTypeEnum.savedObject
+                    ? appText.renameFileHint
+                    : appText.renameHint,
                 style: TextStyle(fontSize: 16),
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 4,
                 children: [
-                  Text('Name', style: TextStyle(fontSize: 16)),
+                  Text(appText.name, style: TextStyle(fontSize: 16)),
                   TextField(
                     controller: nameController,
                     autofocus: true,
-                    cursorColor: Colors.black,
+                    cursorColor: VaultColors.onControl,
                     style: TextStyle(
-                        color: Colors.black, fontWeight: FontWeight.bold),
+                      color: VaultColors.onControl,
+                      fontWeight: FontWeight.bold,
+                    ),
                     onSubmitted: (_) {
                       if (!isRenaming.value) rename();
                     },
                     decoration: InputDecoration(
-                      fillColor: Colors.white,
+                      fillColor: VaultColors.field,
                       filled: true,
                       border: OutlineInputBorder(),
                     ),
@@ -91,8 +89,8 @@ class RenameModDialog extends HookConsumerWidget {
               if (hasBackup)
                 CheckboxListTile(
                   value: renameBackup.value,
-                  checkColor: Colors.black,
-                  activeColor: Colors.white,
+                  checkColor: VaultColors.onAccent,
+                  activeColor: VaultColors.accent,
                   visualDensity: VisualDensity.compact,
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
@@ -100,8 +98,7 @@ class RenameModDialog extends HookConsumerWidget {
                       ? null
                       : (value) => renameBackup.value = value ?? false,
                   title: Text(
-                    'Rename the backup file to keep it matching this '
-                    '${mod.modType.label}',
+                    appText.renameBackupToo(mod.modType.label),
                     style: TextStyle(fontSize: 16),
                   ),
                 ),
@@ -113,12 +110,12 @@ class RenameModDialog extends HookConsumerWidget {
                     onPressed: isRenaming.value
                         ? null
                         : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
+                    child: Text(appText.cancel),
                   ),
                   ElevatedButton.icon(
                     onPressed: isRenaming.value ? null : rename,
                     icon: Icon(Icons.drive_file_rename_outline),
-                    label: const Text('Rename'),
+                    label: Text(appText.renameButton),
                   ),
                 ],
               ),

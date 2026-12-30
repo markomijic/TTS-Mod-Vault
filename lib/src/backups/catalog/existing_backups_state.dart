@@ -1,6 +1,7 @@
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/backups/backup_filename.dart'
-    show getBackupFilenameByMod;
+    show getBackupFilenameByMod, getEarlierBackupFilenames;
+import 'package:tts_mod_vault/src/shared/platform/unicode.dart' show composed;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 
@@ -23,23 +24,36 @@ class ExistingBackupsState {
   Map<String, ExistingBackup> _index() {
     final newest = <String, ExistingBackup>{};
     for (final backup in backups) {
-      final previous = newest[backup.filename];
+      final name = composed(backup.filename);
+      final previous = newest[name];
       if (previous == null ||
           backup.lastModifiedTimestamp > previous.lastModifiedTimestamp ||
           (backup.lastModifiedTimestamp == previous.lastModifiedTimestamp &&
               backup.filepath.compareTo(previous.filepath) < 0)) {
-        newest[backup.filename] = backup;
+        newest[name] = backup;
       }
     }
     return newest;
   }
 
   ExistingBackup? matchFor(Mod mod, {required bool forceJsonName}) {
-    if (forceJsonName && mod.modType == ModTypeEnum.mod) {
-      final forced = _newestByName[getBackupFilenameByMod(mod, true)];
-      if (forced != null) return forced;
+    if (backups.isEmpty) return null;
+    final forms = [
+      if (forceJsonName && mod.modType == ModTypeEnum.mod) true,
+      false,
+    ];
+    for (final withJsonName in forms) {
+      final backup =
+          _newestByName[composed(getBackupFilenameByMod(mod, withJsonName))];
+      if (backup != null) return backup;
     }
-    return _newestByName[getBackupFilenameByMod(mod, false)];
+    for (final withJsonName in forms) {
+      for (final filename in getEarlierBackupFilenames(mod, withJsonName)) {
+        final backup = _newestByName[composed(filename)];
+        if (backup != null) return backup;
+      }
+    }
+    return null;
   }
 
   /// Never choose a restore destination from an ambiguous filename match.
@@ -56,6 +70,8 @@ class ExistingBackupsState {
       for (final backup in backups)
         if (matches[backup.filepath] case final String target)
           backup.copyWith(matchingModFilepath: target)
+        else if (matches.containsKey(backup.filepath))
+          backup.copyWith(fitsSeveral: true)
         else
           backup,
     ];

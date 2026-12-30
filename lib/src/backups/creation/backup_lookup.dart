@@ -26,7 +26,7 @@ BackupSources resolveBackupSources(FilepathsIsolateData data) {
     if (directory == null || directory.isEmpty) continue;
     final dir = p.normalize(directory);
     Map<String, String?>? index;
-    for (final asset in data.mod.getAssetsByType(type)) {
+    for (final asset in data.assets[type]!) {
       final key = assetUrlKey(asset.url);
       final cached = asset.filePath;
       if (cached != null &&
@@ -51,8 +51,8 @@ BackupSources resolveBackupSources(FilepathsIsolateData data) {
     }
   }
 
-  final files = [...assets, data.mod.jsonFilePath];
-  final image = data.mod.imageFilePath;
+  final files = [...assets, data.jsonFilePath];
+  final image = data.imageFilePath;
   if (image != null && image.isNotEmpty && File(image).existsSync()) {
     files.add(image);
   }

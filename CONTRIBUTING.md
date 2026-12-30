@@ -64,7 +64,7 @@ the IDE, including [PDFium loading on macOS](docs/adr/0004-pdfium-loading.md).
 - Start from the caller and nearest feature test. Keep unrelated formatting,
   dependency upgrades and generated changes separate. Follow existing Dart
   style and the [analyzer configuration](analysis_options.yaml).
-- Change translations in [app_en.arb](lib/src/localization/app_en.arb).
+- Put text for users in [app_en.arb](lib/src/localization/app_en.arb), not in the code.
   Run `flutter gen-l10n` using [l10n.yaml](l10n.yaml) and review the tracked
   generated output. Keep manual logic out of generated files.
 - Follow the [dependency upgrade guide](docs/dependency-upgrades.md) for

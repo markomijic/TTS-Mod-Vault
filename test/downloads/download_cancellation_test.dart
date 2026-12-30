@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
-import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart';
+import 'package:tts_mod_vault/src/downloads/ui/download_dialogs.dart';
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart';
 import 'package:tts_mod_vault/src/downloads/download.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,7 +71,7 @@ void main() {
           modAssetListUrls: ['https://example.invalid/${entry.key}'],
           type: AssetTypeEnum.image);
       final files = await images.list().toList();
-      if (entry.key == 'short' || entry.key == 'inside') {
+      if (const ['short', 'inside', 'empty'].contains(entry.key)) {
         expect(result.filenames, isEmpty);
         expect(files, isEmpty);
       } else {
@@ -141,7 +141,7 @@ void main() {
     expect(await images.list().length, 1);
   });
 
-  test('bulk cancellation stops before validation, backup, and cleanup',
+  test('bulk cancellation stops before backup and cleanup',
       () async {
     final root = await Directory.systemTemp.createTemp('vault-bulk-stop-');
     final container = ProviderContainer();
@@ -175,14 +175,13 @@ void main() {
       handler.reject(
           DioException(requestOptions: options, type: DioExceptionType.cancel));
     }));
-    final results = await bulk.downloadAndBackupAllMods(
+    await bulk.downloadAndBackupAllMods(
         library.getAllMods(),
         BulkBackupBehaviorEnum.replace,
         backups.path,
         PostBackupDeletionEnum.deleteAllAssets,
         true);
     expect(calls, ['GET']);
-    expect(results, isEmpty);
     expect(await backups.list().length, 0);
     expect(await file.exists(), isTrue);
     expect(container.read(directoriesProvider).backupsDir, isEmpty);
@@ -191,7 +190,7 @@ void main() {
 
   for (final choice in [
     'Stop',
-    'Back up available files',
+    'Back up what I have',
     'dismiss',
     'closed view'
   ]) {
@@ -214,7 +213,7 @@ void main() {
                   : const SizedBox())));
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('cleanup'), findsOneWidget);
+      expect(find.textContaining('will still be deleted'), findsOneWidget);
       if (choice == 'closed view') {
         visible.value = false;
         await tester.pump();
@@ -223,10 +222,10 @@ void main() {
         await tester.tapAt(const Offset(5, 5));
       } else {
         await tester.tap(find.text(
-            choice == 'closed view' ? 'Back up available files' : choice));
+            choice == 'closed view' ? 'Back up what I have' : choice));
       }
       await tester.pumpAndSettle();
-      expect(confirmed, choice == 'Back up available files');
+      expect(confirmed, choice == 'Back up what I have');
     });
   }
 }

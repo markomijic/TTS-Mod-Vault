@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart'
     show useState, useTextEditingController;
@@ -9,9 +10,12 @@ import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
     show AssetTypeEnum;
+import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
+    show isUsableUrl;
 import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show modsProvider, selectedModTypeProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 void showReplaceUrlDialog(
   BuildContext context,
@@ -51,13 +55,14 @@ class ReplaceUrlDialog extends HookConsumerWidget {
     final textFieldController = useTextEditingController();
     final renameFileBox = useState(asset.fileExists);
     final replacingUrl = useState(false);
+    final isUsable = useState(true);
 
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
       child: Stack(
         children: [
           AlertDialog(
-            title: Text('Replace URL'),
+            title: Text(appText.replaceUrl),
             content: SizedBox(
               width: 950,
               child: Column(
@@ -65,7 +70,7 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Current URL:',
+                    appText.currentUrl,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 8),
@@ -73,22 +78,22 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                     width: double.infinity,
                     padding: EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white),
-                      borderRadius: BorderRadius.circular(4),
-                      color: Colors.white,
+                      border: Border.all(color: VaultColors.fieldLine),
+                      borderRadius: BorderRadius.circular(VaultShapes.radius),
+                      color: VaultColors.field,
                     ),
                     child: SelectableText(
                       asset.url,
                       style: TextStyle(
                         fontSize: 16,
-                        color: Colors.black,
+                        color: VaultColors.onControl,
                         letterSpacing: 0.5,
                       ),
                     ),
                   ),
                   SizedBox(height: 16),
                   Text(
-                    'New URL:',
+                    appText.newUrl,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -98,13 +103,15 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                   TextField(
                     autofocus: true,
                     controller: textFieldController,
-                    cursorColor: Colors.black,
-                    style: TextStyle(fontSize: 16, color: Colors.black),
+                    cursorColor: VaultColors.onControl,
+                    style: TextStyle(fontSize: 16, color: VaultColors.onControl),
                     scrollPadding: EdgeInsets.all(0),
                     decoration: InputDecoration(
-                      fillColor: Colors.white,
+                      fillColor: VaultColors.field,
                       border: OutlineInputBorder(),
-                      hintText: 'Enter new URL',
+                      hintText: appText.enterNewUrl,
+                      errorText:
+                          isUsable.value ? null : appText.urlNotUsableHint,
                     ),
                   ),
                   if (asset.fileExists) ...[
@@ -114,15 +121,15 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                       children: [
                         Checkbox(
                           value: renameFileBox.value,
-                          checkColor: Colors.black,
-                          activeColor: Colors.white,
+                          checkColor: VaultColors.onAccent,
+                          activeColor: VaultColors.accent,
                           visualDensity: VisualDensity.compact,
                           onChanged: (value) {
                             renameFileBox.value = value ?? false;
                           },
                         ),
                         Text(
-                          'Rename existing file',
+                          appText.renameExistingFile,
                           style: TextStyle(fontSize: 16),
                         ),
                       ],
@@ -135,18 +142,21 @@ class ReplaceUrlDialog extends HookConsumerWidget {
             actions: [
               Icon(Icons.warning_amber_rounded, size: 32),
               Text(
-                'This action will edit your ${ref.read(selectedModTypeProvider).label} JSON file',
+                appText.editsJsonFile(ref.read(selectedModTypeProvider).label),
                 style: TextStyle(fontSize: 16),
               ),
               SizedBox(width: 406),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('Cancel'),
+                child: Text(appText.cancel),
               ),
               ElevatedButton.icon(
+                style: primaryButtonStyle,
                 onPressed: () async {
                   final newUrl = textFieldController.text.trim();
                   if (newUrl.isEmpty) return;
+                  isUsable.value = isUsableUrl(newUrl);
+                  if (!isUsable.value) return;
 
                   try {
                     replacingUrl.value = true;
@@ -169,7 +179,7 @@ class ReplaceUrlDialog extends HookConsumerWidget {
                   }
                 },
                 icon: Icon(Icons.edit),
-                label: Text('Apply'),
+                label: Text(appText.apply),
               ),
             ],
           ),

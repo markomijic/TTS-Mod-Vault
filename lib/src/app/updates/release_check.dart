@@ -26,25 +26,27 @@ Version _releaseVersion(String text) {
   return version;
 }
 
-/// Returns the original GitHub tag so the download link matches it exactly.
+/// Returns the original GitHub tag so the download link matches it exactly, or
+/// an empty text if there is nothing newer. Throws if GitHub can't be asked.
 Future<String> checkForUpdatesOnGitHub({
   required Dio dio,
   String installed = currentVersion,
 }) async {
+  final response = await dio.get<String>(
+    'https://api.github.com/repos/markomijic/TTS-Mod-Vault/releases/latest',
+    options: Options(receiveTimeout: const Duration(seconds: 15)),
+  );
+  // A page to log in to a network can come instead.
+  final release = json.decode(response.data ?? '');
+  if (release is! Map) throw const FormatException('Not a release');
+  final tag = release['tag_name'];
   try {
     final current = _releaseVersion(installed);
-    final response = await dio.get<String>(
-      'https://api.github.com/repos/markomijic/TTS-Mod-Vault/releases/latest',
-      options: Options(receiveTimeout: const Duration(seconds: 15)),
-    );
-    if (response.statusCode != 200) return '';
-
-    final tag = json.decode(response.data ?? '')['tag_name'];
     if (tag is String && _releaseVersion(versionFromTag(tag)) > current) {
       return tag;
     }
-  } catch (e) {
-    debugPrint('checkForUpdatesOnGitHub - error: $e');
+  } on FormatException catch (e) {
+    debugPrint('checkForUpdatesOnGitHub - not a version: $e');
   }
   return '';
 }

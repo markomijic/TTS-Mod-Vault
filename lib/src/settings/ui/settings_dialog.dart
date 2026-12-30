@@ -1,17 +1,25 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:tts_mod_vault/src/shared/widgets/vault_style.dart';
 import 'package:tts_mod_vault/src/shared/platform/desktop_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart'
-    show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;
 import 'package:flutter_hooks/flutter_hooks.dart'
-    show HookWidget, useFocusNode, useState, useTextEditingController;
+    show
+        HookWidget,
+        useEffect,
+        useRef,
+        useState,
+        useTextEditingController;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show HookConsumerWidget, WidgetRef;
-import 'package:tts_mod_vault/src/downloads/ui/download_validation_dialog.dart'
+import 'package:tts_mod_vault/src/downloads/ui/download_dialogs.dart'
     show showDomainReachabilityResultsDialog;
 import 'package:tts_mod_vault/src/shared/widgets/custom_tooltip.dart'
     show CustomTooltip;
+import 'package:tts_mod_vault/src/settings/ui/asset_url_font_size.dart'
+    show AssetUrlFontSize;
+import 'package:tts_mod_vault/src/settings/ui/number_stepper.dart'
+    show NumberStepper;
 import 'package:tts_mod_vault/src/settings/ui/section_header.dart'
     show SectionHeader;
 import 'package:tts_mod_vault/src/settings/ui/editable_list.dart'
@@ -34,6 +42,7 @@ import 'package:tts_mod_vault/src/library/filtering/sort_and_filter_state.dart'
     show SortOptionEnum;
 import 'package:tts_mod_vault/src/shared/widgets/snack_bar.dart'
     show showSnackBar;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 enum SettingsSection {
   features,
@@ -47,15 +56,15 @@ extension SettingsSectionX on SettingsSection {
   String get label {
     switch (this) {
       case SettingsSection.interface:
-        return 'Interface';
+        return appText.interfaceSettings;
       case SettingsSection.network:
-        return 'Network';
+        return appText.networkSettings;
       case SettingsSection.features:
-        return 'Features';
+        return appText.featureSettings;
       case SettingsSection.updateUrlsPresets:
-        return 'Update URLs Presets';
+        return appText.updateUrlsPresets;
       case SettingsSection.folders:
-        return 'Folders';
+        return appText.folders;
     }
   }
 
@@ -86,24 +95,14 @@ class SettingsDialog extends HookConsumerWidget {
     final selectedSection = useState<SettingsSection>(SettingsSection.features);
 
     // UI
-    final useModsListViewBox = useState(settings.useModsListView);
-    final useBackupsListViewBox = useState(settings.useBackupsListView);
     final showTitleOnCardsBox = useState(settings.showTitleOnCards);
+    final showCompleteTick = useState(settings.showCompleteTick);
     final showPdfThumbnails = useState(settings.showPdfThumbnails);
     final defaultSortOption = useState(settings.defaultSortOption);
     final defaultBackupSortOption = useState(settings.defaultBackupSortOption);
-    final assetUrlFontSize = useState(settings.assetUrlFontSize);
-    final assetUrlFontSizeController = useTextEditingController(
-      text: settings.assetUrlFontSize.toString(),
-    );
-    final assetUrlFontSizeFocusNode = useFocusNode();
 
     // Network
     final concurrentDownloadsValue = useState(settings.concurrentDownloads);
-    final textFieldController = useTextEditingController(
-      text: concurrentDownloadsValue.value.toString(),
-    );
-    final textFieldFocusNode = useFocusNode();
     final ignoredDomains = useState<List<String>>(
       List.from(settings.ignoredDomains),
     );
@@ -150,25 +149,18 @@ class SettingsDialog extends HookConsumerWidget {
         saving.value = false;
         showSnackBar(context, e is FormatException
             ? e.message
-            : 'Could not save settings: $e');
+            : appText.couldNotSaveSettings(e));
       }
     }
 
     Future<void> saveSettingsChanges() async {
-      final concurrentDownloads = int.tryParse(textFieldController.text);
-      if (concurrentDownloads == null ||
-          concurrentDownloads < 1 ||
-          concurrentDownloads > 99) {
-        showSnackBar(context, 'Please enter a number between 1 and 99');
-        return;
-      }
-
       final newState = SettingsState(
-        useModsListView: useModsListViewBox.value,
-        useBackupsListView: useBackupsListViewBox.value,
+        useModsListView: settings.useModsListView,
+        useBackupsListView: settings.useBackupsListView,
         showTitleOnCards: showTitleOnCardsBox.value,
+        showCompleteTick: showCompleteTick.value,
         checkForUpdatesOnStart: checkForUpdatesOnStartBox.value,
-        concurrentDownloads: concurrentDownloads,
+        concurrentDownloads: concurrentDownloadsValue.value,
         showSavedObjects: showSavedObjects.value,
         showBackupState: showBackupState.value,
         defaultSortOption: defaultSortOption.value,
@@ -184,7 +176,8 @@ class SettingsDialog extends HookConsumerWidget {
                   p.newUrl.trim().isNotEmpty,
             )
             .toList(),
-        assetUrlFontSize: assetUrlFontSize.value,
+        // Already saved when it was changed.
+        assetUrlFontSize: ref.read(settingsProvider).assetUrlFontSize,
         ignoredSubfolders: ignoredSubfolders.value,
         ignoredDomains: ignoredDomains.value,
         showPdfThumbnails: showPdfThumbnails.value,
@@ -201,10 +194,10 @@ class SettingsDialog extends HookConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Settings',
+                  appText.settings,
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -226,11 +219,11 @@ class SettingsDialog extends HookConsumerWidget {
                             hoverColor: Colors.transparent,
                             splashColor: Colors.transparent,
                             selected: selected,
-                            selectedColor: Colors.black,
-                            selectedTileColor: Colors.white,
+                            selectedColor: VaultColors.onAccent,
+                            selectedTileColor: VaultColors.accent,
                             mouseCursor: SystemMouseCursors.click,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(VaultShapes.radius),
                             ),
                             onTap: () => selectedSection.value = section,
                           );
@@ -257,18 +250,13 @@ class SettingsDialog extends HookConsumerWidget {
 
                               case SettingsSection.interface:
                                 return SettingsInterfaceColumn(
-                                  useModsListViewBox: useModsListViewBox,
-                                  useBackupsListViewBox: useBackupsListViewBox,
+                                  isSaving: saving.value,
                                   showTitleOnCardsBox: showTitleOnCardsBox,
+                                  showCompleteTick: showCompleteTick,
                                   showPdfThumbnails: showPdfThumbnails,
                                   defaultSortOption: defaultSortOption,
                                   defaultBackupSortOption:
                                       defaultBackupSortOption,
-                                  assetUrlFontSize: assetUrlFontSize,
-                                  assetUrlFontSizeController:
-                                      assetUrlFontSizeController,
-                                  assetUrlFontSizeFocusNode:
-                                      assetUrlFontSizeFocusNode,
                                 );
 
                               case SettingsSection.folders:
@@ -284,8 +272,6 @@ class SettingsDialog extends HookConsumerWidget {
 
                               case SettingsSection.network:
                                 return SettingsNetworkColumn(
-                                  textFieldController: textFieldController,
-                                  textFieldFocusNode: textFieldFocusNode,
                                   numberValue: concurrentDownloadsValue,
                                   ignoredDomains: ignoredDomains,
                                 );
@@ -308,17 +294,18 @@ class SettingsDialog extends HookConsumerWidget {
                 children: [
                   ElevatedButton(
                     onPressed: saving.value ? null : () => applySettings(null),
-                    child: const Text('Reset to defaults'),
+                    child: Text(appText.resetToDefaults),
                   ),
                   Spacer(),
                   ElevatedButton(
                     onPressed: saving.value ? null : () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                    child: Text(appText.cancel),
                   ),
                   ElevatedButton.icon(
+                    style: primaryButtonStyle,
                     onPressed: saving.value ? null : saveSettingsChanges,
                     icon: Icon(Icons.save),
-                    label: const Text('Save'),
+                    label: Text(appText.save),
                   ),
                 ],
               ),
@@ -357,10 +344,10 @@ class SettingsFoldersColumn extends StatelessWidget {
           Row(
             spacing: 4,
             children: [
-              SectionHeader(title: "Mods Folder"),
+              SectionHeader(title: appText.modsFolder),
               CustomTooltip(
                 message:
-                    'All subfolders of the chosen folder are included\nData will be refreshed if saving changes to a folder',
+                    appText.subfoldersIncluded,
                 child: Icon(Icons.info_outline),
               ),
             ],
@@ -370,15 +357,16 @@ class SettingsFoldersColumn extends StatelessWidget {
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white),
-                    borderRadius: BorderRadius.circular(4),
-                    color: Colors.white,
+                    border: Border.all(color: VaultColors.fieldLine),
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
+                    color: VaultColors.field,
                   ),
                   child: SelectableText(
                     modsDir.value,
-                    style: const TextStyle(color: Colors.black),
+                    style: const TextStyle(color: VaultColors.onControl),
                   ),
                 ),
               ),
@@ -390,7 +378,7 @@ class SettingsFoldersColumn extends StatelessWidget {
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
-                      showSnackBar(context, "Failed to open file picker");
+                      showSnackBar(context, appText.failedToOpenFilePicker);
                       Navigator.pop(context);
                     }
                     return;
@@ -403,12 +391,12 @@ class SettingsFoldersColumn extends StatelessWidget {
                   );
                   if (!context.mounted) return;
                   if (resolved == null) {
-                    showSnackBar(context, 'Invalid Mods folder');
+                    showSnackBar(context, appText.invalidModsFolder);
                   } else {
                     modsDir.value = resolved;
                   }
                 },
-                child: const Text('Select'),
+                child: Text(appText.select),
               ),
             ],
           ),
@@ -416,10 +404,10 @@ class SettingsFoldersColumn extends StatelessWidget {
           Row(
             spacing: 4,
             children: [
-              SectionHeader(title: "Saves Folder"),
+              SectionHeader(title: appText.savesFolder),
               CustomTooltip(
                 message:
-                    'All subfolders of the chosen folder are included\nData will be refreshed if saving changes to a folder',
+                    appText.subfoldersIncluded,
                 child: Icon(Icons.info_outline),
               ),
             ],
@@ -429,15 +417,16 @@ class SettingsFoldersColumn extends StatelessWidget {
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white),
-                    borderRadius: BorderRadius.circular(4),
-                    color: Colors.white,
+                    border: Border.all(color: VaultColors.fieldLine),
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
+                    color: VaultColors.field,
                   ),
                   child: SelectableText(
                     savesDir.value,
-                    style: const TextStyle(color: Colors.black),
+                    style: const TextStyle(color: VaultColors.onControl),
                   ),
                 ),
               ),
@@ -449,7 +438,7 @@ class SettingsFoldersColumn extends StatelessWidget {
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
-                      showSnackBar(context, "Failed to open file picker");
+                      showSnackBar(context, appText.failedToOpenFilePicker);
                       Navigator.pop(context);
                     }
                     return;
@@ -463,12 +452,12 @@ class SettingsFoldersColumn extends StatelessWidget {
                   );
                   if (!context.mounted) return;
                   if (resolved == null) {
-                    showSnackBar(context, 'Invalid Saves folder');
+                    showSnackBar(context, appText.invalidSavesFolder);
                   } else {
                     savesDir.value = resolved;
                   }
                 },
-                child: const Text('Select'),
+                child: Text(appText.select),
               ),
             ],
           ),
@@ -476,17 +465,17 @@ class SettingsFoldersColumn extends StatelessWidget {
             title: Row(
               spacing: 4,
               children: [
-                const Text('Allow custom Saves folder path'),
+                Text(appText.allowCustomSavesFolderPath),
                 CustomTooltip(
                   message:
-                      'When enabled, the Saves folder is not required to be named "Saves"',
+                      appText.customSavesFolderHint,
                   child: Icon(Icons.info_outline),
                 ),
               ],
             ),
             value: allowCustomSavesFolder.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
+            checkColor: VaultColors.onAccent,
+            activeColor: VaultColors.accent,
             contentPadding: EdgeInsets.zero,
             onChanged: (value) {
               allowCustomSavesFolder.value =
@@ -497,10 +486,10 @@ class SettingsFoldersColumn extends StatelessWidget {
           Row(
             spacing: 4,
             children: [
-              SectionHeader(title: "Backups Folder"),
+              SectionHeader(title: appText.backupsFolder),
               CustomTooltip(
                 message:
-                    'Backup Folder is required for Backup State feature to work after a restart or data refresh\nData will be refreshed if saving changes to a folder',
+                    appText.backupsFolderHint,
                 child: Icon(Icons.info_outline),
               ),
             ],
@@ -510,15 +499,16 @@ class SettingsFoldersColumn extends StatelessWidget {
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white),
-                    borderRadius: BorderRadius.circular(4),
-                    color: Colors.white,
+                    border: Border.all(color: VaultColors.fieldLine),
+                    borderRadius: BorderRadius.circular(VaultShapes.radius),
+                    color: VaultColors.field,
                   ),
                   child: SelectableText(
                     backupsDir.value,
-                    style: const TextStyle(color: Colors.black),
+                    style: const TextStyle(color: VaultColors.onControl),
                   ),
                 ),
               ),
@@ -530,7 +520,7 @@ class SettingsFoldersColumn extends StatelessWidget {
                   } catch (e) {
                     debugPrint("File picker error $e");
                     if (context.mounted) {
-                      showSnackBar(context, "Failed to open file picker");
+                      showSnackBar(context, appText.failedToOpenFilePicker);
                       Navigator.pop(context);
                     }
                     return;
@@ -540,23 +530,23 @@ class SettingsFoldersColumn extends StatelessWidget {
                     backupsDir.value = dir;
                   }
                 },
-                child: const Text('Select'),
+                child: Text(appText.select),
               ),
               ElevatedButton(
                 onPressed: () {
                   backupsDir.value = '';
                 },
-                child: const Text('Reset'),
+                child: Text(appText.reset),
               ),
             ],
           ),
           SizedBox(height: 16),
           EditableStringList(
-            title: 'Excluded subfolders',
+            title: appText.excludedSubfolders,
             tooltipMessage:
-                'Subfolders inside Mods, Saves, and Saved Objects listed here will not be processed\nThe library refreshes when you save changes\nNames are case-sensitive',
+                appText.excludedSubfoldersHint,
             values: ignoredSubfolders.value,
-            addLabel: 'Add subfolder name',
+            addLabel: appText.addSubfolderName,
             onChanged: (list) => ignoredSubfolders.value = list,
           ),
         ],
@@ -587,10 +577,10 @@ class SettingsFeaturesColumn extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         CheckboxListTile(
-          title: const Text('Check for updates on start'),
+          title: Text(appText.checkForUpdatesOnStart),
           value: checkForUpdatesOnStartBox.value,
-          checkColor: Colors.black,
-          activeColor: Colors.white,
+          checkColor: VaultColors.onAccent,
+          activeColor: VaultColors.accent,
           contentPadding: EdgeInsets.all(0),
           onChanged: (value) {
             checkForUpdatesOnStartBox.value =
@@ -601,17 +591,17 @@ class SettingsFeaturesColumn extends StatelessWidget {
           title: Row(
             spacing: 4,
             children: [
-              const Text('Show Saved Objects'),
+              Text(appText.showSavedObjects),
               CustomTooltip(
                 message:
-                    "Show Saved Objects next to Mods and Saves. The library refreshes when you save changes.",
+                    appText.showSavedObjectsHint,
                 child: Icon(Icons.info_outline),
               ),
             ],
           ),
           value: showSavedObjects.value,
-          checkColor: Colors.black,
-          activeColor: Colors.white,
+          checkColor: VaultColors.onAccent,
+          activeColor: VaultColors.accent,
           contentPadding: EdgeInsets.all(0),
           onChanged: (value) {
             showSavedObjects.value = value ?? showSavedObjects.value;
@@ -621,32 +611,20 @@ class SettingsFeaturesColumn extends StatelessWidget {
           title: Row(
             spacing: 4,
             children: [
-              const Text(
-                'Force JSON name in Backup filename',
+              Text(
+                appText.forceJsonName,
                 overflow: TextOverflow.ellipsis,
               ),
               CustomTooltip(
                 message:
-                    """By default, the JSON filename is included in the Mod backup filename only if the JSON filename is a number.
-This setting has no effect on backups of Saves and Saved Objects because they already always include the JSON filename.
-
-Mod backup filenames example:
-JSON file name: 1234.json + Mod name: ExampleGame => Backup name: ExampleGame (1234).ttsmod
-JSON file name: test.json + Mod name: ExampleGame => Backup name: ExampleGame.ttsmod
-
-By enabling this setting, the JSON filename will be included even if it's not a number.
-JSON file name: test.json + Mod name: ExampleGame => Backup name: ExampleGame (test).ttsmod
-
-Additionally, when this setting is enabled and the tool tries to find a matching backup file, it will first try to find it
-by name containing the JSON filename (ExampleGame (test).ttsmod). If that fails, it will try to find it without
-the JSON filename (ExampleGame.ttsmod).""",
+                    appText.forceJsonNameHint,
                 child: Icon(Icons.info_outline),
               ),
             ],
           ),
           value: forceBackupJsonFilename.value,
-          checkColor: Colors.black,
-          activeColor: Colors.white,
+          checkColor: VaultColors.onAccent,
+          activeColor: VaultColors.accent,
           contentPadding: EdgeInsets.all(0),
           onChanged: (value) {
             forceBackupJsonFilename.value =
@@ -657,17 +635,17 @@ the JSON filename (ExampleGame.ttsmod).""",
           title: Row(
             spacing: 4,
             children: [
-              const Text('Show Backup State'),
+              Text(appText.showBackupState),
               CustomTooltip(
                 message:
-                    "Backups Folder is required to show Backup State after a restart or data refresh",
+                    appText.showBackupStateHint,
                 child: Icon(Icons.info_outline),
               ),
             ],
           ),
           value: showBackupState.value,
-          checkColor: Colors.black,
-          activeColor: Colors.white,
+          checkColor: VaultColors.onAccent,
+          activeColor: VaultColors.accent,
           contentPadding: EdgeInsets.all(0),
           onChanged: (value) {
             showBackupState.value = value ?? showBackupState.value;
@@ -677,17 +655,17 @@ the JSON filename (ExampleGame.ttsmod).""",
           title: Row(
             spacing: 4,
             children: [
-              const Text('Exclude audio assets'),
+              Text(appText.excludeAudioAssets),
               CustomTooltip(
                 message:
-                    "When enabled, audio assets will not be available for download and backup unless modified on per-mod basis\nData will be refreshed after changing this setting",
+                    appText.excludeAudioHint,
                 child: Icon(Icons.info_outline),
               ),
             ],
           ),
           value: ignoreAudioAssets.value,
-          checkColor: Colors.black,
-          activeColor: Colors.white,
+          checkColor: VaultColors.onAccent,
+          activeColor: VaultColors.accent,
           contentPadding: EdgeInsets.all(0),
           onChanged: (value) {
             ignoreAudioAssets.value = value ?? ignoreAudioAssets.value;
@@ -714,7 +692,7 @@ class SettingsUpdateUrlsPresetsColumn extends StatelessWidget {
           children: [
             Icon(Icons.warning_amber_rounded),
             Text(
-              'Presets are saved when you press the "Save" button',
+              appText.presetsSavedHint,
               style: TextStyle(fontSize: 16),
             ),
             Spacer(),
@@ -729,7 +707,7 @@ class SettingsUpdateUrlsPresetsColumn extends StatelessWidget {
                 }
               },
               icon: const Icon(Icons.add),
-              label: const Text('Add preset'),
+              label: Text(appText.addPreset),
             ),
           ],
         ),
@@ -746,8 +724,8 @@ class SettingsUpdateUrlsPresetsColumn extends StatelessWidget {
                   return Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: Colors.grey[850],
-                      borderRadius: BorderRadius.circular(4),
+                      color: VaultColors.row,
+                      borderRadius: BorderRadius.circular(VaultShapes.radius),
                     ),
                     child: Row(
                       children: [
@@ -762,11 +740,11 @@ class SettingsUpdateUrlsPresetsColumn extends StatelessWidget {
                                 style: TextStyle(fontSize: 16),
                               ),
                               Text(
-                                'Old prefix: ${preset.oldUrl}',
+                                appText.oldPrefixOf(preset.oldUrl),
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
-                                'New prefix: ${preset.newUrl}',
+                                appText.newPrefixOf(preset.newUrl),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ],
@@ -816,26 +794,20 @@ class SettingsUpdateUrlsPresetsColumn extends StatelessWidget {
 class SettingsInterfaceColumn extends StatelessWidget {
   const SettingsInterfaceColumn({
     super.key,
-    required this.useModsListViewBox,
-    required this.useBackupsListViewBox,
+    required this.isSaving,
     required this.showTitleOnCardsBox,
+    required this.showCompleteTick,
     required this.showPdfThumbnails,
     required this.defaultSortOption,
     required this.defaultBackupSortOption,
-    required this.assetUrlFontSize,
-    required this.assetUrlFontSizeController,
-    required this.assetUrlFontSizeFocusNode,
   });
 
-  final ValueNotifier<bool> useModsListViewBox;
-  final ValueNotifier<bool> useBackupsListViewBox;
+  final bool isSaving;
   final ValueNotifier<bool> showTitleOnCardsBox;
+  final ValueNotifier<bool> showCompleteTick;
   final ValueNotifier<bool> showPdfThumbnails;
   final ValueNotifier<SortOptionEnum> defaultSortOption;
   final ValueNotifier<BackupSortOptionEnum> defaultBackupSortOption;
-  final ValueNotifier<double> assetUrlFontSize;
-  final TextEditingController assetUrlFontSizeController;
-  final FocusNode assetUrlFontSizeFocusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -844,31 +816,10 @@ class SettingsInterfaceColumn extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CheckboxListTile(
-            title: const Text('Display mods as a list instead of grid'),
-            value: useModsListViewBox.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
-            contentPadding: EdgeInsets.all(0),
-            onChanged: (value) {
-              useModsListViewBox.value = value ?? useModsListViewBox.value;
-            },
-          ),
-          CheckboxListTile(
-            title: const Text('Display backups as a list instead of grid'),
-            value: useBackupsListViewBox.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
-            contentPadding: EdgeInsets.all(0),
-            onChanged: (value) {
-              useBackupsListViewBox.value =
-                  value ?? useBackupsListViewBox.value;
-            },
-          ),
-          CheckboxListTile(
-            title: const Text('Display mod names on grid cards'),
+            title: Text(appText.modNamesOnCards),
             value: showTitleOnCardsBox.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
+            checkColor: VaultColors.onAccent,
+            activeColor: VaultColors.accent,
             contentPadding: EdgeInsets.all(0),
             onChanged: (value) {
               showTitleOnCardsBox.value = value ?? showTitleOnCardsBox.value;
@@ -878,17 +829,36 @@ class SettingsInterfaceColumn extends StatelessWidget {
             title: Row(
               spacing: 4,
               children: [
-                const Text('Show PDF thumbnails instead of URLs'),
+                Text(appText.showCompleteTick),
+                CustomTooltip(
+                  message: appText.showCompleteTickHint,
+                  child: Icon(Icons.info_outline),
+                ),
+              ],
+            ),
+            value: showCompleteTick.value,
+            checkColor: VaultColors.onAccent,
+            activeColor: VaultColors.accent,
+            contentPadding: EdgeInsets.all(0),
+            onChanged: (value) {
+              showCompleteTick.value = value ?? showCompleteTick.value;
+            },
+          ),
+          CheckboxListTile(
+            title: Row(
+              spacing: 4,
+              children: [
+                Text(appText.pdfThumbnails),
                 CustomTooltip(
                   message:
-                      "Sets the default view for the PDF section when a mod is opened\nYou can still toggle between URLs and thumbnails",
+                      appText.pdfThumbnailsHint,
                   child: Icon(Icons.info_outline),
                 ),
               ],
             ),
             value: showPdfThumbnails.value,
-            checkColor: Colors.black,
-            activeColor: Colors.white,
+            checkColor: VaultColors.onAccent,
+            activeColor: VaultColors.accent,
             contentPadding: EdgeInsets.all(0),
             onChanged: (value) {
               showPdfThumbnails.value = value ?? showPdfThumbnails.value;
@@ -897,14 +867,18 @@ class SettingsInterfaceColumn extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Default mod sort', style: TextStyle(fontSize: 16)),
+                child: Text(
+                  appText.defaultModSort,
+                  style: TextStyle(fontSize: 16),
+                ),
               ),
               DropdownButton<SortOptionEnum>(
                 mouseCursor: SystemMouseCursors.click,
                 value: defaultSortOption.value,
-                dropdownColor: Colors.white,
+                dropdownColor: VaultColors.menu,
+                borderRadius: BorderRadius.circular(VaultShapes.radius),
                 style: TextStyle(color: Colors.white),
-                underline: Container(height: 2, color: Colors.white),
+                underline: Container(height: 2, color: VaultColors.line),
                 focusColor: Colors.transparent,
                 selectedItemBuilder: (BuildContext context) {
                   return SortOptionEnum.values.map<Widget>((item) {
@@ -922,7 +896,7 @@ class SettingsInterfaceColumn extends StatelessWidget {
                     value: sortOption,
                     child: Text(
                       sortOption.label,
-                      style: TextStyle(color: Colors.black),
+                      style: TextStyle(color: VaultColors.onControl),
                     ),
                   );
                 }).toList(),
@@ -938,16 +912,17 @@ class SettingsInterfaceColumn extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Default backup sort',
+                  appText.defaultBackupSort,
                   style: TextStyle(fontSize: 16),
                 ),
               ),
               DropdownButton<BackupSortOptionEnum>(
                 mouseCursor: SystemMouseCursors.click,
                 value: defaultBackupSortOption.value,
-                dropdownColor: Colors.white,
+                dropdownColor: VaultColors.menu,
+                borderRadius: BorderRadius.circular(VaultShapes.radius),
                 style: TextStyle(color: Colors.white),
-                underline: Container(height: 2, color: Colors.white),
+                underline: Container(height: 2, color: VaultColors.line),
                 focusColor: Colors.transparent,
                 selectedItemBuilder: (BuildContext context) {
                   return BackupSortOptionEnum.values.map<Widget>((item) {
@@ -965,7 +940,7 @@ class SettingsInterfaceColumn extends StatelessWidget {
                     value: sortOption,
                     child: Text(
                       sortOption.label,
-                      style: TextStyle(color: Colors.black),
+                      style: TextStyle(color: VaultColors.onControl),
                     ),
                   );
                 }).toList(),
@@ -977,49 +952,8 @@ class SettingsInterfaceColumn extends StatelessWidget {
               ),
             ],
           ),
-          Row(
-            spacing: 4,
-            children: [
-              Text('Asset URL font size', style: TextStyle(fontSize: 16)),
-              CustomTooltip(
-                message:
-                    "Range: 1-99 (up to 1 decimal place)\nDefault value: 12.0",
-                child: Icon(Icons.info_outline),
-              ),
-              Spacer(),
-              SizedBox(
-                width: 70,
-                child: TextField(
-                  textAlign: TextAlign.center,
-                  controller: assetUrlFontSizeController,
-                  cursorColor: Colors.black,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'^\d{0,2}\.?\d?$'),
-                    ),
-                  ],
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  decoration: InputDecoration(
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(),
-                  ),
-                  focusNode: assetUrlFontSizeFocusNode,
-                  onChanged: (value) {
-                    final num = double.tryParse(value);
-                    if (num != null && num >= 1 && num <= 99) {
-                      assetUrlFontSize.value = num;
-                    }
-                  },
-                ),
-              ),
-            ],
-          ),
+          const SizedBox(height: 8),
+          AssetUrlFontSize(isEnabled: !isSaving),
         ],
       ),
     );
@@ -1029,20 +963,26 @@ class SettingsInterfaceColumn extends StatelessWidget {
 class SettingsNetworkColumn extends HookConsumerWidget {
   const SettingsNetworkColumn({
     super.key,
-    required this.textFieldController,
-    required this.textFieldFocusNode,
     required this.numberValue,
     required this.ignoredDomains,
   });
 
-  final TextEditingController textFieldController;
-  final FocusNode textFieldFocusNode;
   final ValueNotifier<int> numberValue;
   final ValueNotifier<List<String>> ignoredDomains;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isCheckingDomains = useState(false);
+    // Nothing else shows the check, so it ends with this page. Later, because
+    // providers can't change while widgets go away.
+    final downloads = ref.read(downloadProvider.notifier);
+    final isChecking = useRef(false);
+    useEffect(
+      () => () {
+        if (isChecking.value) Future(downloads.cancelAllDownloads);
+      },
+      const [],
+    );
 
     return SingleChildScrollView(
       child: Column(
@@ -1050,56 +990,27 @@ class SettingsNetworkColumn extends HookConsumerWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Row(
                   spacing: 4,
                   children: [
                     Text(
-                      'Number of concurrent downloads',
+                      appText.numberOfConcurrentDownloads,
                       style: TextStyle(fontSize: 16),
                     ),
                     CustomTooltip(
                       message:
-                          "Lower the value if you experience working URLs failing to download when downloading from multiple URLs at once\nDefault value: 5",
+                          appText.concurrentDownloadsHint,
                       child: Icon(Icons.info_outline),
                     ),
                   ],
                 ),
               ),
-              SizedBox(
-                width: 50,
-                child: TextField(
-                  textAlign: TextAlign.center,
-                  controller: textFieldController,
-                  cursorColor: Colors.black,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(2),
-                  ],
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  decoration: InputDecoration(
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(),
-                  ),
-                  focusNode: textFieldFocusNode,
-                  onChanged: (value) {
-                    final num = int.tryParse(value);
-                    if (value.startsWith("0")) {
-                      textFieldController.text = '1';
-                      textFieldController
-                          .selection = TextSelection.fromPosition(
-                        TextPosition(offset: textFieldController.text.length),
-                      );
-                      numberValue.value = 1;
-                    } else if (num != null && num >= 1 && num <= 99) {
-                      numberValue.value = num;
-                    }
-                  },
-                ),
+              NumberStepper(
+                value: numberValue.value.toDouble(),
+                min: 1,
+                max: SettingsState.maxConcurrentDownloads.toDouble(),
+                onChanged: (value) => numberValue.value = value.round(),
               ),
             ],
           ),
@@ -1111,6 +1022,7 @@ class SettingsNetworkColumn extends HookConsumerWidget {
                   ? null
                   : () async {
                       isCheckingDomains.value = true;
+                      isChecking.value = true;
                       try {
                         final results = await ref
                             .read(downloadProvider.notifier)
@@ -1122,6 +1034,7 @@ class SettingsNetworkColumn extends HookConsumerWidget {
                           );
                         }
                       } finally {
+                        isChecking.value = false;
                         if (context.mounted) isCheckingDomains.value = false;
                       }
                     },
@@ -1134,22 +1047,22 @@ class SettingsNetworkColumn extends HookConsumerWidget {
                   : const Icon(Icons.travel_explore),
               label: Text(
                 isCheckingDomains.value
-                    ? 'Checking domains...'
-                    : 'Check all Mods and Saves domains',
+                    ? appText.checkingDomains
+                    : appText.checkAllDomains,
               ),
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Checks every unique domain referenced by Mods and Saves, including excluded domains. Any HTTP response means the domain is reachable.',
+          Text(
+            appText.checkAllDomainsHint,
           ),
           SizedBox(height: 16),
           EditableStringList(
-            title: 'Excluded domains',
+            title: appText.excludedDomains,
             tooltipMessage:
-                'Domains listed here are excluded from asset downloads\nExample: imgur.com\nNames are case-sensitive',
+                appText.excludedDomainsHint,
             values: ignoredDomains.value,
-            addLabel: 'Add domain name',
+            addLabel: appText.addDomainName,
             onChanged: (list) => ignoredDomains.value = list,
           ),
         ],
@@ -1174,24 +1087,25 @@ class _PresetEditorDialog extends HookWidget {
     );
 
     return AlertDialog(
-      title: Text(preset == null ? 'Add Preset' : 'Edit Preset'),
+      title: Text(preset == null ? appText.addPresetTitle : appText.editPreset),
       content: SizedBox(
         width: 500,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Preset Label',
+            Text(
+              appText.presetLabel,
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 4),
             TextField(
               controller: labelController,
               autofocus: true,
-              style: const TextStyle(fontSize: 14, color: Colors.black),
+              cursorColor: VaultColors.onControl,
+              style: const TextStyle(fontSize: 14, color: VaultColors.onControl),
               decoration: const InputDecoration(
-                fillColor: Colors.white,
+                fillColor: VaultColors.field,
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 8,
@@ -1200,16 +1114,17 @@ class _PresetEditorDialog extends HookWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Old URL Prefix',
+            Text(
+              appText.oldUrlPrefix,
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 4),
             TextField(
               controller: oldUrlController,
-              style: const TextStyle(fontSize: 14, color: Colors.black),
+              cursorColor: VaultColors.onControl,
+              style: const TextStyle(fontSize: 14, color: VaultColors.onControl),
               decoration: const InputDecoration(
-                fillColor: Colors.white,
+                fillColor: VaultColors.field,
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 8,
@@ -1218,16 +1133,17 @@ class _PresetEditorDialog extends HookWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'New URL Prefix',
+            Text(
+              appText.newUrlPrefix,
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 4),
             TextField(
               controller: newUrlController,
-              style: const TextStyle(fontSize: 14, color: Colors.black),
+              cursorColor: VaultColors.onControl,
+              style: const TextStyle(fontSize: 14, color: VaultColors.onControl),
               decoration: const InputDecoration(
-                fillColor: Colors.white,
+                fillColor: VaultColors.field,
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 8,
@@ -1241,9 +1157,10 @@ class _PresetEditorDialog extends HookWidget {
       actions: [
         ElevatedButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(appText.cancel),
         ),
         ElevatedButton.icon(
+          style: primaryButtonStyle,
           onPressed: () {
             final label = labelController.text.trim();
             final oldUrl = oldUrlController.text.trim();
@@ -1263,7 +1180,7 @@ class _PresetEditorDialog extends HookWidget {
             );
           },
           icon: Icon(preset == null ? Icons.add : Icons.edit),
-          label: Text(preset == null ? 'Add' : 'Edit'),
+          label: Text(preset == null ? appText.add : appText.edit),
         ),
       ],
     );

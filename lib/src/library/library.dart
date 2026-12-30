@@ -1,19 +1,25 @@
-import 'dart:io' show Directory, File;
+import 'dart:async' show unawaited;
+import 'dart:convert' show utf8;
+import 'dart:io' show Directory, File, FileSystemEntity, FileSystemException;
 import 'dart:isolate' show Isolate;
+import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     show AsyncNotifier, AsyncValue, AsyncValueExtensions;
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/assets/asset_urls.dart'
+    show EntryUrls, isAssetOfType;
+import 'package:tts_mod_vault/src/assets/asset_index.dart' show AssetFoldersScan;
 import 'package:tts_mod_vault/src/assets/asset_name.dart'
-    show assetStemKey, assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
+    show assetUrlKey, getFileNameFromURL, newSteamUserContentUrl, oldCloudUrl;
 import 'package:tts_mod_vault/src/assets/asset_lists.dart'
     show AssetLists;
 import 'package:tts_mod_vault/src/assets/asset.dart'
     show Asset;
 import 'package:tts_mod_vault/src/backups/backup_status.dart'
-    show ExistingBackupStatusEnum;
+    show ExistingBackupStatusEnum, isBackupOutOfDate;
 import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
     show ExistingBackup;
 import 'package:tts_mod_vault/src/assets/asset_type.dart'
@@ -21,42 +27,72 @@ import 'package:tts_mod_vault/src/assets/asset_type.dart'
 import 'package:tts_mod_vault/src/library/loading/library_loader.dart'
     show loadLibrary;
 import 'package:tts_mod_vault/src/library/mod.dart'
-    show AudioAssetVisibility, Mod, ModTypeEnum;
+    show
+        AudioAssetVisibility,
+        InitialMod,
+        Mod,
+        ModTypeEnum,
+        libraryEntryKey;
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
     show
         InitialModsIsolateData,
         RenameModParams,
         UpdateUrlPrefixesParams,
         extractUrlsFromJson,
-        extractUrlsFromJsonString,
+        extractUrlsInIsolate,
+        extractUrlsFromJsonBytes,
+        filesToRename,
+        isUsableUrl,
+        replaceUrls,
         processInitialModsInIsolate,
-        renameAssetFile,
+        AssetRenamer,
         renameModSaveNameIsolate,
         buildAssetListsFromUrls,
         updateUrlPrefixesFilesIsolate;
+import 'package:tts_mod_vault/src/shared/platform/json_file.dart'
+    show copyFile, replaceJsonFile;
+import 'package:tts_mod_vault/src/shared/widgets/cover_image.dart'
+    show coverChanged;
+import 'package:tts_mod_vault/src/library/asset_users.dart' show AssetUsers;
 import 'package:tts_mod_vault/src/library/library_state.dart' show ModsState;
+import 'package:tts_mod_vault/src/assets/asset_file_map.dart' show AssetFileMap;
+import 'package:tts_mod_vault/src/assets/asset_index_state.dart'
+    show ExistingAssetsListsState;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show existingAssetListsProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
-    show backupCacheProvider, existingBackupsProvider;
+    show backupCacheProvider, backupProvider, existingBackupsProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
     show
+        changingEntriesProvider,
+        hiddenEntriesProvider,
+        libraryUrlsProvider,
         loadingMessageProvider,
+        selectedModTypeProvider,
         sortAndFilterProvider,
         refreshingSharedAssetsProvider,
-        multiModsProvider;
+        multiModsProvider,
+        urlCacheProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
     show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
+import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/storage/storage_providers.dart'
     show storageProvider;
 import 'package:tts_mod_vault/src/backups/backup_filename.dart'
-    show getBackupFilename, getBackupFilenameByMod;
+    show getBackupFilename, getBackupFilenameByMod, sanitizeFileName;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class ModsStateNotifier extends AsyncNotifier<ModsState> {
   @override
   Future<ModsState> build() async {
     return ModsState(mods: [], saves: [], savedObjects: []);
   }
+
+  /// After a failed load, the state still has the entries from before. Changing
+  /// them would publish them as a complete library, which allows cleanup.
+  bool get _isLoaded => state.asData != null;
 
   List<Mod> getAllMods() {
     return state.maybeWhen(
@@ -72,35 +108,46 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     void progress(String message) {
       ref.read(loadingMessageProvider.notifier).state = message;
     }
-    progress('Loading');
+    progress(appText.loading);
+    ref.read(logProvider.notifier).info(appText.loadingTheLibrary);
     state = const AsyncValue.loading();
+    AssetFoldersScan? assets;
+    _notIndexed.clear();
     try {
       if (persistDirectories) {
         await ref.read(directoriesProvider.notifier).saveDirectories();
       }
       final warnings = <String>[];
       if (clearCache) {
-        try {
-          await ref.read(storageProvider).clearAllModData();
-          await ref.read(backupCacheProvider).clear();
-        } catch (error) {
-          warnings.add('Could not clear the cache: $error');
+        // Each on its own, because a file of one may be in use.
+        for (final clear in [
+          ref.read(backupCacheProvider).clear,
+          ref.read(urlCacheProvider).clear,
+          ref.read(storageProvider).clearAllModData,
+        ]) {
+          try {
+            await clear();
+          } catch (error) {
+            warnings.add(appText.couldNotClearTheCache(error));
+          }
         }
       }
+      // The load waits for it later.
+      unawaited(ref.read(urlCacheProvider).open());
+      // Workers list the folders while this isolate goes on.
+      assets = ref.read(existingAssetListsProvider.notifier).startLoading();
       try {
         await ref.read(existingBackupsProvider.notifier).loadExistingBackups();
       } catch (error) {
-        warnings.add('Could not load backups: $error');
+        warnings.add(appText.couldNotLoadBackups(error));
       }
-      progress('Loading existing asset files');
-      await ref
-          .read(existingAssetListsProvider.notifier)
-          .loadExistingAssetsLists();
       final snapshot = await loadLibrary(
         directories: ref.read(directoriesProvider),
         settings: ref.read(settingsProvider),
-        existingAssets: ref.read(existingAssetListsProvider),
+        assetFolders: assets,
         storage: ref.read(storageProvider),
+        urls: ref.read(libraryUrlsProvider),
+        urlCache: ref.read(urlCacheProvider),
         attachBackup: _getModWithBackup,
         reportProgress: progress,
         initialWarnings: warnings,
@@ -114,35 +161,60 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       ref.read(sortAndFilterProvider.notifier).resetState();
       ref.read(sortAndFilterProvider.notifier).setFolders(allProcessedMods);
 
-      state = AsyncValue.data(snapshot);
+      state = AsyncValue.data(_notIndexed.isEmpty
+          ? snapshot
+          : _withSkippedPaths(snapshot, _notIndexed));
       final multiMods = ref.read(multiModsProvider);
 
       if (multiMods.length != 1 ||
           !allProcessedMods.any((mod) => mod.jsonFilePath == multiMods.first)) {
         resetSelectedMod();
       }
+      _logLoaded(state.requireValue);
     } catch (error, stack) {
+      ref
+          .read(logProvider.notifier)
+          .error(appText.libraryNotLoaded(failureReason(error)));
       state = AsyncValue.error(error, stack);
+    } finally {
+      assets?.cancel();
     }
     return state;
   }
 
-  Future<Map<String, String>> getUrlsByMod(
-    Mod mod, [
-    bool forceExtraction = false,
-  ]) async {
-    if (forceExtraction) {
-      return await extractUrlsFromJson(mod.jsonFilePath);
+  void _logLoaded(ModsState loaded) {
+    final log = ref.read(logProvider.notifier);
+    final counts = '${appText.modCount(loaded.mods.length)}, '
+        '${appText.saveCount(loaded.saves.length)}'
+        '${loaded.savedObjects.isEmpty ? '' : ', '
+            '${appText.savedObjectCount(loaded.savedObjects.length)}'}';
+    if (loaded.loadWarnings.isEmpty && loaded.skippedPaths.isEmpty) {
+      log.info(appText.libraryLoaded(counts));
+      return;
     }
-
-    return ref.read(storageProvider).getModUrls(mod.entryKey) ??
-        await extractUrlsFromJson(mod.jsonFilePath);
+    final skipped = loaded.skippedPaths.length;
+    log.warning(
+      appText.libraryPartiallyLoaded(
+        counts,
+        skipped > 0 ? appText.andSkipped(skipped) : '',
+      ),
+      details: {
+        if (loaded.loadWarnings.isNotEmpty)
+          appText.detailProblems: loaded.loadWarnings.join('\n'),
+        if (skipped > 0)
+          appText.detailSkipped: [
+            for (final MapEntry(key: path, value: reason)
+                in loaded.skippedPaths.entries)
+              '$path ($reason)',
+          ].join('\n'),
+      },
+    );
   }
 
   // TODO remove & replace with getCompleteMod + updateMod?
   Future<Mod> updateSelectedMod(Mod selectedMod) async {
     try {
-      if (!state.hasValue) return selectedMod;
+      if (!_isLoaded) return selectedMod;
 
       final modList = switch (selectedMod.modType) {
         ModTypeEnum.mod => state.value!.mods,
@@ -157,28 +229,12 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       if (modIndex == -1) return selectedMod;
 
       final urls =
-          ref.read(storageProvider).getModUrls(selectedMod.entryKey) ??
+          ref.read(libraryUrlsProvider)[selectedMod.entryKey]?.toMap() ??
           await extractUrlsFromJson(selectedMod.jsonFilePath);
 
       final updatedMod = await getCompleteMod(selectedMod, urls);
-
-      final updatedList = [...modList];
-      updatedList[modIndex] = updatedMod;
-
-      switch (selectedMod.modType) {
-        case ModTypeEnum.mod:
-          state = AsyncValue.data(state.value!.copyWith(mods: updatedList));
-          break;
-        case ModTypeEnum.save:
-          state = AsyncValue.data(state.value!.copyWith(saves: updatedList));
-          break;
-        case ModTypeEnum.savedObject:
-          state = AsyncValue.data(
-            state.value!.copyWith(savedObjects: updatedList),
-          );
-          break;
-      }
-
+      // Checks the state again. A load may have ended meanwhile.
+      updateMod(updatedMod);
       return updatedMod;
     } catch (e, stack) {
       debugPrint('updateSelectedMod error: $e');
@@ -190,7 +246,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
   void updateMod(Mod mod) {
     try {
-      if (!state.hasValue) return;
+      if (!_isLoaded) return;
 
       final modList = switch (mod.modType) {
         ModTypeEnum.mod => state.value!.mods,
@@ -239,7 +295,10 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   /// Returns the published entry, or null when the library or file is unavailable.
   /// Workshop batches can report an indexing error without losing other entries.
   Future<Mod?> indexSingleMod(String jsonFilePath, ModTypeEnum modType) async {
-    if (!state.hasValue) return null;
+    if (!_isLoaded) {
+      _notIndexed.add(jsonFilePath);
+      return null;
+    }
     try {
       final indexed = await _indexEntry(jsonFilePath, modType);
       if (indexed == null) _recordSkippedPath(jsonFilePath);
@@ -252,16 +311,29 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
   void _recordSkippedPath(String path) {
     final snapshot = state.asData?.value;
-    if (snapshot == null) return;
-    state = AsyncValue.data(ModsState(
-      mods: snapshot.mods,
-      saves: snapshot.saves,
-      savedObjects: snapshot.savedObjects,
-      loadWarnings: snapshot.loadWarnings,
-      skippedPaths: {...snapshot.skippedPaths, path: 'Refresh to retry indexing'},
-      scanIncomplete: true,
-    ));
+    if (snapshot == null) {
+      _notIndexed.add(path);
+      return;
+    }
+    state = AsyncValue.data(_withSkippedPaths(snapshot, [path]));
   }
+
+  /// Entries that were added while a load was running, which may have missed
+  /// them.
+  final _notIndexed = <String>{};
+
+  ModsState _withSkippedPaths(ModsState snapshot, Iterable<String> paths) =>
+      ModsState(
+        mods: snapshot.mods,
+        saves: snapshot.saves,
+        savedObjects: snapshot.savedObjects,
+        loadWarnings: snapshot.loadWarnings,
+        skippedPaths: {
+          ...snapshot.skippedPaths,
+          for (final path in paths) path: appText.refreshToRetryIndexing,
+        },
+        scanIncomplete: true,
+      );
 
   Future<Mod?> _indexEntry(String jsonFilePath, ModTypeEnum modType) async {
 
@@ -281,8 +353,11 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
     final newMod = initialMod.first;
 
-    // Get URLs and complete mod data
-    final urls = await extractUrlsFromJson(newMod.jsonFilePath);
+    // Reads it like a load does. A definition that can't be read, or is cut off,
+    // counts as skipped, because its files would look unused.
+    final read = await _readUrls(newMod);
+    if (read == null) return null;
+    final urls = read.toMap();
     final tempMod = Mod.fromInitial(
       newMod,
       assetLists: AssetLists(
@@ -302,7 +377,9 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     );
     final completeMod = await getCompleteMod(tempMod, urls);
 
-    await ref.read(storageProvider).saveModCache([newMod.cacheUpdate(urls)]);
+    // A load may have started meanwhile, or failed.
+    if (!_isLoaded) return null;
+    ref.read(libraryUrlsProvider).setScanned(newMod.entryKey, read);
 
     // Add to appropriate list or replace if already exists
     final currentState = state.value!;
@@ -361,63 +438,103 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         break;
     }
 
-    // Set as selected mod
-    setSelectedMod(completeMod);
+    // The details only show entries of the current tab.
+    if (ref.read(selectedModTypeProvider) == modType) {
+      setSelectedMod(completeMod);
+    }
     return completeMod;
   }
 
   /// Copies a save's JSON file (and its sibling image) into [targetFolder] using
   /// [fileName] as the new base name, then registers it as a mod.
   ///
-  /// Returns a result message describing the outcome. If a file with the chosen
-  /// name already exists in [targetFolder], nothing is copied and a warning
-  /// message is returned.
-  Future<String> saveAsMod(
+  /// The log has the outcome. If a file with the chosen name already exists in
+  /// [targetFolder], nothing is copied.
+  Future<void> saveAsMod(
     Mod save,
     String targetFolder,
     String fileName,
   ) async {
+    final log = ref.read(logProvider.notifier);
+    void logFailure(String reason) => log.error(
+        appText.notSavedAsMod(save.saveName, reason),
+        details: {appText.detailFolder: targetFolder},
+        mod: save);
     try {
-      // Strip any user-typed extension to avoid e.g. ".json.json"
-      final baseName = p.basenameWithoutExtension(fileName.trim());
-      if (baseName.isEmpty) {
-        return 'Please enter a valid file name';
+      // Strip a typed .json, but nothing else, as in "Game v1.5".
+      final typed = p.basename(fileName.trim());
+      final baseName = p.extension(typed).toLowerCase() == '.json'
+          ? p.withoutExtension(typed)
+          : typed;
+      if (baseName.isEmpty || typed.toLowerCase() == '.json') {
+        logFailure(appText.fileNameInvalid);
+        return;
       }
 
       final targetPath = p.join(targetFolder, '$baseName.json');
 
       // Warn and abort on collision instead of overwriting
       if (File(targetPath).existsSync()) {
-        return 'A file named "$baseName.json" already exists in the target folder';
+        logFailure(appText.jsonExistsInFolder(baseName));
+        return;
+      }
+
+      final imagePath = p.join(targetFolder, '$baseName.png');
+      if ((save.imageFilePath ?? '').isNotEmpty &&
+          File(imagePath).existsSync()) {
+        logFailure(appText.imageExistsInFolder(baseName));
+        return;
       }
 
       // Ensure the target folder exists
       await Directory(targetFolder).create(recursive: true);
 
       // Copy the JSON file
-      await File(save.jsonFilePath).copy(targetPath);
+      await copyFile(File(save.jsonFilePath), targetPath);
 
       // Copy the sibling image if present (failure does not abort the operation)
       if (save.imageFilePath != null && save.imageFilePath!.isNotEmpty) {
         try {
           final imageSource = File(save.imageFilePath!);
           if (imageSource.existsSync()) {
-            await imageSource.copy(p.join(targetFolder, '$baseName.png'));
+            await copyFile(imageSource, imagePath);
+            coverChanged(imagePath);
           }
         } catch (e) {
-          debugPrint('saveAsMod - image copy failed: $e');
+          log.warning(
+              appText.imageNotCopied(save.saveName, failureReason(e)),
+              mod: save);
         }
       }
 
       // Register the copied file as a mod
-      await addSingleMod(targetPath, ModTypeEnum.mod);
-
-      return '${save.saveName} saved as mod successfully';
+      Mod? added;
+      var reason = '';
+      try {
+        added = await indexSingleMod(targetPath, ModTypeEnum.mod);
+      } catch (error) {
+        reason = failureReason(error);
+      }
+      if (added == null) {
+        log.warning(
+          appText.savedNotInLibrary(save.saveName),
+          details: {
+            appText.detailSavedTo: targetPath,
+            if (reason.isNotEmpty) appText.detailReason: reason,
+          },
+        );
+        return;
+      }
+      log.success(appText.savedAsMod(save.saveName),
+          details: {appText.detailSavedTo: targetPath});
     } catch (e) {
-      debugPrint('saveAsMod error: $e');
-      return 'Failed to save as mod: $e';
+      logFailure(failureReason(e));
     }
   }
+
+  /// After the backup names that belong to the entries changed.
+  void matchBackupsAgain() =>
+      updateModsBatch(getAllMods().map(_getModWithBackup).toList());
 
   Mod _getModWithBackup(Mod mod) {
     try {
@@ -447,6 +564,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         ),
         backup: backup,
         invalidUrls: mod.invalidUrls,
+        entryKey: mod.entryKey,
       );
     } catch (e) {
       return mod;
@@ -504,8 +622,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     ExistingBackupStatusEnum backupStatus = ExistingBackupStatusEnum.noBackup;
 
     if (backup != null) {
-      if (dateTimeStamp == null ||
-          backup.lastModifiedTimestamp > int.parse(dateTimeStamp)) {
+      if (!isBackupOutOfDate(backup.lastModifiedTimestamp, dateTimeStamp)) {
         if (backup.totalAssetCount != existingAssetCount) {
           backupStatus = ExistingBackupStatusEnum.assetCountMismatch;
         } else {
@@ -521,17 +638,17 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
   /// Finds all mods that reference any of the [affectedFilenames] and
   /// re-processes their asset lists against the current existingAssetListsProvider.
   /// Skips [excludeEntryKey] (typically the already-updated selected mod).
-  /// Heavy computation runs in isolates to avoid UI lag.
+  /// Heavy computation runs in an isolate to avoid UI lag.
   Future<void> refreshModsWithSharedAssets(
     Set<String> affectedFilenames, {
     String? excludeEntryKey,
   }) async {
-    if (!state.hasValue || affectedFilenames.isEmpty) return;
+    if (!_isLoaded || affectedFilenames.isEmpty) return;
 
     ref.read(refreshingSharedAssetsProvider.notifier).state = true;
     try {
       // 1. Read all data on UI thread (fast provider reads)
-      final allModUrls = ref.read(storageProvider).getAllModUrls();
+      final allModUrls = ref.read(libraryUrlsProvider).all;
       final existingAssets = ref.read(existingAssetListsProvider);
       final ignoreAudioGlobal = ref.read(settingsProvider).ignoreAudioAssets;
       final allMods = getAllMods();
@@ -540,33 +657,18 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         modAudioPreferences[mod.entryKey] = mod.audioVisibility;
       }
 
-      // 2. Find affected mods in isolate
-      final affectedEntryKeys = await Isolate.run(
-        () => _findAffectedModsStatic(
-          allModUrls,
-          affectedFilenames,
-          excludeEntryKey,
-        ),
+      // 2. Find affected mods and recompute their asset lists in an isolate
+      final recomputedResults = await _recomputeAffectedInWorker(
+        affectedFilenames: affectedFilenames,
+        excludeEntryKey: excludeEntryKey,
+        allModUrls: allModUrls,
+        files: existingAssets,
+        ignoreAudioGlobal: ignoreAudioGlobal,
+        modAudioPreferences: modAudioPreferences,
       );
+      if (recomputedResults.isEmpty) return;
 
-      if (affectedEntryKeys.isEmpty) return;
-
-      // 3. Recompute asset lists in isolate
-      final recomputedResults = await Isolate.run(
-        () => _recomputeAffectedModAssetsStatic(
-          affectedEntryKeys: affectedEntryKeys,
-          allModUrls: allModUrls,
-          assetBundles: existingAssets.assetBundles,
-          audio: existingAssets.audio,
-          images: existingAssets.images,
-          models: existingAssets.models,
-          pdf: existingAssets.pdf,
-          ignoreAudioGlobal: ignoreAudioGlobal,
-          modAudioPreferences: modAudioPreferences,
-        ),
-      );
-
-      // 4. Apply updates in a single batch on UI thread
+      // 3. Apply updates in a single batch on UI thread
       final recomputedMap = <String, (AssetLists, int, int, bool)>{};
       for (final result in recomputedResults) {
         recomputedMap[result.$1] = (result.$2, result.$3, result.$4, result.$5);
@@ -610,80 +712,48 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     }
   }
 
-  /// Finds which mod entryKeys reference any of the affected filenames.
-  /// Runs in an isolate.
-  static Set<String> _findAffectedModsStatic(
-    Map<String, Map<String, String>?> allModUrls,
-    Set<String> affectedFilenames,
-    String? excludeEntryKey,
-  ) {
-    final affectedEntryKeys = <String>{};
-    final affectedKeys = affectedFilenames.map(assetStemKey).toSet();
-
-    for (final entry in allModUrls.entries) {
-      final entryKey = entry.key;
-      if (entryKey == excludeEntryKey) continue;
-
-      final urls = entry.value;
-      if (urls == null) continue;
-
-      for (final url in urls.keys) {
-        if (affectedKeys.contains(assetUrlKey(url))) {
-          affectedEntryKeys.add(entryKey);
-          break;
-        }
-      }
-    }
-
-    return affectedEntryKeys;
-  }
-
-  /// Recomputes asset lists for affected mods. Runs in an isolate.
-  static List<(String, AssetLists, int, int, bool)>
-  _recomputeAffectedModAssetsStatic({
-    required Set<String> affectedEntryKeys,
-    required Map<String, Map<String, String>?> allModUrls,
-    required Map<String, String> assetBundles,
-    required Map<String, String> audio,
-    required Map<String, String> images,
-    required Map<String, String> models,
-    required Map<String, String> pdf,
+  // Static, because a closure in the method would also send the notifier.
+  static Future<List<(String, AssetLists, int, int, bool)>>
+  _recomputeAffectedInWorker({
+    required Set<String> affectedFilenames,
+    required String? excludeEntryKey,
+    required Map<String, EntryUrls> allModUrls,
+    required ExistingAssetsListsState files,
     required bool ignoreAudioGlobal,
     required Map<String, AudioAssetVisibility> modAudioPreferences,
-  }) {
+  }) => Isolate.run(() {
+    // A large library has over a million URLs. This compares them in place.
+    // Creating a string and its key for each takes seconds.
+    final affected = AssetFileMap.ofStems(affectedFilenames);
     final results = <(String, AssetLists, int, int, bool)>[];
 
-    for (final entryKey in affectedEntryKeys) {
-      final urls = allModUrls[entryKey];
-      if (urls == null) continue;
+    for (final MapEntry(key: entryKey, value: urls) in allModUrls.entries) {
+      if (entryKey == excludeEntryKey) continue;
+      var isAffected = false;
+      urls.visit((_, from, to) {
+        isAffected = isAffected || affected.hasFileForUrl(urls.text, from, to);
+      });
+      if (!isAffected) continue;
 
-      final assetData = buildAssetListsFromUrls(
-        urls,
-        assetBundles,
-        audio,
-        images,
-        models,
-        pdf,
+      final (lists, count, existing, hasAudio) = buildAssetListsFromUrls(
+        urls.toMap(),
+        files.assetBundles,
+        files.audio,
+        files.images,
+        files.models,
+        files.pdf,
         ignoreAudioGlobal,
         entryKey,
         modAudioPreferences,
       );
-
-      results.add((
-        entryKey,
-        assetData.$1,
-        assetData.$2,
-        assetData.$3,
-        assetData.$4,
-      ));
+      results.add((entryKey, lists, count, existing, hasAudio));
     }
-
     return results;
-  }
+  });
 
   /// Updates multiple mods in a single state mutation, triggering only one rebuild.
   void updateModsBatch(List<Mod> updatedMods) {
-    if (!state.hasValue || updatedMods.isEmpty) return;
+    if (!_isLoaded || updatedMods.isEmpty) return;
 
     try {
       final updatedByPath = <String, Mod>{};
@@ -770,7 +840,12 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     return updatedMod;
   }
 
-  Future<void> updateModInvalidUrls(Mod mod, List<String> invalidUrls) async {
+  /// Keeps the result of a check until the app closes. Without invalid URLs,
+  /// one that isn't [isComplete] would look as if everything were fine, so it
+  /// isn't kept.
+  void updateModInvalidUrls(Mod mod, List<String> found,
+      {bool isComplete = true}) {
+    final invalidUrls = isComplete || found.isNotEmpty ? found : null;
     final updatedMod = Mod(
       modType: mod.modType,
       jsonFilePath: mod.jsonFilePath,
@@ -791,13 +866,17 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       invalidUrls: invalidUrls,
     );
     updateMod(updatedMod);
-    await ref
-        .read(storageProvider)
-        .saveModInvalidUrls(
-          mod.entryKey,
-          mod.lastModifiedTimestamp,
-          invalidUrls,
-        );
+    final storage = ref.read(storageProvider);
+    if (invalidUrls == null) {
+      storage.deleteModInvalidUrls(mod.entryKey);
+      return;
+    }
+    storage.saveModInvalidUrls(
+      mod.entryKey,
+      mod.lastModifiedTimestamp,
+      invalidUrls,
+      revision: ref.read(libraryUrlsProvider)[mod.entryKey]?.revision ?? '',
+    );
   }
 
   Future<void> setAudioVisibility(
@@ -811,7 +890,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     final entry = currentEntry();
     if (entry == null || entry.audioVisibility == visibility) return;
     final storage = ref.read(storageProvider);
-    final urls = storage.getModUrls(entry.entryKey) ??
+    final urls = ref.read(libraryUrlsProvider)[entry.entryKey]?.toMap() ??
         await extractUrlsFromJson(entry.jsonFilePath);
     await storage.setModAudioPreference(entry.entryKey, visibility);
 
@@ -896,18 +975,17 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
     for (final element in data.entries) {
       for (final assetType in AssetTypeEnum.values) {
-        if (assetType.subtypes.contains(element.value)) {
+        if (isAssetOfType(element.value, assetType)) {
           // Determine if audio should be ignored for this specific mod
           if (assetType == AssetTypeEnum.audio) {
             hasAudioInJson = true;
 
             if (ignoreAudio) {
-              break; // Skip adding to urlsByType
+              continue; // Skip adding to urlsByType
             }
           }
 
           urlsByType[assetType]!.add(element.key);
-          break;
         }
       }
     }
@@ -944,9 +1022,11 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     ref.read(multiModsProvider.notifier).state = {};
   }
 
+  /// The log has the result.
   Future<void> deleteMod(Mod mod) async {
+    final log = ref.read(logProvider.notifier);
     try {
-      if (!state.hasValue) return;
+      if (!_isLoaded) return;
 
       // Delete JSON file
       final jsonFile = File(mod.jsonFilePath);
@@ -957,13 +1037,24 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
       // Delete image file if it exists
       if (mod.imageFilePath != null) {
         final imageFile = File(mod.imageFilePath!);
-        if (await imageFile.exists()) {
-          await imageFile.delete();
+        try {
+          if (await imageFile.exists()) await imageFile.delete();
+        } on FileSystemException catch (error) {
+          // The entry is gone all the same.
+          log.warning(
+              appText.imageNotDeleted(mod.saveName, failureReason(error)),
+              details: {appText.detailFile: imageFile.path},
+              mod: mod);
         }
       }
 
       // Clean up cached storage data
       await ref.read(storageProvider).deleteMod(mod.entryKey);
+      ref.read(libraryUrlsProvider).remove(mod.entryKey);
+      log.success(appText.entryDeleted(mod.modType.label, mod.saveName),
+          details: {appText.detailFile: mod.jsonFilePath});
+      // A load may have started meanwhile, or failed.
+      if (!_isLoaded) return;
 
       // Remove from state
       final currentState = state.value!;
@@ -994,8 +1085,92 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
 
       resetSelectedMod();
     } catch (e) {
-      debugPrint('deleteMod error: $e');
-      rethrow;
+      log.error(
+        appText.fileNotDeleted(
+          mod.saveName,
+          mod.modType.label,
+          failureReason(e),
+        ),
+        mod: mod,
+      );
+    }
+  }
+
+  /// Null for a definition that is cut off, which then counts as skipped. Its
+  /// files would look unused.
+  Map<String, String>? _urlsOfComplete(String path, Uint8List bytes) {
+    try {
+      return extractUrlsFromJsonBytes(bytes);
+    } on FormatException {
+      _recordSkippedPath(path);
+      return null;
+    }
+  }
+
+  /// All URLs of an entry with their files, also audio that is hidden.
+  Map<String, List<String>> filesByUrl(Mod mod) {
+    final urls = ref.read(libraryUrlsProvider)[mod.entryKey]?.toMap();
+    final lists = urls == null
+        ? mod.assetLists
+        : _getAssetListsFromUrls(urls, AudioAssetVisibility.alwaysShow).$1;
+    final files = <String, List<String>>{};
+    for (final type in AssetTypeEnum.values) {
+      for (final asset in lists.ofType(type)) {
+        (files[asset.url] ??= []).addAll([?asset.filePath]);
+      }
+    }
+    return files;
+  }
+
+  /// Who uses [files], also among hidden entries. Call this before changing any
+  /// definition.
+  Future<AssetUsers> findAssetUsers(Set<String> files) async {
+    if (files.isEmpty) return AssetUsers.find(const {}, files);
+    try {
+      if (state.asData?.value.scanIncomplete != false) {
+        return AssetUsers.unknown();
+      }
+      final hidden = await ref.read(hiddenEntriesProvider).scan();
+      final urls = {...ref.read(libraryUrlsProvider).all, ...hidden.urls};
+      if (hidden.unreadable.isNotEmpty ||
+          getAllMods().any((mod) => urls[mod.entryKey] == null)) {
+        return AssetUsers.unknown();
+      }
+      return await AssetUsers.find(urls, files);
+    } catch (error) {
+      debugPrint('findAssetUsers error: $error');
+      return AssetUsers.unknown();
+    }
+  }
+
+  /// Each file that kept its name, which no longer fits the URL.
+  void logFailedRenames(Mod mod, Map<String, String> reasons) {
+    for (final MapEntry(key: path, value: reason) in reasons.entries) {
+      ref.read(logProvider.notifier).error(
+        appText.fileNotRenamed(mod.saveName, p.basename(path), reason),
+        details: {appText.detailFile: path},
+        mod: mod,
+      );
+    }
+  }
+
+  void _logUnreadable(Mod mod, {required bool isChanged}) => ref
+      .read(logProvider.notifier)
+      .error(
+        '${isChanged ? appText.urlsChangedFileIncomplete : appText.urlsNotUpdatedFileIncomplete}'
+        ': ${mod.saveName}',
+        mod: mod,
+      );
+
+  /// The app is busy until [change] ends, so that no backup or deletion starts
+  /// meanwhile.
+  Future<T> _whileChanging<T>(Future<T> Function() change) async {
+    final running = ref.read(changingEntriesProvider.notifier);
+    running.state++;
+    try {
+      return await change();
+    } finally {
+      if (running.mounted) running.state--;
     }
   }
 
@@ -1005,51 +1180,109 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     required AssetTypeEnum assetType,
     required String newAssetUrl,
     required bool renameFile,
-  }) async {
+  }) =>
+      _whileChanging(() => _updateModAsset(
+          selectedMod, oldAsset, assetType, newAssetUrl, renameFile));
+
+  Future<void> _updateModAsset(
+    Mod selectedMod,
+    Asset oldAsset,
+    AssetTypeEnum assetType,
+    String newAssetUrl,
+    bool renameFile,
+  ) async {
     try {
-      if (!state.hasValue) {
+      if (!_isLoaded) {
         return;
       }
 
-      await _replaceUrlInJsonFile(
-        selectedMod.jsonFilePath,
-        oldAsset.url,
-        newAssetUrl,
-      );
+      final libraryUrls = ref.read(libraryUrlsProvider);
+      final Mod completeMod;
+      Map<String, String>? urls;
+      final files = renameFile
+          ? filesByUrl(selectedMod)[oldAsset.url] ?? const <String>[]
+          : const <String>[];
+      libraryUrls.beginEdit(selectedMod.entryKey);
+      try {
+        final users =
+            await findAssetUsers(files.map(AssetRenamer.keyOf).toSet());
+        await _replaceUrlInJsonFile(
+          selectedMod.jsonFilePath,
+          oldAsset.url,
+          newAssetUrl,
+        );
+        final jsonURLs = _urlsOfComplete(selectedMod.jsonFilePath,
+            await File(selectedMod.jsonFilePath).readAsBytes());
+        if (jsonURLs == null) {
+          _logUnreadable(selectedMod, isChanged: true);
+          return;
+        }
 
-      if (renameFile && oldAsset.filePath != null) {
-        await renameAssetFile(oldAsset.filePath!, newAssetUrl);
-        await ref
-            .read(existingAssetListsProvider.notifier)
-            .setExistingAssetsListByType(assetType);
+        for (final file in files) {
+          // The entry itself can still have another link to the file.
+          final key = AssetRenamer.keyOf(file);
+          final used = users.usedByOthers(selectedMod.entryKey, {key});
+          final reason = await _renameInWorker(file, newAssetUrl,
+              jsonURLs.keys.map(assetUrlKey).contains(key) ? {key} : used);
+          if (reason != null) logFailedRenames(selectedMod, {file: reason});
+        }
+        if (files.isNotEmpty) {
+          await ref
+              .read(existingAssetListsProvider.notifier)
+              .loadExistingAssetsLists();
+        }
+
+        completeMod = await getCompleteMod(
+          selectedMod,
+          jsonURLs,
+          refreshLastModified: true,
+        );
+        urls = jsonURLs;
+      } finally {
+        libraryUrls.endEdit(selectedMod.entryKey, urls);
       }
 
-      final jsonURLs = await getUrlsByMod(selectedMod, true);
-      final completeMod = await getCompleteMod(
-        selectedMod,
-        jsonURLs,
-        refreshLastModified: true,
-      );
-
-      await ref
-          .read(storageProvider)
-          .updateModUrls(selectedMod.entryKey, jsonURLs);
-
       updateMod(completeMod);
+      ref
+          .read(logProvider.notifier)
+          .success(
+            appText.urlReplaced(selectedMod.saveName),
+            details: {
+              appText.detailOldUrl: oldAsset.url,
+              appText.detailNewUrl: newAssetUrl,
+            },
+            mod: selectedMod,
+          );
     } catch (e) {
-      debugPrint('updateModAsset error: $e');
-      state = AsyncValue.error(e, StackTrace.current);
+      ref
+          .read(logProvider.notifier)
+          .error(
+            appText.urlNotReplaced(selectedMod.saveName, failureReason(e)),
+            details: {
+              appText.detailOldUrl: oldAsset.url,
+              appText.detailNewUrl: newAssetUrl,
+            },
+            mod: selectedMod,
+          );
     }
   }
 
   /// Renames the mod by replacing the top-level "SaveName" value in its JSON
-  /// file. Returns `false` when the file has no "SaveName" property (e.g. saved
-  /// objects), in which case nothing is changed.
+  /// file. Returns `false` when that failed, or when the file has no "SaveName"
+  /// property (e.g. saved objects) and nothing is changed. The log says which.
   Future<bool> renameMod(
     Mod mod,
     String newSaveName, {
     bool renameBackup = false,
-  }) async {
+  }) =>
+      _whileChanging(() => _renameMod(mod, newSaveName, renameBackup));
+
+  Future<bool> _renameMod(
+      Mod mod, String newSaveName, bool renameBackup) async {
+    if (mod.modType == ModTypeEnum.savedObject) {
+      return _renameSavedObject(mod, newSaveName.trim(), renameBackup);
+    }
+    final log = ref.read(logProvider.notifier);
     try {
       final trimmedName = newSaveName.trim();
 
@@ -1058,13 +1291,23 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         RenameModParams(mod.jsonFilePath, trimmedName),
       );
 
-      if (!renamed) return false;
+      if (!renamed) {
+        log.warning(
+            appText.entryHasNoName(mod.saveName),
+            mod: mod);
+        return false;
+      }
+
+      // The same URLs, but no longer from the file as it was scanned.
+      final libraryUrls = ref.read(libraryUrlsProvider);
+      final urls = libraryUrls[mod.entryKey];
+      if (urls != null) libraryUrls.setEdited(mod.entryKey, urls.toMap());
 
       final fileStat = await File(mod.jsonFilePath).stat();
 
       // Rename the matching backup so it keeps matching the mod under its new
       // name, preserving whichever filename form the existing backup used.
-      var updatedBackup = mod.backup;
+      ExistingBackup? renamedBackup;
       if (renameBackup && mod.backup != null) {
         final usedForce =
             mod.backup!.filename == getBackupFilenameByMod(mod, true) &&
@@ -1077,14 +1320,8 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
           forceIncludeJsonFilename: usedForce,
         );
 
-        if (newBackupFilename != mod.backup!.filename) {
-          final renamedBackup = await ref
-              .read(existingBackupsProvider.notifier)
-              .renameBackupFile(mod.backup!, newBackupFilename);
-          if (renamedBackup != null) {
-            updatedBackup = renamedBackup;
-          }
-        }
+        renamedBackup =
+            await _renameBackup(mod, trimmedName, newBackupFilename);
       }
 
       // Creating a new Mod object because copyWith returns the previous backup
@@ -1099,7 +1336,7 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         lastModifiedTimestamp: fileStat.modified.microsecondsSinceEpoch ~/ 1000,
         dateTimeStamp: mod.dateTimeStamp,
         imageFilePath: mod.imageFilePath,
-        backup: updatedBackup,
+        backup: renamedBackup ?? mod.backup,
         backupStatus: mod.backupStatus,
         assetLists: mod.assetLists,
         assetCount: mod.assetCount,
@@ -1109,11 +1346,148 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
         invalidUrls: mod.invalidUrls,
       );
 
-      updateMod(updatedMod);
+      if (renamedBackup != null) {
+        updateMod(updatedMod);
+      } else {
+        // The backup with the old name can belong to another entry.
+        await updateModBackup(updatedMod);
+      }
+      log.success(appText.entryRenamed(mod.saveName, trimmedName),
+          mod: updatedMod);
       return true;
     } catch (e) {
-      debugPrint('renameMod error: $e');
+      log.error(
+        appText.entryNotRenamed(mod.saveName, failureReason(e)),
+        mod: mod,
+      );
       return false;
+    }
+  }
+
+  /// Gives the backup of [mod] another [filename], for its new [name]. [mod] is
+  /// the entry as it was before. Returns null if the backup keeps its name.
+  Future<ExistingBackup?> _renameBackup(
+      Mod mod, String name, String filename) async {
+    final backup = mod.backup!;
+    if (backup.filename == filename) return null;
+    final log = ref.read(logProvider.notifier);
+    final details = {appText.detailBackup: backup.filepath};
+    final other = await ref
+        .read(backupProvider.notifier)
+        .sharedBackups()
+        .otherOwner(backup.filepath, mod);
+    if (other != null) {
+      log.warning(appText.backupOfOtherNotRenamed(backup.filename, other.name),
+          details: details, mod: mod);
+      return null;
+    }
+    final renamed = await ref
+        .read(existingBackupsProvider.notifier)
+        .renameBackupFile(backup, filename);
+    if (renamed == null) {
+      log.warning(appText.backupNotRenamed(backup.filename, name),
+          details: details, mod: mod);
+    }
+    return renamed;
+  }
+
+  /// The game and the Vault name a saved object after its file.
+  Future<bool> _renameSavedObject(
+      Mod mod, String name, bool renameBackup) async {
+    final log = ref.read(logProvider.notifier);
+    bool fail(String reason) {
+      log.error(appText.entryNotRenamed(mod.saveName, reason), mod: mod);
+      return false;
+    }
+
+    try {
+      if (!_isLoaded) return false;
+      if (name.isEmpty || sanitizeFileName('$name.json') != '$name.json') {
+        return fail(appText.fileNameInvalid);
+      }
+      final folder = p.dirname(mod.jsonFilePath);
+      final jsonPath = p.join(folder, '$name.json');
+      final imagePath = p.join(folder, '$name.png');
+      final image = mod.imageFilePath;
+      final hasImage = image != null && File(image).existsSync();
+      // Only the case may differ, which is the same file on most disks.
+      bool isTaken(String path, String old) =>
+          File(path).existsSync() && !FileSystemEntity.identicalSync(path, old);
+      if (isTaken(jsonPath, mod.jsonFilePath)) {
+        return fail(appText.jsonExistsInFolder(name));
+      }
+      if (hasImage && isTaken(imagePath, image)) {
+        return fail(appText.imageExistsInFolder(name));
+      }
+
+      await File(mod.jsonFilePath).rename(jsonPath);
+      if (hasImage) {
+        try {
+          await File(image).rename(imagePath);
+          coverChanged(imagePath);
+        } on FileSystemException catch (error) {
+          log.warning(
+              appText.imageNotCopied(mod.saveName, failureReason(error)),
+              mod: mod);
+        }
+      }
+
+      // The place of an entry is its identity.
+      final key = libraryEntryKey(mod.modType, jsonPath);
+      final storage = ref.read(storageProvider);
+      final libraryUrls = ref.read(libraryUrlsProvider);
+      final urls = libraryUrls[mod.entryKey];
+      if (key != mod.entryKey) await storage.deleteMod(mod.entryKey);
+      // Also without a choice, because an earlier file can have left one.
+      await storage.setModAudioPreference(key, mod.audioVisibility);
+      if (mod.invalidUrls case final invalid?) {
+        storage.saveModInvalidUrls(
+            key, mod.lastModifiedTimestamp, invalid,
+            revision: urls?.revision ?? '');
+      } else {
+        storage.deleteModInvalidUrls(key);
+      }
+      if (renameBackup && mod.backup != null) {
+        final filename = getBackupFilename(
+          saveName: name,
+          jsonFileName: name,
+          modType: mod.modType,
+          forceIncludeJsonFilename: false,
+        );
+        await _renameBackup(mod, name, filename);
+      }
+
+      libraryUrls.remove(mod.entryKey);
+      if (urls != null) libraryUrls.setScanned(key, urls);
+      final updated = _getModWithBackup(Mod(
+        modType: mod.modType,
+        jsonFilePath: jsonPath,
+        jsonFileName: name,
+        parentFolderName: mod.parentFolderName,
+        saveName: name,
+        createdAtTimestamp: mod.createdAtTimestamp,
+        lastModifiedTimestamp: mod.lastModifiedTimestamp,
+        dateTimeStamp: mod.dateTimeStamp,
+        imageFilePath: File(imagePath).existsSync() ? imagePath : null,
+        backup: null,
+        backupStatus: ExistingBackupStatusEnum.noBackup,
+        assetLists: mod.assetLists,
+        assetCount: mod.assetCount,
+        existingAssetCount: mod.existingAssetCount,
+        hasAudioAssets: mod.hasAudioAssets,
+        audioVisibility: mod.audioVisibility,
+        invalidUrls: mod.invalidUrls,
+      ));
+      final current = state.requireValue;
+      state = AsyncValue.data(current.copyWith(savedObjects: [
+        for (final other in current.savedObjects)
+          other.jsonFilePath == mod.jsonFilePath ? updated : other,
+      ]));
+      setSelectedMod(updated);
+      log.success(appText.entryRenamed(mod.saveName, name), mod: updated);
+      return true;
+    } catch (error) {
+      return fail(failureReason(error));
     }
   }
 
@@ -1122,20 +1496,10 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     String oldUrl,
     String newUrl,
   ) async {
-    String jsonString = await File(filePath).readAsString();
-
-    final oldUrlAsCloudUrl = oldUrl.startsWith(newSteamUserContentUrl)
-        ? oldUrl.replaceFirst(newSteamUserContentUrl, oldCloudUrl)
-        : '';
-
-    final targetUrl =
-        oldUrlAsCloudUrl.isNotEmpty && jsonString.contains(oldUrlAsCloudUrl)
-        ? oldUrlAsCloudUrl
-        : oldUrl;
-
-    await File(
-      filePath,
-    ).writeAsString(jsonString.replaceAll(targetUrl, newUrl));
+    if (!isUsableUrl(newUrl)) throw FormatException(appText.urlNotUsable);
+    if (!await _replaceUrlInWorker(filePath, oldUrl, newUrl)) {
+      throw FormatException(appText.urlNotInFile);
+    }
   }
 
   Future<void> updateUrlPrefixes(
@@ -1143,38 +1507,105 @@ class ModsStateNotifier extends AsyncNotifier<ModsState> {
     List<String> oldPrefixes,
     String newPrefix,
     bool renameFile,
+  ) =>
+      _whileChanging(
+          () => _updateUrlPrefixes(mod, oldPrefixes, newPrefix, renameFile));
+
+  Future<void> _updateUrlPrefixes(
+    Mod mod,
+    List<String> oldPrefixes,
+    String newPrefix,
+    bool renameFile,
   ) async {
-    final assets = Map.fromEntries(
-      mod.getAllAssets().map((a) => MapEntry(a.url, a.filePath)),
-    );
+    final assets = filesByUrl(mod);
     final modJsonFilePath = mod.jsonFilePath;
 
-    final result = await compute(
-      updateUrlPrefixesFilesIsolate,
-      UpdateUrlPrefixesParams(
-        modJsonFilePath,
-        oldPrefixes,
-        newPrefix,
-        renameFile,
-        assets,
-      ),
-    );
-
-    if (result.updated) {
-      await ref
-          .read(existingAssetListsProvider.notifier)
-          .loadExistingAssetsLists();
-
-      final jsonURLs = extractUrlsFromJsonString(result.jsonString);
-      final completeMod = await getCompleteMod(
-        mod,
-        jsonURLs,
-        refreshLastModified: true,
+    final log = ref.read(logProvider.notifier);
+    final libraryUrls = ref.read(libraryUrlsProvider);
+    Mod? completeMod;
+    Map<String, String>? urls;
+    var failedRenames = 0;
+    log.info(appText.urlUpdateStarted(mod.saveName), mod: mod);
+    libraryUrls.beginEdit(mod.entryKey);
+    try {
+      if (!isUsableUrl(newPrefix)) throw FormatException(appText.urlNotUsable);
+      final files =
+          renameFile ? filesToRename(assets, oldPrefixes) : const <String>{};
+      final users = await findAssetUsers(files);
+      final result = await compute(
+        updateUrlPrefixesFilesIsolate,
+        UpdateUrlPrefixesParams(
+          modJsonFilePath,
+          oldPrefixes,
+          newPrefix,
+          renameFile,
+          assets,
+          usedByOthers: users.usedByOthers(mod.entryKey, files),
+        ),
       );
+      logFailedRenames(mod, result.failedRenames);
+      failedRenames = result.failedRenames.length;
+      final jsonURLs =
+          _urlsOfComplete(modJsonFilePath, utf8.encode(result.jsonString));
+      if (jsonURLs == null) {
+        _logUnreadable(mod, isChanged: result.updated);
+        return;
+      }
 
-      await ref.read(storageProvider).updateModUrls(mod.entryKey, jsonURLs);
+      if (result.updated) {
+        await ref
+            .read(existingAssetListsProvider.notifier)
+            .loadExistingAssetsLists();
+        completeMod = await getCompleteMod(
+          mod,
+          jsonURLs,
+          refreshLastModified: true,
+        );
+      }
+      urls = jsonURLs;
+    } catch (error) {
+      log.error(appText.urlsNotUpdated(mod.saveName, failureReason(error)),
+          mod: mod);
+      return;
+    } finally {
+      libraryUrls.endEdit(mod.entryKey, urls);
+    }
 
-      updateMod(completeMod);
+    if (completeMod == null) {
+      log.info(appText.urlUpdateNothingToChange(mod.saveName),
+          mod: mod);
+      return;
+    }
+    updateMod(completeMod);
+    if (failedRenames > 0) {
+      log.warning(
+        appText.urlUpdateFinishedNotRenamed(
+          mod.saveName,
+          appText.fileCount(failedRenames),
+        ),
+        mod: mod,
+      );
+    } else {
+      log.success(appText.urlUpdateFinished(mod.saveName), mod: mod);
     }
   }
 }
+
+/// Returns whether the definition had the URL.
+Future<bool> _replaceUrlInWorker(String path, String oldUrl, String newUrl) =>
+    Isolate.run(() async {
+      final file = File(path);
+      final (:json, :urls) = replaceUrls(
+          await file.readAsString(), [oldUrl], {oldUrl: newUrl});
+      if (urls.isEmpty) return false;
+      await replaceJsonFile(file, json, mustParse: false);
+      return true;
+    });
+
+Future<String?> _renameInWorker(
+        String file, String newUrl, Set<String>? used) =>
+    Isolate.run(() => AssetRenamer(used).rename(file, newUrl));
+
+// On its own, so that the closure carries nothing but [entry] along.
+Future<EntryUrls?> _readUrls(InitialMod entry) => Isolate.run(
+    () => extractUrlsInIsolate([entry]).urls[entry.entryKey]);

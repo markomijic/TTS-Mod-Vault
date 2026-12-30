@@ -8,7 +8,7 @@ A cross-platform mod backup and download tool for Tabletop Simulator on Windows,
 
 ## Alternative to TTS Mod Backup
 
-TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://www.nexusmods.com/tabletopsimulator/mods/263), which is no longer updated. TTS Mod Vault imports .ttsmod files created by either tool, runs on all major platforms (not just Windows), and includes additional features like images viewing, backups tab and more.
+TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://www.nexusmods.com/tabletopsimulator/mods/263), which is no longer updated. TTS Mod Vault imports .ttsmod files created by either tool, runs on all major platforms (not just Windows), and includes additional features like images viewing, backup browsing and more.
 
 ## Download
 
@@ -21,7 +21,7 @@ TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://
 
 - **Download** – Download all assets to the local cache used by Tabletop Simulator
 - **Backup** – Verify each new .ttsmod archive before replacing an existing backup. Check warnings for missing or ambiguous assets that were skipped.
-- **Backups tab** – Browse and manage all your backup files
+- **Backups** – Browse all your backup files next to your mods and saves, see what's inside each, and import or delete several at once
 - **Import Backups** – Import .ttsmod files created by TTS Mod Vault or TTS Mod Backup
 - **JSON Import** – Import mod JSON files directly
 - **Backup state** – See which mods have a backup file and whether it is out of date or up to date
@@ -33,7 +33,7 @@ TTS Mod Vault is an actively maintained alternative to [TTS Mod Backup](https://
 - Download, backup, update mods, delete assets, update URLs
 - **Multi-select** – Select multiple mods for bulk actions
 
-If you enable asset deletion after a bulk backup, the deletion policy also applies to entries skipped because a backup already exists. The Vault does not recheck those older archives before deleting files. Leave deletion off to keep local assets.
+If you enable asset deletion after a bulk backup, it only applies to entries that got a new backup in that run. If an existing backup is kept, all local files of that entry stay. If two entries would get the same backup file name in one bulk backup, only the first is backed up. The log names both, and nothing is deleted for the second. Later bulk backups also leave a backup alone if it could belong to another entry with the same backup file name. A single backup asks first. Leave deletion off to keep local assets.
 
 ### URL Management
 
@@ -46,11 +46,13 @@ If you enable asset deletion after a bulk backup, the deletion policy also appli
 
 ### Sort, Filter & Browse
 
+- Show mods, saves and backups as a grid or a list, in three sizes, with **View** above them
 - Sort by A-Z, newest, missing assets, or recently updated
 - Filter by folders, backup state, asset status, and asset type
 - Filter mods by backup asset count mismatch
 - **Search assets** – Search through assets of a selected mod
 - **View Images** – View all downloaded images of a specific mod in one place
+- **Adjustable layout** – Drag the line next to the asset view to change its width. Your choice is kept between starts
 - **Open Files** – Open Audio, Images, and PDF files directly
 
 ### Mod & Asset Management
@@ -61,7 +63,15 @@ If you enable asset deletion after a bulk backup, the deletion policy also appli
 ### Cache & Cleanup
 
 - Remove unused cached files that aren't part of your installed mods, saves, or saved objects
-- **Mod and Backup information caching** – Faster loading times with cached mod and backup data
+- **Link caching** – Later starts only read mods that are new or changed. The cache is with the app's other data in `TTS Mod Vault` in your documents and can take over 100 MB with thousands of mods. **Clear Vault cache** empties it
+- **Backup information caching** – Faster loading times with cached backup data
+
+### Log
+
+- See when each action started, how it ended and every file that failed, in a panel below the list
+- Filter by text or level, copy the details of a failure and go to its mod
+- New warnings and errors are counted until you open the panel, so nothing is missed while you're away
+- The last five runs are kept in log files of up to 1 MB each. They contain mod names, URLs and folder paths. Check them before you share one
 
 ### Settings & Configuration
 
@@ -80,6 +90,8 @@ Download the latest `.zip` from [GitHub Releases](https://github.com/markomijic/
 Download the Linux package from [GitHub Releases](https://github.com/markomijic/TTS-Mod-Vault/releases). Extract the ZIP if provided. For an AppImage, mark it executable and run it. For a folder containing the executable, keep `data/` and `lib/` alongside it.
 
 ### macOS (Apple Silicon)
+
+Requires macOS 12 or newer.
 
 Download the macOS ZIP from [GitHub Releases](https://github.com/markomijic/TTS-Mod-Vault/releases), extract it, open the enclosed `.dmg`, and drag TTS Mod Vault to your Applications folder.
 

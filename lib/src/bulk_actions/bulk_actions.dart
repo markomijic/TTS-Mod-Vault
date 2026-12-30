@@ -1,13 +1,27 @@
+import 'dart:io' show FileStat;
+
 import 'package:tts_mod_vault/src/downloads/download.dart'
     show DownloadStatus;
 import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:hooks_riverpod/hooks_riverpod.dart' show Ref;
 import 'package:hooks_riverpod/legacy.dart' show StateNotifier;
 import 'package:path/path.dart' as p;
+import 'package:tts_mod_vault/src/backups/backup_filename.dart'
+    show getBackupFilenameByMod;
 import 'package:tts_mod_vault/src/backups/backup_state.dart'
-    show BackupOutcome, BackupStatusEnum;
-import 'package:tts_mod_vault/src/backups/backup_status.dart'
-    show ExistingBackupStatusEnum;
+    show BackupStatusEnum;
+import 'package:tts_mod_vault/src/backups/catalog/existing_backup.dart'
+    show ExistingBackup;
+import 'package:tts_mod_vault/src/backups/creation/backup_target.dart'
+    show
+        BulkBackupPlan,
+        KeepBackup,
+        SharedBackups,
+        WriteBackup,
+        WrittenBackups,
+        isPathTaken,
+        planBulkBackup,
+        ownerOf;
 import 'package:tts_mod_vault/src/backups/restore/import_backup.dart'
     show JsonConflictChoice, JsonImportConflict;
 import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
@@ -18,30 +32,35 @@ import 'package:tts_mod_vault/src/bulk_actions/bulk_actions_state.dart'
         BulkBackupBehaviorEnum,
         PostBackupDeletionEnum;
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_update_result.dart'
-    show ModUpdateResult;
+    show ModUpdateResult, ModUpdateStatus;
 import 'package:tts_mod_vault/src/bulk_actions/results/mod_url_check_result.dart'
     show ModUrlCheckResult;
-import 'package:tts_mod_vault/src/library/mod.dart' show Mod;
-import 'package:tts_mod_vault/src/downloads/validation/download_validation_result.dart'
-    show DownloadValidationResult;
+import 'package:tts_mod_vault/src/library/mod.dart' show Mod, ModTypeEnum;
 import 'package:tts_mod_vault/src/library/loading/library_isolates.dart'
     show
+        filesToRename,
+        UpdateUrlPrefixesResult,
+        isUsableUrl,
         updateUrlPrefixesFilesIsolate,
-        UpdateUrlPrefixesParams,
-        extractUrlsFromJsonString;
+        UpdateUrlPrefixesParams;
 import 'package:tts_mod_vault/src/assets/asset_providers.dart'
     show deleteAssetsProvider;
 import 'package:tts_mod_vault/src/backups/backup_providers.dart'
-    show backupProvider, importBackupProvider;
+    show backupProvider, importBackupProvider, existingBackupsProvider;
 import 'package:tts_mod_vault/src/downloads/download_providers.dart'
     show downloadProvider;
 import 'package:tts_mod_vault/src/library/library_providers.dart'
-    show modsProvider, selectedModTypeProvider;
+    show
+        hiddenEntriesProvider,
+        libraryUrlsProvider,
+        modsProvider,
+        selectedModTypeProvider;
+import 'package:tts_mod_vault/src/logging/failure_reason.dart'
+    show failureReason;
 import 'package:tts_mod_vault/src/logging/log_providers.dart' show logProvider;
 import 'package:tts_mod_vault/src/settings/settings_providers.dart'
-    show directoriesProvider;
-import 'package:tts_mod_vault/src/storage/storage_providers.dart'
-    show storageProvider;
+    show directoriesProvider, settingsProvider;
+import 'package:tts_mod_vault/src/localization/app_text.dart' show appText;
 
 class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   final Ref ref;
@@ -49,6 +68,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   BulkActionsNotifier(this.ref) : super(const BulkActionsState());
 
   void _resetState() {
+    ref.read(hiddenEntriesProvider).forget();
     state = BulkActionsState(
       status: BulkActionsStatusEnum.idle,
       cancelledBulkAction: false,
@@ -58,11 +78,67 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     );
   }
 
+  int get _deletionProblems =>
+      ref.read(deleteAssetsProvider.notifier).problems;
+
+  /// The last line of an action. Each failure already has its own.
+  void _logEnd(String action, List<String> results,
+      {bool failed = false, bool? cancelled}) {
+    final log = ref.read(logProvider.notifier);
+    final result = results.join(', ');
+    if (cancelled ?? state.cancelledBulkAction) {
+      log.warning(appText.actionCancelled(action, result));
+    } else if (failed) {
+      log.warning(appText.actionFinished(action, result));
+    } else {
+      log.success(appText.actionFinished(action, result));
+    }
+  }
+
+  /// Runs [action] for each entry until the user cancels. One that fails in an
+  /// unexpected way gets a line, and the next one still has its turn. Returns how
+  /// many failed.
+  Future<int> _forEach(
+    String title,
+    List<Mod> mods,
+    Future<void> Function(int index, Mod mod) action,
+  ) async {
+    var failed = 0;
+    for (final (index, mod) in mods.indexed) {
+      if (state.cancelledBulkAction) break;
+      // Yield to UI thread on every iteration to keep app responsive
+      await Future.delayed(Duration.zero);
+      if (state.cancelledBulkAction) break;
+      try {
+        await action(index, mod);
+      } catch (error) {
+        failed++;
+        ref.read(logProvider.notifier).error(
+            appText.actionFailedFor(title, mod.saveName, failureReason(error)),
+            mod: mod);
+      }
+    }
+    return failed;
+  }
+
+  /// Other entries can share the files that an action added or deleted.
+  Future<void> _refreshShared(Set<String> filenames) async {
+    if (filenames.isEmpty) return;
+    try {
+      await ref
+          .read(modsProvider.notifier)
+          .refreshModsWithSharedAssets(filenames);
+    } catch (error) {
+      ref.read(logProvider.notifier).error(
+          appText.fileCountsMayBeOld(failureReason(error)));
+    }
+  }
+
   // MARK: Download
-  Future<List<DownloadValidationResult>> downloadAllMods(List<Mod> mods) async {
+  Future<void> downloadAllMods(List<Mod> mods) async {
     ref
         .read(logProvider.notifier)
-        .addInfo('Starting bulk download for ${mods.length} mods');
+        .info(appText.bulkDownloadStarted(appText.modCount(mods.length)));
 
     state = state.copyWith(
       status: BulkActionsStatusEnum.downloadAll,
@@ -72,25 +148,20 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     final modsNotifier = ref.read(modsProvider.notifier);
     final downloadNotifier = ref.read(downloadProvider.notifier);
     final Set<String> allAffectedFilenames = {};
-    final validationResults = <DownloadValidationResult>[];
+    var completed = 0;
+    var files = 0;
+    var failed = 0;
 
-    for (int i = 0; i < mods.length; i++) {
-      final mod = mods[i];
-
-      if (state.cancelledBulkAction) {
-        break;
-      }
-
-      // Yield to UI thread on every iteration to keep app responsive
-      await Future.delayed(Duration.zero);
-      if (state.cancelledBulkAction) break;
-
+    final modsFailed = await _forEach(appText.bulkDownload, mods, (
+      i,
+      mod,
+    ) async {
       debugPrint('Downloading: ${mod.saveName}');
 
       state = state.copyWith(
         currentModNumber: i + 1,
         statusMessage:
-            'Downloading "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
+            appText.downloadingEntry(mod.saveName, i + 1, state.totalModNumber),
       );
 
       modsNotifier.setSelectedMod(mod);
@@ -98,32 +169,28 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         mod,
         deferSharedRefresh: true,
       );
+      files += downloaded.filenames.length;
+      failed += downloaded.failed;
       allAffectedFilenames.addAll(downloaded.filenames);
       if (state.cancelledBulkAction ||
           downloaded.status != DownloadStatus.completed) {
         state = state.copyWith(cancelledBulkAction: true);
-        break;
+        return;
       }
-      validationResults.add(downloaded.validation!);
-    }
+      completed++;
+    });
 
     // Refresh other mods that share any of the downloaded assets
-    if (allAffectedFilenames.isNotEmpty) {
-      await modsNotifier.refreshModsWithSharedAssets(allAffectedFilenames);
-    }
+    await _refreshShared(allAffectedFilenames);
 
-    if (state.cancelledBulkAction) {
-      ref.read(logProvider.notifier).addWarning(
-            'Bulk download cancelled (${state.currentModNumber}/${mods.length} completed)',
-          );
-    } else {
-      ref
-          .read(logProvider.notifier)
-          .addSuccess('Bulk download completed: ${mods.length} mods');
-    }
+    _logEnd(appText.bulkDownload, [
+      appText.doneOf(completed, appText.modCount(mods.length)),
+      appText.countDownloaded(appText.fileCount(files)),
+      if (failed > 0) appText.countFailed(appText.fileCount(failed)),
+      if (modsFailed > 0) appText.countFailed(appText.modCount(modsFailed)),
+    ], failed: failed > 0 || modsFailed > 0);
 
     _resetState();
-    return validationResults;
   }
 
   // MARK: Backup
@@ -134,15 +201,12 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     PostBackupDeletionEnum postBackupDeletion,
     bool setAsDefaultBackupFolder,
   ) async {
-    ref
-        .read(logProvider.notifier)
-        .addInfo('Starting bulk backup for ${mods.length} mods');
-
     state = state.copyWith(
       status: BulkActionsStatusEnum.backupAll,
       totalModNumber: mods.length,
-      statusMessage:
-          "Preparing backups for all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.preparingBackupsForAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
 
     if (selectedBackupFolder.isEmpty) {
@@ -150,91 +214,78 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       return;
     }
 
+    ref
+        .read(logProvider.notifier)
+        .info(appText.bulkBackupStarted(appText.modCount(mods.length)));
+
     final modsNotifier = ref.read(modsProvider.notifier);
     final backupNotifier = ref.read(backupProvider.notifier);
     final Set<String> allDeletedFilenames = {};
+    final written = WrittenBackups();
+    // Their files stay, also those that other entries share.
+    final withoutBackup = {for (final mod in mods) mod.entryKey};
+    final shared = backupNotifier.sharedBackups();
+    final problemsBefore = _deletionProblems;
     var completed = 0;
     var failed = 0;
+    var kept = 0;
 
-    for (int i = 0; i < mods.length; i++) {
-      Mod currentMod = mods[i];
-
-      if (state.cancelledBulkAction) {
-        break;
-      }
-
-      // Yield to UI thread on every iteration to keep app responsive
-      await Future.delayed(Duration.zero);
-
-      String modBackupFolder = selectedBackupFolder;
-      bool performBackup = true;
-
-      if (currentMod.backupStatus != ExistingBackupStatusEnum.noBackup) {
-        switch (backupBehavior) {
-          case BulkBackupBehaviorEnum.skip:
-            performBackup = false;
-            break;
-
-          case BulkBackupBehaviorEnum.replace:
-            if (currentMod.backup != null) {
-              modBackupFolder = p.dirname(currentMod.backup!.filepath);
-            }
-            break;
-
-          case BulkBackupBehaviorEnum.replaceIfOutOfDate:
-            if (currentMod.backupStatus != ExistingBackupStatusEnum.outOfDate) {
-              performBackup = false;
-              break;
-            }
-            if (currentMod.backup != null) {
-              modBackupFolder = p.dirname(currentMod.backup!.filepath);
-            }
-            break;
-        }
-      }
-
-      // Nothing to do for this mod if we're neither backing up nor deleting.
-      if (!performBackup && postBackupDeletion == PostBackupDeletionEnum.none) {
-        continue;
-      }
-
-      debugPrint(
-        performBackup
-            ? 'Backing up: ${currentMod.saveName}'
-            : 'Deleting assets for: ${currentMod.saveName}',
+    final modsFailed = await _forEach(appText.bulkBackup, mods, (i, mod) async {
+      var currentMod = mod;
+      final plan = await _planBackup(
+        mod,
+        backupBehavior,
+        selectedBackupFolder,
+        written,
+        shared,
       );
+
+      // Without a new backup, the local files stay.
+      if (plan is! WriteBackup) {
+        kept++;
+        return;
+      }
+
+      debugPrint('Backing up: ${currentMod.saveName}');
 
       state = state.copyWith(
         currentModNumber: i + 1,
-        statusMessage: performBackup
-            ? 'Backing up "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})'
-            : 'Deleting assets for "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})',
+        statusMessage: appText.backingUpEntry(
+          currentMod.saveName,
+          i + 1,
+          state.totalModNumber,
+        ),
       );
 
       modsNotifier.setSelectedMod(currentMod);
-      var backup = const BackupOutcome.skipped();
-      if (performBackup) {
-        backup = await backupNotifier.createBackup(
-          currentMod,
-          modBackupFolder,
-        );
-        if (!backup.created) {
-          failed++;
-          continue;
-        }
-        completed++;
-        currentMod = await modsNotifier.updateModBackup(currentMod);
+      final backup = await backupNotifier.createBackup(
+        currentMod,
+        backupDirectory: plan.folder,
+        replaceExisting: plan.replaceExisting,
+        replaceOnly: plan.replaceOnly,
+      );
+      if (!backup.created) {
+        failed++;
+        return;
       }
+      completed++;
+      await written.add(p.join(plan.folder, _backupFilename(mod)), mod);
+      currentMod = await modsNotifier.updateModBackup(currentMod);
+
+      withoutBackup.remove(mod.entryKey);
 
       // Delete assets after backup if configured
       if (postBackupDeletion != PostBackupDeletionEnum.none) {
         if (state.cancelledBulkAction) {
-          break;
+          return;
         }
 
         state = state.copyWith(
-          statusMessage:
-              'Deleting assets for "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})',
+          statusMessage: appText.deletingAssetsOfEntry(
+            currentMod.saveName,
+            i + 1,
+            state.totalModNumber,
+          ),
         );
 
         final deletedFilenames = await ref
@@ -243,6 +294,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
               currentMod,
               postBackupDeletion,
               backup: backup,
+              neededLater: withoutBackup,
             );
         allDeletedFilenames.addAll(deletedFilenames);
 
@@ -250,26 +302,23 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
           await modsNotifier.updateSelectedMod(currentMod);
         }
       }
-    }
+    });
 
     // Refresh other mods that share any of the deleted assets
-    if (allDeletedFilenames.isNotEmpty) {
-      await modsNotifier.refreshModsWithSharedAssets(allDeletedFilenames);
-    }
+    await _refreshShared(allDeletedFilenames);
 
-    if (state.cancelledBulkAction) {
-      ref.read(logProvider.notifier).addWarning(
-            'Bulk backup cancelled ($completed/${mods.length} completed)',
-          );
-    } else if (failed > 0) {
-      ref.read(logProvider.notifier).addWarning(
-            'Bulk backup finished: $completed backed up, $failed failed',
-          );
-    } else {
-      ref.read(logProvider.notifier).addSuccess(
-            'Bulk backup completed: $completed mods backed up',
-          );
-    }
+    final problems = _deletionProblems - problemsBefore;
+    _logEnd(appText.bulkBackup, [
+      appText.backedUpOf(completed, appText.modCount(mods.length)),
+      if (kept > 0) appText.countKept(appText.existingBackupCount(kept)),
+      if (failed > 0) appText.countFailed(failed),
+      if (allDeletedFilenames.isNotEmpty)
+        appText.countDeleted(
+          appText.assetFileCount(allDeletedFilenames.length),
+        ),
+      if (problems > 0) appText.deletionProblemCount(problems),
+      if (modsFailed > 0) appText.countFailed(appText.modCount(modsFailed)),
+    ], failed: failed > 0 || problems > 0 || modsFailed > 0);
 
     final wasCancelled = state.cancelledBulkAction;
 
@@ -284,8 +333,71 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     }
   }
 
+  String _backupFilename(Mod mod) => getBackupFilenameByMod(
+        mod,
+        ref.read(settingsProvider).forceBackupJsonFilename,
+      );
+
+  /// Whatever the [behavior], keeps each of the [written] backups and those that
+  /// could belong to another entry.
+  Future<BulkBackupPlan> _planBackup(
+    Mod mod,
+    BulkBackupBehaviorEnum behavior,
+    String selectedFolder,
+    WrittenBackups written,
+    SharedBackups shared,
+  ) async {
+    final filename = _backupFilename(mod);
+    final plan = await planBulkBackup(
+      mod,
+      behavior: behavior,
+      selectedFolder: selectedFolder,
+      filename: filename,
+    );
+    final path = switch (plan) {
+      WriteBackup() => p.join(plan.folder, filename),
+      KeepBackup() => plan.path,
+    };
+    final justWritten = await written.entryOf(path);
+    final other = justWritten != null
+        ? ownerOf(justWritten)
+        : await isPathTaken(path)
+            ? await shared.otherOwner(path, mod)
+            : null;
+    if (other != null) {
+      final name = mod.nameAndFile;
+      final otherName = other.name;
+      // Saved objects are named after their file.
+      final advice = mod.modType == ModTypeEnum.savedObject
+          ? appText.renameJsonToBackUp
+          : appText.renameEntryToBackUp;
+      ref.read(logProvider.notifier).warning(
+            justWritten != null
+                ? appText.sameBackupFilename(name, otherName, advice)
+                : appText.backupCouldBelongTo(name, otherName, advice),
+            details: {
+              appText.detailBackup: path,
+              if (justWritten != null)
+                appText.detailBackupOf: other.jsonPath
+              else
+                appText.detailOtherJson: other.jsonPath,
+            },
+            mod: mod,
+          );
+      return KeepBackup(path, isKnown: false);
+    }
+    if (plan is KeepBackup && !plan.isKnown) {
+      ref.read(logProvider.notifier).warning(
+            appText.keptFoundBackup(mod.saveName),
+            details: {appText.detailBackup: plan.path},
+            mod: mod,
+          );
+    }
+    return plan;
+  }
+
   // MARK: DL & Backup
-  Future<List<DownloadValidationResult>> downloadAndBackupAllMods(
+  Future<void> downloadAndBackupAllMods(
     List<Mod> mods,
     BulkBackupBehaviorEnum backupBehavior,
     String selectedBackupFolder,
@@ -295,38 +407,47 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     state = state.copyWith(
       status: BulkActionsStatusEnum.downloadAndBackupAll,
       totalModNumber: mods.length,
-      statusMessage:
-          "Preparing backups for all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.preparingBackupsForAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
 
     if (selectedBackupFolder.isEmpty) {
       _resetState();
-      return [];
+      return;
     }
+
+    ref.read(logProvider.notifier).info(
+        appText.bulkDownloadAndBackupStarted(appText.modCount(mods.length)));
 
     final modsNotifier = ref.read(modsProvider.notifier);
     final downloadNotifier = ref.read(downloadProvider.notifier);
     final backupNotifier = ref.read(backupProvider.notifier);
     final Set<String> allAffectedFilenames = {};
-    final validationResults = <DownloadValidationResult>[];
+    var files = 0;
+    var failedFiles = 0;
+    final written = WrittenBackups();
+    // Their files stay, also those that other entries share.
+    final withoutBackup = {for (final mod in mods) mod.entryKey};
+    final shared = backupNotifier.sharedBackups();
+    final problemsBefore = _deletionProblems;
+    var completed = 0;
+    var kept = 0;
+    var failed = 0;
+    var deletedFiles = 0;
 
-    for (int i = 0; i < mods.length; i++) {
-      Mod currentMod = mods[i];
-
-      if (state.cancelledBulkAction) {
-        break;
-      }
-
-      // Yield to UI thread on every iteration to keep app responsive
-      await Future.delayed(Duration.zero);
-      if (state.cancelledBulkAction) break;
-
+    final modsFailed = await _forEach(appText.bulkDownloadAndBackup, mods,
+        (i, mod) async {
+      var currentMod = mod;
       debugPrint('Downloading & backing up: ${currentMod.saveName}');
 
       state = state.copyWith(
         currentModNumber: i + 1,
-        statusMessage:
-            'Downloading & backing up "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})',
+        statusMessage: appText.downloadAndBackupEntry(
+          currentMod.saveName,
+          i + 1,
+          state.totalModNumber,
+        ),
       );
 
       modsNotifier.setSelectedMod(currentMod);
@@ -334,61 +455,57 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         currentMod,
         deferSharedRefresh: true,
       );
+      files += downloaded.filenames.length;
+      failedFiles += downloaded.failed;
       allAffectedFilenames.addAll(downloaded.filenames);
       if (state.cancelledBulkAction ||
           downloaded.status != DownloadStatus.completed) {
         state = state.copyWith(cancelledBulkAction: true);
-        break;
+        return;
       }
-      validationResults.add(downloaded.validation!);
       currentMod = downloaded.mod!;
 
-      String modBackupFolder = selectedBackupFolder;
-      bool performBackup = true;
-
-      if (currentMod.backupStatus != ExistingBackupStatusEnum.noBackup) {
-        switch (backupBehavior) {
-          case BulkBackupBehaviorEnum.skip:
-            performBackup = false;
-            break;
-
-          case BulkBackupBehaviorEnum.replace:
-            if (currentMod.backup != null) {
-              modBackupFolder = p.dirname(currentMod.backup!.filepath);
-            }
-            break;
-
-          case BulkBackupBehaviorEnum.replaceIfOutOfDate:
-            if (currentMod.backupStatus != ExistingBackupStatusEnum.outOfDate) {
-              performBackup = false;
-              break;
-            }
-            if (currentMod.backup != null) {
-              modBackupFolder = p.dirname(currentMod.backup!.filepath);
-            }
-            break;
-        }
+      final plan = await _planBackup(
+        mod,
+        backupBehavior,
+        selectedBackupFolder,
+        written,
+        shared,
+      );
+      // Without a new backup, the local files stay.
+      if (plan is! WriteBackup) {
+        kept++;
+        return;
       }
 
-      var backup = const BackupOutcome.skipped();
-      if (performBackup) {
-        backup = await backupNotifier.createBackup(
-          currentMod,
-          modBackupFolder,
-        );
-        if (!backup.created) continue;
-        currentMod = await modsNotifier.updateModBackup(currentMod);
+      final backup = await backupNotifier.createBackup(
+        currentMod,
+        backupDirectory: plan.folder,
+        replaceExisting: plan.replaceExisting,
+        replaceOnly: plan.replaceOnly,
+      );
+      if (!backup.created) {
+        failed++;
+        return;
       }
+      completed++;
+      await written.add(p.join(plan.folder, _backupFilename(mod)), mod);
+      currentMod = await modsNotifier.updateModBackup(currentMod);
+
+      withoutBackup.remove(mod.entryKey);
 
       // Delete assets after backup if configured
       if (postBackupDeletion != PostBackupDeletionEnum.none) {
         if (state.cancelledBulkAction) {
-          break;
+          return;
         }
 
         state = state.copyWith(
-          statusMessage:
-              'Deleting assets for "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})',
+          statusMessage: appText.deletingAssetsOfEntry(
+            currentMod.saveName,
+            i + 1,
+            state.totalModNumber,
+          ),
         );
 
         final deletedFilenames = await ref
@@ -397,19 +514,32 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
               currentMod,
               postBackupDeletion,
               backup: backup,
+              neededLater: withoutBackup,
             );
         allAffectedFilenames.addAll(deletedFilenames);
+        deletedFiles += deletedFilenames.length;
 
         if (deletedFilenames.isNotEmpty) {
           await modsNotifier.updateSelectedMod(currentMod);
         }
       }
-    }
+    });
 
     // Refresh other mods that share any of the affected assets
-    if (allAffectedFilenames.isNotEmpty) {
-      await modsNotifier.refreshModsWithSharedAssets(allAffectedFilenames);
-    }
+    await _refreshShared(allAffectedFilenames);
+
+    final problems = _deletionProblems - problemsBefore;
+    _logEnd(appText.bulkDownloadAndBackup, [
+      appText.countDownloaded(appText.fileCount(files)),
+      if (failedFiles > 0) appText.countFailed(appText.fileCount(failedFiles)),
+      appText.backedUpOf(completed, appText.modCount(mods.length)),
+      if (kept > 0) appText.countKept(appText.existingBackupCount(kept)),
+      if (failed > 0) appText.countFailed(appText.backupCount(failed)),
+      if (deletedFiles > 0)
+        appText.countDeleted(appText.assetFileCount(deletedFiles)),
+      if (problems > 0) appText.deletionProblemCount(problems),
+      if (modsFailed > 0) appText.countFailed(appText.modCount(modsFailed)),
+    ], failed: failedFiles > 0 || failed > 0 || problems > 0 || modsFailed > 0);
 
     final wasCancelled = state.cancelledBulkAction;
 
@@ -422,7 +552,6 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
           .read(directoriesProvider.notifier)
           .setAsDefaultBackupDirAndReload(selectedBackupFolder);
     }
-    return validationResults;
   }
 
   // MARK: Delete Assets
@@ -432,63 +561,56 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   ) async {
     if (mods.isEmpty) return;
 
-    ref
-        .read(logProvider.notifier)
-        .addInfo('Starting bulk asset deletion for ${mods.length} mods');
+    ref.read(logProvider.notifier).info(
+        appText.bulkAssetDeletionStarted(appText.modCount(mods.length)));
+    final problemsBefore = _deletionProblems;
 
     state = state.copyWith(
       status: BulkActionsStatusEnum.deleteAssetsAll,
       totalModNumber: mods.length,
-      statusMessage: 'Deleting assets...',
+      statusMessage: appText.deletingAssets,
     );
 
     final modsNotifier = ref.read(modsProvider.notifier);
     final Set<String> allDeletedFilenames = {};
 
-    for (int i = 0; i < mods.length; i++) {
-      final currentMod = mods[i];
-
-      if (state.cancelledBulkAction) {
-        break;
-      }
-
-      // Yield to UI thread on every iteration to keep app responsive
-      await Future.delayed(Duration.zero);
-
-      debugPrint('Deleting assets for: ${currentMod.saveName}');
+    final modsFailed = await _forEach(appText.bulkAssetDeletion, mods,
+        (i, mod) async {
+      debugPrint('Deleting assets for: ${mod.saveName}');
 
       state = state.copyWith(
         currentModNumber: i + 1,
-        statusMessage:
-            'Deleting assets for "${currentMod.saveName}" (${i + 1}/${state.totalModNumber})',
+        statusMessage: appText.deletingAssetsOfEntry(
+          mod.saveName,
+          i + 1,
+          state.totalModNumber,
+        ),
       );
 
-      modsNotifier.setSelectedMod(currentMod);
+      modsNotifier.setSelectedMod(mod);
 
       final deletedFilenames = await ref
           .read(deleteAssetsProvider.notifier)
-          .deleteModAssets(currentMod, deletionOption);
+          .deleteModAssets(mod, deletionOption);
       allDeletedFilenames.addAll(deletedFilenames);
 
       if (deletedFilenames.isNotEmpty) {
-        await modsNotifier.updateSelectedMod(currentMod);
+        await modsNotifier.updateSelectedMod(mod);
       }
-    }
+    });
 
     // Refresh other mods that share any of the deleted assets
-    if (allDeletedFilenames.isNotEmpty) {
-      await modsNotifier.refreshModsWithSharedAssets(allDeletedFilenames);
-    }
+    await _refreshShared(allDeletedFilenames);
 
-    if (state.cancelledBulkAction) {
-      ref.read(logProvider.notifier).addWarning(
-            'Bulk asset deletion cancelled (${state.currentModNumber}/${mods.length} completed)',
-          );
-    } else {
-      ref.read(logProvider.notifier).addSuccess(
-            'Bulk asset deletion completed: ${mods.length} mods processed',
-          );
-    }
+    final problems = _deletionProblems - problemsBefore;
+    _logEnd(appText.bulkAssetDeletion, [
+      appText.deletedOf(
+        appText.fileCount(allDeletedFilenames.length),
+        appText.modCount(state.currentModNumber),
+      ),
+      if (problems > 0) appText.problemCount(problems),
+      if (modsFailed > 0) appText.countFailed(appText.modCount(modsFailed)),
+    ], failed: problems > 0 || modsFailed > 0);
 
     _resetState();
   }
@@ -501,12 +623,12 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
     try {
       ref
           .read(logProvider.notifier)
-          .addInfo('Starting bulk URL check for ${mods.length} mods');
+          .info(appText.bulkUrlCheckStarted(appText.modCount(mods.length)));
 
       state = state.copyWith(
         status: BulkActionsStatusEnum.checkUrlsAll,
         totalModNumber: mods.length,
-        statusMessage: 'Checking URLs...',
+        statusMessage: appText.checkingUrls,
       );
 
       final modsNotifier = ref.read(modsProvider.notifier);
@@ -528,8 +650,11 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
         state = state.copyWith(
           currentModNumber: i + 1,
-          statusMessage:
-              'Checking URLs for "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
+          statusMessage: appText.checkingUrlsOfEntry(
+            mod.saveName,
+            i + 1,
+            state.totalModNumber,
+          ),
         );
 
         modsNotifier.setSelectedMod(mod);
@@ -544,6 +669,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
             modName: mod.saveName,
             invalidUrls: r.cancelled ? const [] : r.invalidUrls,
             unreachableDomains: r.cancelled ? const [] : r.unreachableDomains,
+            uncheckedUrls: r.cancelled ? const [] : r.uncheckedUrls,
             cancelled: r.cancelled,
           ),
         );
@@ -553,14 +679,17 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       final wasCancelled =
           state.cancelledBulkAction || results.any((r) => r.cancelled);
 
-      if (wasCancelled) {
-        ref.read(logProvider.notifier).addWarning(
-              'Bulk URL check cancelled (${results.where((r) => !r.cancelled).length}/${mods.length} completed)',
-            );
-      } else {
-        ref.read(logProvider.notifier).addSuccess(
-            'Bulk URL check completed: ${mods.length} mods checked');
-      }
+      final checked = results.where((result) => !result.cancelled);
+      final withProblems = checked
+          .where((result) =>
+              result.invalidUrls.isNotEmpty ||
+              result.unreachableDomains.isNotEmpty ||
+              result.uncheckedUrls.isNotEmpty)
+          .length;
+      _logEnd(appText.bulkUrlCheck, [
+        appText.checkedOf(checked.length, appText.modCount(mods.length)),
+        appText.countWithProblems(withProblems),
+      ], failed: withProblems > 0, cancelled: wasCancelled);
 
       return (results: results, wasCancelled: wasCancelled);
     } finally {
@@ -579,55 +708,95 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       status: BulkActionsStatusEnum.updateUrls,
       totalModNumber: mods.length,
     );
+    final log = ref.read(logProvider.notifier);
+    log.info(appText.bulkUrlUpdateStarted(appText.modCount(mods.length)));
+    var updated = 0;
+    var notRenamed = 0;
+    var failed = 0;
+    Mod? current;
 
-    Map<String, Map<String, String>> allModUrlsData = {};
+    try {
+      if (!isUsableUrl(newPrefix)) throw FormatException(appText.urlNotUsable);
+      final filesOf = ref.read(modsProvider.notifier).filesByUrl;
+      final users = await ref.read(modsProvider.notifier).findAssetUsers({
+        if (renameFile)
+          for (final mod in mods)
+            ...filesToRename(filesOf(mod), oldPrefixes),
+      });
+      for (int i = 0; i < mods.length; i++) {
+        final mod = mods[i];
 
-    for (int i = 0; i < mods.length; i++) {
-      final mod = mods[i];
+        if (state.cancelledBulkAction) {
+          break;
+        }
 
-      if (state.cancelledBulkAction) {
-        break;
+        // Yield to UI thread on every iteration to keep app responsive
+        await Future.delayed(Duration.zero);
+
+        current = mod;
+
+        state = state.copyWith(
+          currentModNumber: i + 1,
+          statusMessage: appText.updatingUrlsOfEntry(
+            mod.saveName,
+            i + 1,
+            state.totalModNumber,
+          ),
+        );
+
+        final assets = filesOf(mod);
+        final modJsonFilePath = mod.jsonFilePath;
+
+        // Unknown until the next load, so that cleanup doesn't take the files
+        // for unused.
+        ref.read(libraryUrlsProvider).remove(mod.entryKey);
+        final UpdateUrlPrefixesResult result;
+        try {
+          result = await compute(
+            updateUrlPrefixesFilesIsolate,
+            UpdateUrlPrefixesParams(
+              modJsonFilePath,
+              oldPrefixes,
+              newPrefix,
+              renameFile,
+              assets,
+              usedByOthers: users.usedByOthers(
+                  mod.entryKey, filesToRename(assets, oldPrefixes)),
+            ),
+          );
+        } catch (error) {
+          failed++;
+          log.error(appText.urlsNotUpdated(mod.saveName, failureReason(error)),
+              mod: mod);
+          continue;
+        }
+        if (result.updated) users.update(mod.entryKey, result.urls);
+        if (result.updated) updated++;
+        notRenamed += result.failedRenames.length;
+        ref
+            .read(modsProvider.notifier)
+            .logFailedRenames(mod, result.failedRenames);
       }
-
-      // Yield to UI thread on every iteration to keep app responsive
-      await Future.delayed(Duration.zero);
-
-      debugPrint('Updating URLs: ${mod.saveName}');
-
-      state = state.copyWith(
-        currentModNumber: i + 1,
-        statusMessage:
-            'Updating URLs for "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
-      );
-
-      final assets = Map.fromEntries(
-        mod.getAllAssets().map((a) => MapEntry(a.url, a.filePath)),
-      );
-      final modJsonFilePath = mod.jsonFilePath;
-
-      final result = await compute(
-        updateUrlPrefixesFilesIsolate,
-        UpdateUrlPrefixesParams(
-          modJsonFilePath,
-          oldPrefixes,
-          newPrefix,
-          renameFile,
-          assets,
+      _logEnd(appText.bulkUrlUpdate, [
+        appText.changedOf(updated, appText.modCount(mods.length)),
+        if (notRenamed > 0)
+          appText.countNotRenamed(appText.fileCount(notRenamed)),
+        if (failed > 0) appText.countFailed(appText.modCount(failed)),
+      ], failed: notRenamed > 0 || failed > 0);
+    } catch (error) {
+      log.error(
+        appText.bulkUrlUpdateStopped(
+          current?.saveName ?? '',
+          failureReason(error),
+          appText.modCount(updated),
         ),
+        mod: current,
       );
-
-      if (result.updated) {
-        final jsonURLs = extractUrlsFromJsonString(result.jsonString);
-        allModUrlsData[mod.entryKey] = jsonURLs;
-      }
+    } finally {
+      _resetState();
+      // Reads the changed definitions again.
+      await ref.read(modsProvider.notifier).loadModsData();
     }
-
-    if (allModUrlsData.isNotEmpty) {
-      await ref.read(storageProvider).saveAllModUrlsData(allModUrlsData);
-    }
-
-    _resetState();
-    await ref.read(modsProvider.notifier).loadModsData();
   }
 
   // MARK: Update mods
@@ -637,13 +806,14 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
       state = state.copyWith(
         status: BulkActionsStatusEnum.updateModsAll,
         totalModNumber: mods.length,
-        statusMessage: 'Checking for mod updates...',
+        statusMessage: appText.checkingForModUpdates,
       );
+      ref
+          .read(logProvider.notifier)
+          .info(appText.bulkModUpdateStarted(appText.modCount(mods.length)));
 
       final downloadNotifier = ref.read(downloadProvider.notifier);
       final allResults = <ModUpdateResult>[];
-
-      debugPrint('Updating ${mods.length} mods');
 
       for (int i = 0; i < mods.length; i++) {
         final mod = mods[i];
@@ -657,7 +827,7 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         state = state.copyWith(
           currentModNumber: i + 1,
           statusMessage:
-              'Updating "${mod.saveName}" (${i + 1}/${state.totalModNumber})',
+              appText.updatingEntry(mod.saveName, i + 1, state.totalModNumber),
         );
 
         ref.read(modsProvider.notifier).setSelectedMod(mod);
@@ -670,8 +840,16 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         // Accumulate results
         allResults.addAll(result.results);
 
-        debugPrint('Update result: ${result.summaryMessage}');
       }
+
+      int count(ModUpdateStatus status) =>
+          allResults.where((result) => result.status == status).length;
+      final failed = count(ModUpdateStatus.failed);
+      _logEnd(appText.bulkModUpdate, [
+        appText.countUpdated(appText.modCount(count(ModUpdateStatus.updated))),
+        appText.countUpToDate(count(ModUpdateStatus.upToDate)),
+        if (failed > 0) appText.countFailed(failed),
+      ], failed: failed > 0);
 
       return (results: allResults, wasCancelled: state.cancelledBulkAction);
     } finally {
@@ -680,22 +858,33 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
   }
 
   // MARK: Import
+  /// [targetJsonDirs] has the folder for the JSON file by backup, where it isn't
+  /// the usual one.
   Future<void> importBackups({
     required List<String> filePaths,
     Future<JsonConflictChoice> Function(JsonImportConflict conflict)?
         onJsonConflict,
-    String? targetJsonDir,
+    Map<String, String> targetJsonDirs = const {},
   }) async {
     state = state.copyWith(
       status: BulkActionsStatusEnum.importingBackups,
-      statusMessage: 'Importing backups',
+      statusMessage: appText.importingBackups,
     );
+    final log = ref.read(logProvider.notifier);
+    final title = filePaths.length == 1
+        ? appText.importStartedTitle(p.basename(filePaths.single))
+        : appText.importSeveralTitle(filePaths.length);
+    log.info(appText.actionStarted(title));
 
     try {
       final Set<String> allImportedFilenames = {};
+      var imported = 0;
+      var failed = 0;
+      var skipped = 0;
+      final paths = await _oldestFirst(filePaths);
 
-      for (int i = 0; i < filePaths.length; i++) {
-        final path = filePaths[i];
+      for (int i = 0; i < paths.length; i++) {
+        final path = paths[i];
 
         if (state.cancelledBulkAction) {
           break;
@@ -711,16 +900,28 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         state = state.copyWith(
           currentModNumber: i + 1,
           totalModNumber: filePaths.length,
-          statusMessage: 'Importing "$fileName" (${i + 1}/${filePaths.length})',
+          statusMessage: appText.importingEntry(
+            fileName,
+            i + 1,
+            filePaths.length,
+          ),
         );
 
         final importedFilenames =
             await ref.read(importBackupProvider.notifier).importBackupFromPath(
                   path,
                   onJsonConflict: onJsonConflict,
-                  targetJsonDir: targetJsonDir,
+                  targetJsonDir: targetJsonDirs[path],
                 );
         allImportedFilenames.addAll(importedFilenames);
+        final outcome = ref.read(importBackupProvider);
+        if (outcome.failedPaths.isNotEmpty) {
+          failed++;
+        } else if (outcome.cancelled) {
+          skipped++;
+        } else {
+          imported++;
+        }
       }
 
       // Refresh other mods that share any of the imported assets
@@ -729,6 +930,72 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
             .read(modsProvider.notifier)
             .refreshModsWithSharedAssets(allImportedFilenames);
       }
+
+      if (filePaths.length == 1 && imported == 0 && failed == 0) {
+        log.warning(appText.countCancelled(title));
+      } else {
+        _logEnd(title, [
+          if (filePaths.length > 1) appText.countComplete(imported),
+          appText.countRestored(
+            appText.assetFileCount(allImportedFilenames.length),
+          ),
+          if (failed > 0)
+            filePaths.length == 1
+                ? appText.withFailures
+                : appText.countWithFailures(failed),
+          if (skipped > 0) appText.countCancelled(skipped),
+        ], failed: failed > 0 || skipped > 0);
+      }
+    } finally {
+      _resetState();
+    }
+  }
+
+  /// So that the newest of several backups of the same entry has the last word.
+  Future<List<String>> _oldestFirst(List<String> paths) async {
+    if (paths.length < 2) return paths;
+    final modified = {
+      for (final path in paths) path: (await FileStat.stat(path)).modified,
+    };
+    return [...paths]
+      ..sort((a, b) => modified[a]!.compareTo(modified[b]!));
+  }
+
+  // MARK: Delete backups
+  Future<void> deleteBackups(List<ExistingBackup> backups) async {
+    if (backups.isEmpty) return;
+    final title = appText.deletionTitle(appText.backupCount(backups.length));
+    ref.read(logProvider.notifier).info(appText.actionStarted(title));
+    state = state.copyWith(
+      status: BulkActionsStatusEnum.deletingBackups,
+      totalModNumber: backups.length,
+      statusMessage: appText.deletingBackups,
+    );
+
+    var deleted = 0;
+    var failed = 0;
+    try {
+      for (final (index, backup) in backups.indexed) {
+        // Lets the window draw and the user cancel.
+        await Future.delayed(Duration.zero);
+        if (state.cancelledBulkAction) break;
+        state = state.copyWith(
+          currentModNumber: index + 1,
+          statusMessage: appText.deletingEntry(
+            backup.filename,
+            index + 1,
+            backups.length,
+          ),
+        );
+        final isDeleted = await ref
+            .read(existingBackupsProvider.notifier)
+            .deleteBackup(backup);
+        isDeleted ? deleted++ : failed++;
+      }
+      _logEnd(title, [
+        appText.countDeleted(deleted),
+        if (failed > 0) appText.countFailed(failed),
+      ], failed: failed > 0);
     } finally {
       _resetState();
     }
@@ -764,6 +1031,13 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
         _cancelImportingBackups();
         break;
 
+      case BulkActionsStatusEnum.deletingBackups:
+        state = state.copyWith(
+          cancelledBulkAction: true,
+          statusMessage: appText.cancellingDeletionOfBackups,
+        );
+        break;
+
       case BulkActionsStatusEnum.deleteAssetsAll:
         _cancelDeleteAssetsAll();
         break;
@@ -779,8 +1053,9 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling URL check for all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingUrlCheckForAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 
@@ -789,31 +1064,34 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling download of all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingDownloadOfAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 
   void _cancelImportingBackups() {
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage: "Cancelling importing backups",
+      statusMessage: appText.cancellingImportingBackups,
     );
   }
 
   Future<void> _cancelAllBackups() async {
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling backup of all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingBackupOfAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 
   Future<void> _cancelUpdateUrls() async {
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling URL update for all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingUrlUpdateForAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 
@@ -824,23 +1102,27 @@ class BulkActionsNotifier extends StateNotifier<BulkActionsState> {
 
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling download & backup of all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingDownloadBackupOfAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 
   Future<void> _cancelUpdateModsAll() async {
+    ref.read(downloadProvider.notifier).cancelAllDownloads();
+
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage: "Cancelling updating mods",
+      statusMessage: appText.cancellingUpdatingMods,
     );
   }
 
   void _cancelDeleteAssetsAll() {
     state = state.copyWith(
       cancelledBulkAction: true,
-      statusMessage:
-          "Cancelling asset deletion for all ${ref.read(selectedModTypeProvider).label}s",
+      statusMessage: appText.cancellingAssetDeletionForAll(
+        ref.read(selectedModTypeProvider).pluralLabel,
+      ),
     );
   }
 }
